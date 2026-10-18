@@ -3,6 +3,7 @@ export interface UsuarioColaborador {
     email: string;
     nombreCompleto: string;
     rolNombre: string;
+    avatarUrl?: string | null;
     activo: boolean;
     createdAt: string;
 }

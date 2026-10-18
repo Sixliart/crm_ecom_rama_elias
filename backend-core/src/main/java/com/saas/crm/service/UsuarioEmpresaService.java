@@ -36,6 +36,11 @@ public class UsuarioEmpresaService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
+    public List<UsuarioResponse> listarPorTenant(UUID tenantId) {
+        return listarUsuariosPorTenant(tenantId);
+    }
+
     @Transactional
     public UsuarioResponse crearVendedor(UUID tenantId, UsuarioCreateRequest request) {
         if (usuarioRepository.existsByEmail(request.email())) {
@@ -106,6 +111,7 @@ public class UsuarioEmpresaService {
                 usuario.getNombreCompleto(),
                 usuario.getEmail(),
                 usuario.getRol().getNombre(),
+                usuario.getAvatarUrl(),
                 usuario.getActivo(),
                 usuario.getCreatedAt()
         );

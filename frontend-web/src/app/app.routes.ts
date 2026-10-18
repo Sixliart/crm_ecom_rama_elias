@@ -1,5 +1,8 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
+import { adminEmpresaGuard } from './core/guards/admin-empresa.guard';
+import { tenantConfigGuard } from './core/guards/tenant-config.guard';
+import { superAdminGuard } from './core/guards/super-admin.guard';
 
 export const routes: Routes = [
     {
@@ -17,6 +20,12 @@ export const routes: Routes = [
         loadComponent: () =>
             import('./features/onboarding/onboarding-wizard/onboarding-wizard.component')
                 .then(m => m.OnboardingWizardComponent),
+    },
+    {
+        path: 'pago-movil/:txId',
+        loadComponent: () =>
+            import('./features/onboarding/pago-movil/pago-movil-demo.component')
+                .then(m => m.PagoMovilDemoComponent),
     },
     {
         // Layout administrativo: el AdminDashboardComponent actúa como shell
@@ -40,6 +49,7 @@ export const routes: Routes = [
             {
                 // /admin/tenants — módulo de gestión de empresas SaaS
                 path: 'tenants',
+                canActivate: [superAdminGuard],
                 loadComponent: () =>
                     import('./features/tenants/tenant-list/tenant-list.component').then(
                         m => m.TenantListComponent
@@ -75,6 +85,32 @@ export const routes: Routes = [
                 loadComponent: () =>
                     import('./features/inventario/catalogo-dashboard/catalogo-dashboard.component').then(
                         m => m.CatalogoDashboardComponent
+                    ),
+            },
+            {
+                // /admin/auditoria — Bitácora y trazabilidad de auditoría
+                path: 'auditoria',
+                canActivate: [adminEmpresaGuard],
+                loadComponent: () =>
+                    import('./features/admin/auditoria/audit-log-list.component').then(
+                        m => m.AuditLogListComponent
+                    ),
+            },
+            {
+                // /admin/config — Configuración y personalización del Tenant
+                path: 'config',
+                canActivate: [tenantConfigGuard],
+                loadComponent: () =>
+                    import('./features/admin/config/tenant-config.component').then(
+                        m => m.TenantConfigComponent
+                    ),
+            },
+            {
+                // /admin/perfil — Perfil del usuario autenticado
+                path: 'perfil',
+                loadComponent: () =>
+                    import('./features/admin/perfil/perfil-usuario.component').then(
+                        m => m.PerfilUsuarioComponent
                     ),
             },
             {

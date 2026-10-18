@@ -48,6 +48,15 @@ public class Usuario implements UserDetails {
     @Column(name = "activo", nullable = false)
     private Boolean activo;
 
+    @Column(name = "avatar_url", columnDefinition = "TEXT")
+    private String avatarUrl;
+
+    @Column(name = "telefono", length = 50)
+    private String telefono;
+
+    @Column(name = "cargo", length = 100)
+    private String cargo;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

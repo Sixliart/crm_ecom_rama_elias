@@ -27,10 +27,12 @@ interface CategoriaFlat {
   level: number;
 }
 
+import { TenantBrandingService, TenantCurrencyPipe } from '../../../core/services/tenant-branding.service';
+
 @Component({
   selector: 'app-catalogo-dashboard',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, TenantCurrencyPipe],
   templateUrl: './catalogo-dashboard.component.html',
 })
 export class CatalogoDashboardComponent implements OnInit {
@@ -38,6 +40,7 @@ export class CatalogoDashboardComponent implements OnInit {
   // ── Dependencias ────────────────────────────────────────────────────────────
   private readonly svc = inject(InventarioService);
   private readonly fb  = inject(FormBuilder);
+  public readonly brandingService = inject(TenantBrandingService);
 
   // ── Estado general ──────────────────────────────────────────────────────────
   readonly activeTab    = signal<ActiveTab>('productos');
@@ -724,32 +727,29 @@ export class CatalogoDashboardComponent implements OnInit {
   // ── Helpers UI ──────────────────────────────────────────────────────────────
 
   formatPrecio(n: number): string {
-    return new Intl.NumberFormat('es-BO', { style: 'currency', currency: 'BOB' }).format(n);
+    return this.brandingService.formatearMoneda(n);
   }
 
   /**
-   * Helper para visualización de precio base dinámico.
-   * - Sin variantes: "Bs. 0,00"
-   * - Mismo precio en todas: "Bs. X,XX"
-   * - Distintos precios: "Desde Bs. X,XX" (menor precio)
+   * Helper para visualización de precio base dinámico con la moneda del tenant.
+   * - Sin variantes: "$ 0" / "Bs. 0"
+   * - Mismo precio en todas: "$ X,XX" / "Bs. X,XX"
+   * - Distintos precios: "Desde $ X,XX" / "Desde Bs. X,XX"
    */
   obtenerTextoPrecio(prod: Producto): string {
     if (!prod.variantes || prod.variantes.length === 0) {
-      return 'Bs. 0,00';
+      return this.brandingService.formatearMoneda(0);
     }
     const precios = prod.variantes.map(v => Number(v.precio));
     const minPrecio = Math.min(...precios);
     const maxPrecio = Math.max(...precios);
 
-    const formateado = new Intl.NumberFormat('es-BO', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(minPrecio);
+    const minFormateado = this.brandingService.formatearMoneda(minPrecio);
 
     if (minPrecio === maxPrecio) {
-      return `Bs. ${formateado}`;
+      return minFormateado;
     }
-    return `Desde Bs. ${formateado}`;
+    return `Desde ${minFormateado}`;
   }
 
   trackById(_: number, item: { id: string | number }): string | number {

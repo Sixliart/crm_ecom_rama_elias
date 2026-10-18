@@ -3,13 +3,16 @@ import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { ConsumoService } from '../../../core/services/consumo.service';
+import { TenantConfigService } from '../../../core/services/tenant-config.service';
+import { UsuarioPerfilService } from '../../../core/services/usuario-perfil.service';
+import { TenantBrandingService, TenantCurrencyPipe } from '../../../core/services/tenant-branding.service';
 import { TenantConsumo } from '../../../core/models/consumo.models';
 
 /** Metadata de cada enlace de navegación lateral */
 interface NavItem {
   label: string;
   route: string;
-  icon: 'dashboard' | 'crm' | 'crm-leads' | 'pipeline' | 'catalog' | 'orders' | 'users' | 'settings';
+  icon: 'dashboard' | 'crm' | 'crm-leads' | 'pipeline' | 'catalog' | 'orders' | 'users' | 'settings' | 'audit';
 }
 
 // ─── Catálogos de ítems por rol ───────────────────────────────────────────────
@@ -17,7 +20,7 @@ interface NavItem {
 const NAV_SUPER_ADMIN: NavItem[] = [
   { label: 'Dashboard', route: '/admin/dashboard', icon: 'dashboard' },
   { label: 'Empresas SaaS', route: '/admin/tenants', icon: 'crm' },
-  { label: 'Configuración', route: '/admin/config', icon: 'settings' },
+  { label: 'Bitácora', route: '/admin/auditoria', icon: 'audit' },
 ];
 
 const NAV_TENANT: NavItem[] = [
@@ -27,13 +30,14 @@ const NAV_TENANT: NavItem[] = [
   { label: 'Catálogo & Stock', route: '/admin/catalogo', icon: 'catalog' },
   { label: 'Ventas & Pedidos', route: '/admin/ventas', icon: 'orders' },
   { label: 'Equipo Comercial', route: '/admin/usuarios', icon: 'users' },
+  { label: 'Bitácora', route: '/admin/auditoria', icon: 'audit' },
   { label: 'Configuración', route: '/admin/config', icon: 'settings' },
 ];
 
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, TenantCurrencyPipe],
   templateUrl: './admin-dashboard.component.html',
 })
 export class AdminDashboardComponent implements OnInit {
@@ -43,6 +47,9 @@ export class AdminDashboardComponent implements OnInit {
   // ──────────────────────────────────────────────────────
   protected readonly authService = inject(AuthService);
   protected readonly consumoService = inject(ConsumoService);
+  protected readonly tenantConfigService = inject(TenantConfigService);
+  protected readonly usuarioPerfilService = inject(UsuarioPerfilService);
+  protected readonly tenantBrandingService = inject(TenantBrandingService);
 
   // ──────────────────────────────────────────────────────
   // Estado reactivo
@@ -53,6 +60,22 @@ export class AdminDashboardComponent implements OnInit {
 
   /** Sesión del usuario actual (Signal de solo lectura) */
   protected readonly currentUser = this.authService.currentUser;
+
+  /** Configuración corporativa y de branding del tenant */
+  protected readonly tenantConfig = this.tenantConfigService.configuracion;
+
+  /** Inicial del usuario para avatares por defecto */
+  protected readonly inicial = computed<string>(() => {
+    const user = this.currentUser();
+    if (!user) return 'U';
+    if (user.nombreCompleto && user.nombreCompleto.trim().length > 0) {
+      return user.nombreCompleto.trim()[0].toUpperCase();
+    }
+    if (user.email && user.email.trim().length > 0) {
+      return user.email.trim()[0].toUpperCase();
+    }
+    return 'U';
+  });
 
   /** TenantId del usuario activo (null para SuperAdmin) */
   protected readonly currentTenant = this.authService.currentTenant;
@@ -71,18 +94,24 @@ export class AdminDashboardComponent implements OnInit {
 
   /**
    * Ítems del Sidebar según RBAC:
-   * - ROLE_SUPER_ADMIN → vista global (incluye "Empresas SaaS")
-   * - ROLE_ADMIN_EMPRESA / ROLE_VENDEDOR → vista de tenant (oculta "Empresas SaaS")
+   * - ROLE_SUPER_ADMIN → vista global (Dashboard, Empresas SaaS, Bitácora)
+   * - ROLE_ADMIN_EMPRESA → vista completa del tenant (Dashboard, Catálogo, CRM, Ventas, Equipo Comercial, Bitácora, Configuración)
+   * - ROLE_VENDEDOR → oculta "Equipo Comercial", "Bitácora" y "Configuración"
    */
   protected readonly menuItems = computed<NavItem[]>(() => {
     if (this.isSuperAdmin()) return NAV_SUPER_ADMIN;
 
-    // Si es TENANT, filtramos opciones según si es admin o vendedor
-    let items = [...NAV_TENANT];
-    if (this.currentUser()?.rol !== 'ROLE_ADMIN_EMPRESA') {
-      items = items.filter(i => i.route !== '/admin/usuarios');
+    const rol = this.currentUser()?.rol;
+    if (rol === 'ROLE_ADMIN_EMPRESA') {
+      return NAV_TENANT;
     }
-    return items;
+
+    // Para ROLE_VENDEDOR: ocultar 'Equipo Comercial', 'Bitácora' y 'Configuración'
+    return NAV_TENANT.filter(
+      i => i.route !== '/admin/usuarios' &&
+           i.route !== '/admin/auditoria' &&
+           i.route !== '/admin/config'
+    );
   });
 
   /** Nombre del workspace según rol y tenant */
@@ -105,10 +134,41 @@ export class AdminDashboardComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    if (this.currentUser()?.rol === 'ROLE_ADMIN_EMPRESA') {
-      this.consumoService.getConsumoActual().subscribe({
-        next: (data) => this.consumo.set(data),
-        error: (err) => console.error('Error al obtener consumo del tenant:', err),
+    if (this.currentUser()) {
+      if (this.isSuperAdmin()) {
+        // SuperAdmin siempre usa el tema por defecto del SaaS y no consulta configuración de empresa
+        this.tenantBrandingService.resetearTemaPorDefecto();
+      } else if (this.currentUser()?.tenantId) {
+        if (this.currentUser()?.rol === 'ROLE_ADMIN_EMPRESA') {
+          this.consumoService.getConsumoActual().subscribe({
+            next: (data) => this.consumo.set(data),
+            error: (err) => console.error('Error al obtener consumo del tenant:', err),
+          });
+        }
+
+        // Precarga y aplica la configuración de tema visual, logotipo y moneda de la empresa
+        this.tenantConfigService.getConfiguracion().subscribe({
+          next: (config) => {
+            if (config.colorPrimario) {
+              this.tenantConfigService.aplicarTema(config.colorPrimario, config.colorSecundario);
+            }
+            if (config.moneda) {
+              this.tenantBrandingService.setMoneda(config.moneda);
+            }
+          },
+          error: (err) => console.warn('No se pudo precargar configuración del tenant:', err),
+        });
+      }
+
+      // Sincroniza datos de perfil (nombre completo, avatarUrl) en la sesión si estuvieran ausentes
+      this.usuarioPerfilService.getPerfil().subscribe({
+        next: (perfil) => {
+          this.authService.updateSessionProfile({
+            nombreCompleto: perfil.nombreCompleto,
+            avatarUrl: perfil.avatarUrl
+          });
+        },
+        error: (err) => console.warn('No se pudo precargar perfil de usuario:', err),
       });
     }
   }

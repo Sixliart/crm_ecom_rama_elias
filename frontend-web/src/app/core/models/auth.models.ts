@@ -15,6 +15,8 @@ export interface AuthResponse {
   rol: string;
   tenantId: string | null;
   nombreTenant: string | null;
+  nombreCompleto?: string | null;
+  avatarUrl?: string | null;
 }
 
 /**
@@ -25,4 +27,6 @@ export interface UserSession {
   rol: string;
   tenantId: string | null;
   nombreTenant: string | null;
+  nombreCompleto?: string | null;
+  avatarUrl?: string | null;
 }
