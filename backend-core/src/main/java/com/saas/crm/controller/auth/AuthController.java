@@ -74,7 +74,9 @@ public class AuthController {
                 usuario.getEmail(),
                 usuario.getRol().getNombre(),
                 tenantId,
-                nombreTenant
+                nombreTenant,
+                usuario.getNombreCompleto(),
+                usuario.getAvatarUrl()
         );
 
         return ResponseEntity.ok(response);

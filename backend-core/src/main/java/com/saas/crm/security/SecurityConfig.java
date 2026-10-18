@@ -45,7 +45,9 @@ public class SecurityConfig {
                 // Reglas de autorización
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/api/v1/auth/**", "/api/v1/public/**").permitAll()
+                        .requestMatchers("/api/v1/auth/**", "/api/v1/public/**", "/error").permitAll()
+                        .requestMatchers("/api/v1/usuarios/me", "/api/v1/usuarios/me/**").authenticated()
+                        .requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN_EMPRESA", "SUPER_ADMIN")
                         .anyRequest().authenticated())
 
                 // Registrar el filtro JWT antes del filtro de autenticación estándar
@@ -55,15 +57,22 @@ public class SecurityConfig {
     }
 
     /**
-     * CORS: permite peticiones desde el frontend Angular en localhost:4200.
+     * CORS: permite peticiones desde el frontend Angular en localhost / 127.0.0.1.
      */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:4200"));
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        config.setAllowedOriginPatterns(List.of(
+                "http://localhost:[*]",
+                "http://127.0.0.1:[*]",
+                "http://localhost:4200",
+                "http://127.0.0.1:4200"
+        ));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"));
         config.setAllowedHeaders(List.of("*"));
+        config.setExposedHeaders(List.of("Authorization", "X-Tenant-Id", "Content-Disposition"));
         config.setAllowCredentials(true);
+        config.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);

@@ -1,5 +1,5 @@
 import {
-  Component, inject, signal, computed, OnInit, effect
+  Component, inject, signal, computed, OnInit, OnDestroy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -9,7 +9,7 @@ import { RouterLink, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { OnboardingService } from '../../../core/services/onboarding.service';
 import { PlanSaaS } from '../../../core/models/tenant.models';
-import { OnboardingResponse } from '../../../core/models/onboarding.models';
+import { OnboardingResponse, IniciarPagoQRRequest } from '../../../core/models/onboarding.models';
 
 /** Validador: solo minúsculas, números y guiones */
 const subdominioValidator: ValidatorFn = (ctrl: AbstractControl) => {
@@ -24,7 +24,7 @@ const subdominioValidator: ValidatorFn = (ctrl: AbstractControl) => {
   templateUrl: './onboarding-wizard.component.html',
   styleUrls: ['./onboarding-wizard.component.css'],
 })
-export class OnboardingWizardComponent implements OnInit {
+export class OnboardingWizardComponent implements OnInit, OnDestroy {
 
   // ──────────────────────────────────────────────
   // Dependencias
@@ -44,6 +44,22 @@ export class OnboardingWizardComponent implements OnInit {
   readonly planSeleccionado = signal<PlanSaaS | null>(null);
   readonly metodoPago = signal<'TARJETA' | 'QR'>('TARJETA');
   readonly respuestaExito = signal<OnboardingResponse | null>(null);
+
+  // ── Estado QR Asíncrono ──
+  readonly qrTxId = signal<string | null>(null);
+  readonly qrUrlMovil = signal<string>('');
+  readonly qrExpirado = signal<boolean>(false);
+  readonly tiempoRestanteSegundos = signal<number>(600);
+  readonly tiempoRestanteFormateado = computed<string>(() => {
+    const min = Math.floor(this.tiempoRestanteSegundos() / 60);
+    const seg = this.tiempoRestanteSegundos() % 60;
+    return `${min}:${seg < 10 ? '0' : ''}${seg}`;
+  });
+  readonly cargandoQR = signal<boolean>(false);
+  readonly encodeURIComponent = encodeURIComponent;
+
+  private timerInterval: ReturnType<typeof setInterval> | null = null;
+  private pollingInterval: ReturnType<typeof setInterval> | null = null;
 
   /** Vista previa dinámica del subdominio */
   readonly subdominioPreview = computed<string>(() => {
@@ -76,6 +92,10 @@ export class OnboardingWizardComponent implements OnInit {
     this._cargarPlanes();
   }
 
+  ngOnDestroy(): void {
+    this._limpiarTimersQR();
+  }
+
   // ──────────────────────────────────────────────
   // Helpers de acceso a controles
   // ──────────────────────────────────────────────
@@ -97,21 +117,143 @@ export class OnboardingWizardComponent implements OnInit {
     this.planSeleccionado.set(plan);
     this.pasoActual.set(3);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (this.metodoPago() === 'QR') {
+      this.generarSesionQR();
+    }
   }
 
   retroceder(): void {
     this.pasoActual.update(p => p - 1);
     this.errorMessage.set(null);
+    if (this.pasoActual() < 3) {
+      this._limpiarTimersQR();
+      this.qrTxId.set(null);
+      this.qrUrlMovil.set('');
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   cambiarMetodoPago(metodo: 'TARJETA' | 'QR'): void {
     this.metodoPago.set(metodo);
     this.errorMessage.set(null);
+    if (metodo === 'QR' && (!this.qrTxId() || this.qrExpirado()) && !this.cargandoQR()) {
+      this.generarSesionQR();
+    }
   }
 
   // ──────────────────────────────────────────────
-  // Confirmación y envío al backend
+  // Gestión de Pago QR Asíncrono (Modo B Bancario)
+  // ──────────────────────────────────────────────
+  generarSesionQR(): void {
+    if (this.paso1Form.invalid || !this.planSeleccionado()) {
+      this.paso1Form.markAllAsTouched();
+      this.errorMessage.set('Completa los datos de la empresa y selecciona un plan para generar el código QR.');
+      return;
+    }
+
+    this._limpiarTimersQR();
+    this.cargandoQR.set(true);
+    this.qrExpirado.set(false);
+    this.tiempoRestanteSegundos.set(600);
+    this.errorMessage.set(null);
+
+    const p1 = this.paso1Form.getRawValue();
+    const plan = this.planSeleccionado()!;
+
+    const req: IniciarPagoQRRequest = {
+      nombreComercial: p1.nombreComercial!,
+      subdominio: p1.subdominio!,
+      planSaaSId: plan.id,
+      adminNombreCompleto: p1.adminNombreCompleto!,
+      adminEmail: p1.adminEmail!,
+      adminPassword: p1.adminPassword!,
+    };
+
+    this.onboardingService.iniciarPagoQR(req).subscribe({
+      next: (res) => {
+        this.cargandoQR.set(false);
+        this.qrTxId.set(res.transaccionId);
+
+        const origin = window.location.origin;
+        const urlMovil = `${origin}/pago-movil/${res.transaccionId}?monto=${res.monto}&plan=${encodeURIComponent(res.planNombre)}`;
+        this.qrUrlMovil.set(urlMovil);
+
+        // 1. Temporizador regresivo de 10 minutos (1 seg por tick)
+        this.timerInterval = setInterval(() => {
+          const actual = this.tiempoRestanteSegundos();
+          if (actual <= 1) {
+            this.tiempoRestanteSegundos.set(0);
+            this.qrExpirado.set(true);
+            this._limpiarTimersQR();
+          } else {
+            this.tiempoRestanteSegundos.set(actual - 1);
+          }
+        }, 1000);
+
+        // 2. Polling continuo cada 2500ms al backend
+        this.pollingInterval = setInterval(() => {
+          if (!this.qrTxId() || this.qrExpirado()) {
+            this._limpiarTimersQR();
+            return;
+          }
+
+          this.onboardingService.verificarEstadoPagoQR(res.transaccionId).subscribe({
+            next: (statusRes) => {
+              if (statusRes.aprobado) {
+                this._limpiarTimersQR();
+                if (statusRes.onboardingResponse) {
+                  this.respuestaExito.set(statusRes.onboardingResponse);
+                }
+                this.pasoActual.set(4);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              } else if (statusRes.expirado) {
+                this._limpiarTimersQR();
+                this.qrExpirado.set(true);
+              }
+            },
+            error: (err: unknown) => {
+              console.warn('[Polling QR] Error temporal consultando estado:', err);
+            }
+          });
+        }, 2500);
+      },
+      error: (err: unknown) => {
+        this.cargandoQR.set(false);
+        if (err instanceof HttpErrorResponse) {
+          const body = err.error;
+          if (body?.detail) {
+            this.errorMessage.set(body.detail);
+          } else if (body?.message) {
+            this.errorMessage.set(body.message);
+          } else if (err.status === 409) {
+            this.errorMessage.set('El subdominio o el email ya están registrados. Por favor elige otros.');
+          } else if (err.status === 400) {
+            this.errorMessage.set('Datos inválidos para generar la sesión QR.');
+          } else if (err.status === 0) {
+            this.errorMessage.set('No se puede conectar al servidor para generar el QR.');
+          } else {
+            this.errorMessage.set(`Error al generar código QR (${err.status}).`);
+          }
+        } else {
+          this.errorMessage.set('No se pudo generar la sesión de pago QR.');
+        }
+      }
+    });
+  }
+
+  private _limpiarTimersQR(): void {
+    if (this.timerInterval) {
+      clearInterval(this.timerInterval);
+      this.timerInterval = null;
+    }
+    if (this.pollingInterval) {
+      clearInterval(this.pollingInterval);
+      this.pollingInterval = null;
+    }
+  }
+
+  // ──────────────────────────────────────────────
+  // Confirmación y envío al backend (Tarjeta)
   // ──────────────────────────────────────────────
   confirmarYActivar(): void {
     this.errorMessage.set(null);
@@ -174,10 +316,6 @@ export class OnboardingWizardComponent implements OnInit {
         }
       }
     });
-  }
-
-  simularEscaneoQR(): void {
-    this.confirmarYActivar();
   }
 
   irAlLogin(): void {

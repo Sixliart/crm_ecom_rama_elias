@@ -144,6 +144,7 @@ public class TenantUsuarioService {
                 usuario.getNombreCompleto(),
                 usuario.getEmail(),
                 usuario.getRol().getNombre(),
+                usuario.getAvatarUrl(),
                 usuario.getActivo(),
                 usuario.getCreatedAt()
         );

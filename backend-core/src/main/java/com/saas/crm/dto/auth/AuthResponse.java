@@ -20,5 +20,15 @@ public record AuthResponse(
         UUID tenantId,
 
         /** Nombre comercial del tenant, null para usuarios de plataforma. */
-        String nombreTenant
-) {}
+        String nombreTenant,
+
+        /** Nombre completo del usuario autenticado. */
+        String nombreCompleto,
+
+        /** URL del avatar del usuario autenticado. */
+        String avatarUrl
+) {
+    public AuthResponse(String token, String email, String rol, UUID tenantId, String nombreTenant) {
+        this(token, email, rol, tenantId, nombreTenant, null, null);
+    }
+}

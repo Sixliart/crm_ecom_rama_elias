@@ -4,6 +4,9 @@ import com.saas.crm.domain.entity.PlanSaaS;
 import com.saas.crm.domain.entity.Tenant;
 import com.saas.crm.dto.saas.TenantCreateRequest;
 import com.saas.crm.dto.saas.TenantResponse;
+import com.saas.crm.dto.tenant.TenantConfigResponse;
+import com.saas.crm.dto.tenant.TenantConfigUpdateRequest;
+import com.saas.crm.exception.ResourceNotFoundException;
 import com.saas.crm.repository.PlanSaaSRepository;
 import com.saas.crm.repository.TenantRepository;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Servicio de negocio para la gestión de Tenants (empresas inquilinas).
@@ -23,6 +27,7 @@ public class TenantService {
 
     private final TenantRepository tenantRepository;
     private final PlanSaaSRepository planSaaSRepository;
+    private final AuditoriaService auditoriaService;
 
     /**
      * Lista todos los tenants registrados en la plataforma mapeados a {@link TenantResponse}.
@@ -84,6 +89,75 @@ public class TenantService {
         Tenant saved = tenantRepository.save(tenant);
 
         return toResponse(saved);
+    }
+
+    // ─── Configuración Corporativa y Personalización ────────────────────────
+    /**
+     * Obtiene la configuración corporativa y de personalización del tenant indicado.
+     *
+     * @param tenantId UUID del tenant
+     * @return {@link TenantConfigResponse} con la configuración del tenant
+     */
+    @Transactional(readOnly = true)
+    public TenantConfigResponse obtenerConfiguracion(UUID tenantId) {
+        Tenant tenant = tenantRepository.findById(tenantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Tenant no encontrado con ID: " + tenantId));
+        return TenantConfigResponse.fromEntity(tenant);
+    }
+
+    /**
+     * Actualiza la configuración corporativa (logo, colores, moneda, zona horaria, idioma, nombre comercial)
+     * y registra el evento en la bitácora de auditoría.
+     *
+     * @param tenantId  UUID del tenant a actualizar
+     * @param request   datos de configuración actualizados
+     * @param usuarioId UUID del usuario que ejecuta la acción
+     * @return {@link TenantConfigResponse} actualizado
+     */
+    @Transactional
+    public TenantConfigResponse actualizarConfiguracion(UUID tenantId, TenantConfigUpdateRequest request, UUID usuarioId) {
+        return actualizarConfiguracion(tenantId, request, usuarioId, null);
+    }
+
+    /**
+     * Actualiza la configuración corporativa (logo, colores, moneda, zona horaria, idioma, nombre comercial)
+     * registrando el evento en la bitácora de auditoría con la IP real del cliente.
+     *
+     * @param tenantId  UUID del tenant a actualizar
+     * @param request   datos de configuración actualizados
+     * @param usuarioId UUID del usuario que ejecuta la acción
+     * @param ipOrigen  dirección IP del cliente
+     * @return {@link TenantConfigResponse} actualizado
+     */
+    @Transactional
+    public TenantConfigResponse actualizarConfiguracion(UUID tenantId, TenantConfigUpdateRequest request, UUID usuarioId, String ipOrigen) {
+        Tenant tenant = tenantRepository.findById(tenantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Tenant no encontrado con ID: " + tenantId));
+
+        tenant.setNombreComercial(request.nombreComercial());
+        tenant.setLogoUrl(request.logoUrl());
+        if (request.colorPrimario() != null) {
+            tenant.setColorPrimario(request.colorPrimario());
+        }
+        if (request.colorSecundario() != null) {
+            tenant.setColorSecundario(request.colorSecundario());
+        }
+        tenant.setMoneda(request.moneda());
+        tenant.setZonaHoraria(request.zonaHoraria());
+        tenant.setIdioma(request.idioma());
+
+        Tenant guardado = tenantRepository.save(tenant);
+
+        auditoriaService.registrarEvento(
+                tenantId,
+                usuarioId,
+                "ACTUALIZAR_CONFIGURACION",
+                "TENANT",
+                "Actualización de configuración corporativa del tenant: " + guardado.getNombreComercial(),
+                ipOrigen
+        );
+
+        return TenantConfigResponse.fromEntity(guardado);
     }
 
     // ─── Mapeo interno ───────────────────────────────────────────────────────

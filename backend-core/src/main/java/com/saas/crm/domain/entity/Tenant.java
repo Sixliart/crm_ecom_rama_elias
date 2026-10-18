@@ -43,6 +43,24 @@ public class Tenant {
     @Column(name = "activo", nullable = false)
     private Boolean activo;
 
+    @Column(name = "logo_url", columnDefinition = "TEXT")
+    private String logoUrl;
+
+    @Column(name = "color_primario", length = 20)
+    private String colorPrimario = "#2563eb";
+
+    @Column(name = "color_secundario", length = 20)
+    private String colorSecundario = "#0f172a";
+
+    @Column(name = "moneda", length = 10)
+    private String moneda = "BOB";
+
+    @Column(name = "zona_horaria", length = 50)
+    private String zonaHoraria = "America/La_Paz";
+
+    @Column(name = "idioma", length = 10)
+    private String idioma = "es";
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

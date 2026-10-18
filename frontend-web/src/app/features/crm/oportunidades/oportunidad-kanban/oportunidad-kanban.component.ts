@@ -89,10 +89,12 @@ const KANBAN_COLUMNS: KanbanColumn[] = [
   },
 ];
 
+import { TenantBrandingService, TenantCurrencyPipe } from '../../../../core/services/tenant-branding.service';
+
 @Component({
   selector: 'app-oportunidad-kanban',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, TenantCurrencyPipe],
   templateUrl: './oportunidad-kanban.component.html',
 })
 export class OportunidadKanbanComponent implements OnInit {
@@ -101,6 +103,7 @@ export class OportunidadKanbanComponent implements OnInit {
   private readonly oportunidadService = inject(OportunidadService);
   private readonly clienteService = inject(ClienteCrmService);
   private readonly fb = inject(FormBuilder);
+  public readonly brandingService = inject(TenantBrandingService);
 
   // ─── Constantes de plantilla ──────────────────────────────────────────────
   readonly columns: KanbanColumn[] = KANBAN_COLUMNS;
@@ -377,14 +380,9 @@ export class OportunidadKanbanComponent implements OnInit {
     return KANBAN_COLUMNS.find((c) => c.etapa === etapa) ?? KANBAN_COLUMNS[0];
   }
 
-  /** Formatea un número como moneda con separadores de miles */
+  /** Formatea un número según la moneda activa del tenant */
   formatMonto(monto: number): string {
-    return new Intl.NumberFormat('es-BO', {
-      style: 'currency',
-      currency: 'BOB',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
-    }).format(monto);
+    return this.brandingService.formatearMoneda(monto);
   }
 
   /** Retorna las etapas anteriores disponibles para retroceder */

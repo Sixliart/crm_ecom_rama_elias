@@ -1,8 +1,9 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
+import { Router, NavigationEnd } from '@angular/router';
+import { Observable, tap, filter } from 'rxjs';
 import { AuthResponse, LoginRequest, UserSession } from '../models/auth.models';
+import { TenantBrandingService } from './tenant-branding.service';
 
 const API_URL = 'http://localhost:8080/api/v1/auth';
 const TOKEN_KEY = 'auth_token';
@@ -12,6 +13,7 @@ const SESSION_KEY = 'user_session';
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly tenantBrandingService = inject(TenantBrandingService);
 
   // ──────────────────────────────────────────
   // Estado reactivo mediante Angular Signals
@@ -31,6 +33,21 @@ export class AuthService {
   constructor() {
     // Restaura la sesión desde localStorage al iniciar la app
     this._restoreSession();
+
+    // Si no hay usuario autenticado o si el usuario es ROLE_SUPER_ADMIN, restablecer tema por defecto
+    if (!this._currentUser() || this._currentUser()?.rol === 'ROLE_SUPER_ADMIN') {
+      this.tenantBrandingService.resetearTemaPorDefecto();
+    }
+
+    // Al navegar a /login o si no hay sesión o si es SuperAdmin, asegurar tema limpio por defecto
+    this.router.events
+      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
+      .subscribe((event) => {
+        const url = event.urlAfterRedirects || event.url;
+        if (url.startsWith('/login') || url === '/' || !this._currentUser() || this._currentUser()?.rol === 'ROLE_SUPER_ADMIN') {
+          this.tenantBrandingService.resetearTemaPorDefecto();
+        }
+      });
   }
 
   // ──────────────────────────────────────────
@@ -48,13 +65,14 @@ export class AuthService {
   }
 
   /**
-   * Cierra la sesión: limpia storage, reinicia Signals y redirige a /login.
+   * Cierra la sesión: limpia storage, reinicia Signals, resetea tema y redirige a /login.
    */
   logout(): void {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(SESSION_KEY);
     this._token.set(null);
     this._currentUser.set(null);
+    this.tenantBrandingService.resetearTemaPorDefecto();
     this.router.navigate(['/login']);
   }
 
@@ -72,6 +90,25 @@ export class AuthService {
     return this._currentUser()?.rol === role;
   }
 
+  /**
+   * Actualiza los datos de perfil del usuario en la sesión activa y en localStorage.
+   */
+  updateSessionProfile(datos: { nombreCompleto?: string | null; avatarUrl?: string | null }): void {
+    const current = this._currentUser();
+    if (!current) return;
+    const updated: UserSession = {
+      ...current,
+      ...(datos.nombreCompleto !== undefined ? { nombreCompleto: datos.nombreCompleto } : {}),
+      ...(datos.avatarUrl !== undefined ? { avatarUrl: datos.avatarUrl } : {}),
+    };
+    this._currentUser.set(updated);
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(updated));
+    } catch {
+      // Ignorar excepciones de localStorage
+    }
+  }
+
   // ──────────────────────────────────────────
   // Métodos privados
   // ──────────────────────────────────────────
@@ -83,10 +120,16 @@ export class AuthService {
       rol: response.rol,
       tenantId: response.tenantId,
       nombreTenant: response.nombreTenant,
+      nombreCompleto: response.nombreCompleto ?? null,
+      avatarUrl: response.avatarUrl ?? null,
     };
     localStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
     this._token.set(response.token);
     this._currentUser.set(sessionData);
+
+    if (response.rol === 'ROLE_SUPER_ADMIN' || !response.tenantId) {
+      this.tenantBrandingService.resetearTemaPorDefecto();
+    }
   }
 
   private _restoreSession(): void {

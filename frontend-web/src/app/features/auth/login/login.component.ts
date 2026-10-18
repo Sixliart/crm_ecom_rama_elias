@@ -1,9 +1,10 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../../core/services/auth.service';
+import { TenantBrandingService } from '../../../core/services/tenant-branding.service';
 
 @Component({
   selector: 'app-login',
@@ -12,7 +13,7 @@ import { AuthService } from '../../../core/services/auth.service';
   templateUrl: './login.component.html',
   styles: ``
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
 
   // ─────────────────────────────────────────────
   // Dependencias
@@ -20,6 +21,11 @@ export class LoginComponent {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly tenantBrandingService = inject(TenantBrandingService);
+
+  ngOnInit(): void {
+    this.tenantBrandingService.resetearTemaPorDefecto();
+  }
 
   // ─────────────────────────────────────────────
   // Estado de UI (Angular Signals)
