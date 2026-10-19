@@ -48,6 +48,7 @@ export class AdminDashboardComponent implements OnInit {
   protected readonly authService = inject(AuthService);
   protected readonly consumoService = inject(ConsumoService);
   protected readonly tenantConfigService = inject(TenantConfigService);
+  protected readonly tenantThemeService = inject(TenantConfigService);
   protected readonly usuarioPerfilService = inject(UsuarioPerfilService);
   protected readonly tenantBrandingService = inject(TenantBrandingService);
 
@@ -146,11 +147,12 @@ export class AdminDashboardComponent implements OnInit {
           });
         }
 
-        // Precarga y aplica la configuración de tema visual, logotipo y moneda de la empresa
+        // Precarga y aplica la configuración corporativa (tema visual, logotipo y moneda) para todos los colaboradores del tenant (ADMIN_EMPRESA y VENDEDOR)
         this.tenantConfigService.getConfiguracion().subscribe({
           next: (config) => {
+            this.tenantConfig.set(config);
             if (config.colorPrimario) {
-              this.tenantConfigService.aplicarTema(config.colorPrimario, config.colorSecundario);
+              this.tenantThemeService.aplicarTema(config.colorPrimario, config.colorSecundario);
             }
             if (config.moneda) {
               this.tenantBrandingService.setMoneda(config.moneda);
