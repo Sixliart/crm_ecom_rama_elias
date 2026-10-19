@@ -2,7 +2,7 @@ package com.saas.crm.dto.usuario;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
@@ -11,7 +11,8 @@ import jakarta.validation.constraints.Size;
  * @param nombreCompleto nombre completo del usuario
  * @param email          dirección de correo electrónico (debe ser única globalmente)
  * @param password       contraseña en texto plano (mínimo 6 caracteres); se almacenará hasheada con BCrypt
- * @param rolNombre      nombre del rol a asignar; únicamente "ROLE_ADMIN_EMPRESA" o "ROLE_VENDEDOR"
+ * @param rolId          ID del rol a asignar (puede ser rol global o dinámico del tenant)
+ * @param sucursalId     ID de la sucursal asignada (opcional, para aislamiento por sucursal)
  */
 public record UsuarioCreateRequest(
 
@@ -26,10 +27,8 @@ public record UsuarioCreateRequest(
         @Size(min = 6, message = "La contraseña debe tener al menos 6 caracteres")
         String password,
 
-        @NotBlank(message = "El rol es obligatorio")
-        @Pattern(
-                regexp = "ROLE_ADMIN_EMPRESA|ROLE_VENDEDOR",
-                message = "El rol debe ser 'ROLE_ADMIN_EMPRESA' o 'ROLE_VENDEDOR'"
-        )
-        String rolNombre
+        @NotNull(message = "El rol es obligatorio")
+        Integer rolId,
+
+        Integer sucursalId // Opcional: null si el usuario tiene acceso a todas las sucursales
 ) {}

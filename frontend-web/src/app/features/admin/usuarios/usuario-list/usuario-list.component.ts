@@ -4,6 +4,10 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { UsuarioEmpresaService } from '../../../../core/services/usuario-empresa.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { UsuarioColaborador } from '../../../../core/models/usuario.models';
+import { RolService } from '../../../../core/services/rol.service';
+import { SucursalService } from '../../../../core/services/sucursal.service';
+import { Rol } from '../../../../core/models/rol.models';
+import { Sucursal } from '../../../../core/models/sucursal.models';
 
 @Component({
     selector: 'app-usuario-list',
@@ -14,9 +18,13 @@ import { UsuarioColaborador } from '../../../../core/models/usuario.models';
 export class UsuarioListComponent implements OnInit {
     private readonly usuarioEmpresaService = inject(UsuarioEmpresaService);
     public readonly authService = inject(AuthService);
+    private readonly rolService = inject(RolService);
+    private readonly sucursalService = inject(SucursalService);
     private readonly fb = inject(FormBuilder);
 
     usuarios = signal<UsuarioColaborador[]>([]);
+    roles = signal<Rol[]>([]);
+    sucursales = signal<Sucursal[]>([]);
     isLoading = signal<boolean>(false);
     isSubmitting = signal<boolean>(false);
     errorMsg = signal<string | null>(null);
@@ -25,11 +33,15 @@ export class UsuarioListComponent implements OnInit {
     usuarioForm: FormGroup = this.fb.group({
         nombreCompleto: ['', [Validators.required]],
         email: ['', [Validators.required, Validators.email]],
-        password: ['', [Validators.required, Validators.minLength(6)]]
+        password: ['', [Validators.required, Validators.minLength(6)]],
+        rolId: [null, [Validators.required]],
+        sucursalId: [null] // Opcional
     });
 
     ngOnInit(): void {
         this.cargarUsuarios();
+        this.cargarRoles();
+        this.cargarSucursales();
     }
 
     cargarUsuarios(): void {
@@ -42,6 +54,28 @@ export class UsuarioListComponent implements OnInit {
             error: (err) => {
                 this.errorMsg.set('Error al cargar la lista de colaboradores.');
                 this.isLoading.set(false);
+            }
+        });
+    }
+
+    cargarRoles(): void {
+        this.rolService.getRoles().subscribe({
+            next: (data) => {
+                this.roles.set(data);
+            },
+            error: (err) => {
+                console.error('Error al cargar roles:', err);
+            }
+        });
+    }
+
+    cargarSucursales(): void {
+        this.sucursalService.getSucursales().subscribe({
+            next: (data) => {
+                this.sucursales.set(data);
+            },
+            error: (err) => {
+                console.error('Error al cargar sucursales:', err);
             }
         });
     }
@@ -65,8 +99,7 @@ export class UsuarioListComponent implements OnInit {
         this.isSubmitting.set(true);
         this.errorMsg.set(null);
 
-        // backend ignores rolNombre in service, but we send it just in case backend expects it to pass validation of UsuarioCreateRequest
-        const req = { ...this.usuarioForm.value, rolNombre: 'ROLE_VENDEDOR' };
+        const req = { ...this.usuarioForm.value };
 
         this.usuarioEmpresaService.crearVendedor(req).subscribe({
             next: (nuevo) => {

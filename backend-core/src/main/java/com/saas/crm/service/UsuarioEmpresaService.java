@@ -1,11 +1,13 @@
 package com.saas.crm.service;
 
 import com.saas.crm.domain.entity.Rol;
+import com.saas.crm.domain.entity.Sucursal;
 import com.saas.crm.domain.entity.Tenant;
 import com.saas.crm.domain.entity.Usuario;
 import com.saas.crm.dto.usuario.UsuarioCreateRequest;
 import com.saas.crm.dto.usuario.UsuarioResponse;
 import com.saas.crm.repository.RolRepository;
+import com.saas.crm.repository.SucursalRepository;
 import com.saas.crm.repository.TenantRepository;
 import com.saas.crm.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,7 @@ public class UsuarioEmpresaService {
     private final UsuarioRepository usuarioRepository;
     private final TenantRepository tenantRepository;
     private final RolRepository rolRepository;
+    private final SucursalRepository sucursalRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Transactional(readOnly = true)
@@ -52,12 +55,30 @@ public class UsuarioEmpresaService {
 
         validarLimiteUsuarios(tenant);
 
-        Rol rolVendedor = rolRepository.findByNombre("ROLE_VENDEDOR")
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Rol ROLE_VENDEDOR no encontrado en el sistema."));
+        // Validar y obtener el rol
+        Rol rol = rolRepository.findById(request.rolId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Rol no encontrado."));
+
+        // Verificar que el rol pertenezca al tenant o sea global
+        if (rol.getTenant() != null && !rol.getTenant().getId().equals(tenantId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El rol seleccionado no pertenece a tu tenant.");
+        }
+
+        // Validar y obtener la sucursal si se proporcionó
+        Sucursal sucursal = null;
+        if (request.sucursalId() != null) {
+            sucursal = sucursalRepository.findById(request.sucursalId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Sucursal no encontrada."));
+            
+            if (!sucursal.getTenant().getId().equals(tenantId)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La sucursal seleccionada no pertenece a tu tenant.");
+            }
+        }
 
         Usuario usuario = new Usuario();
         usuario.setTenant(tenant);
-        usuario.setRol(rolVendedor);
+        usuario.setRol(rol);
+        usuario.setSucursal(sucursal);
         usuario.setEmail(request.email());
         usuario.setNombreCompleto(request.nombreCompleto());
         usuario.setPasswordHash(passwordEncoder.encode(request.password()));

@@ -5,6 +5,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.HashSet;
+import java.util.Set;
+
 @Entity
 @Table(name = "rol")
 @Getter
@@ -22,4 +25,7 @@ public class Rol {
 
     @Column(name = "nombre", nullable = false, length = 50)
     private String nombre;
+
+    @OneToMany(mappedBy = "rol", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<RolPermiso> rolPermisos = new HashSet<>();
 }

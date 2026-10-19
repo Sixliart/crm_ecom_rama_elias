@@ -80,6 +80,14 @@ export const routes: Routes = [
                     ),
             },
             {
+                // /admin/roles — Gestión de Roles y Permisos
+                path: 'roles',
+                loadComponent: () =>
+                    import('./features/admin/roles/rol-list/rol-list.component').then(
+                        m => m.RolListComponent
+                    ),
+            },
+            {
                 // /admin/catalogo — Catálogo e Inventario Multi-Sucursal (Módulo 4)
                 path: 'catalogo',
                 loadComponent: () =>
