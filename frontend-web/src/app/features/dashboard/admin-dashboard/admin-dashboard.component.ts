@@ -12,7 +12,7 @@ import { TenantConsumo } from '../../../core/models/consumo.models';
 interface NavItem {
   label: string;
   route: string;
-  icon: 'dashboard' | 'crm' | 'crm-leads' | 'pipeline' | 'catalog' | 'orders' | 'users' | 'settings' | 'audit';
+  icon: 'dashboard' | 'crm' | 'crm-leads' | 'pipeline' | 'catalog' | 'orders' | 'users' | 'settings' | 'audit' | 'roles';
 }
 
 // ─── Catálogos de ítems por rol ───────────────────────────────────────────────
@@ -29,7 +29,8 @@ const NAV_TENANT: NavItem[] = [
   { label: 'Pipeline de Ventas', route: '/admin/crm/oportunidades', icon: 'pipeline' },
   { label: 'Catálogo & Stock', route: '/admin/catalogo', icon: 'catalog' },
   { label: 'Ventas & Pedidos', route: '/admin/ventas', icon: 'orders' },
-  { label: 'Equipo Comercial', route: '/admin/usuarios', icon: 'users' },
+  { label: 'Usuarios', route: '/admin/usuarios', icon: 'users' },
+  { label: 'Roles y Permisos', route: '/admin/roles', icon: 'roles' },
   { label: 'Bitácora', route: '/admin/auditoria', icon: 'audit' },
   { label: 'Configuración', route: '/admin/config', icon: 'settings' },
 ];
@@ -95,14 +96,15 @@ export class AdminDashboardComponent implements OnInit {
   /**
    * Ítems del Sidebar según RBAC:
    * - ROLE_SUPER_ADMIN → vista global (Dashboard, Empresas SaaS, Bitácora)
-   * - ROLE_ADMIN_EMPRESA → vista completa del tenant (Dashboard, Catálogo, CRM, Ventas, Equipo Comercial, Bitácora, Configuración)
+   * - ROLE_ADMIN_EMPRESA o roles personalizados de tenant → vista completa del tenant (Dashboard, Catálogo, CRM, Ventas, Equipo Comercial, Bitácora, Configuración)
    * - ROLE_VENDEDOR → oculta "Equipo Comercial", "Bitácora" y "Configuración"
    */
   protected readonly menuItems = computed<NavItem[]>(() => {
     if (this.isSuperAdmin()) return NAV_SUPER_ADMIN;
 
     const rol = this.currentUser()?.rol;
-    if (rol === 'ROLE_ADMIN_EMPRESA') {
+    // Cualquier rol que no sea VENDEDOR tiene acceso completo al tenant
+    if (rol !== 'ROLE_VENDEDOR') {
       return NAV_TENANT;
     }
 

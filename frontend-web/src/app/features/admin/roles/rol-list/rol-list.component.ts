@@ -1,8 +1,8 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RolService } from '../../../../core/services/rol.service';
-import { Rol, Permiso, RolCreateRequest } from '../../../../core/models/rol.models';
+import { Rol, Permiso, RolCreateRequest, ModuloPermisos } from '../../../../core/models/rol.models';
 
 @Component({
     selector: 'app-rol-list',
@@ -16,6 +16,7 @@ export class RolListComponent implements OnInit {
 
     roles = signal<Rol[]>([]);
     permisos = signal<Permiso[]>([]);
+    modulosPermisos = signal<ModuloPermisos[]>([]);
     isLoading = signal<boolean>(false);
     isSubmitting = signal<boolean>(false);
     errorMsg = signal<string | null>(null);
@@ -28,6 +29,24 @@ export class RolListComponent implements OnInit {
     });
 
     permisosSeleccionados = signal<Set<string>>(new Set());
+    todosSeleccionados = signal<boolean>(false);
+
+    // Nombres amigables de módulos
+    private readonly nombresModulos: Record<string, string> = {
+        'dashboard': 'Dashboard',
+        'crm_leads': 'CRM & Prospectos',
+        'pipeline': 'Pipeline de Ventas',
+        'catalog': 'Catálogo & Stock',
+        'stock': 'Inventario',
+        'orders': 'Ventas & Pedidos',
+        'users': 'Usuarios',
+        'roles': 'Roles y Permisos',
+        'audit': 'Bitácora',
+        'config': 'Configuración',
+        'cashier': 'Caja Registradora',
+        'executive': 'Dashboard Directivo',
+        'invoices': 'Facturación'
+    };
 
     ngOnInit(): void {
         this.cargarDatos();
@@ -49,11 +68,36 @@ export class RolListComponent implements OnInit {
         this.rolService.getPermisos().subscribe({
             next: (data) => {
                 this.permisos.set(data);
+                this.modulosPermisos.set(this.agruparPermisosPorModulo(data));
             },
             error: (err) => {
                 console.error('Error al cargar permisos:', err);
             }
         });
+    }
+
+    agruparPermisosPorModulo(permisos: Permiso[]): ModuloPermisos[] {
+        const grupos = new Map<string, Permiso[]>();
+        
+        permisos.forEach(p => {
+            const modulo = p.modulo || 'general';
+            // Ignorar permisos sin módulo válido
+            if (!modulo || modulo === 'general') return;
+            
+            if (!grupos.has(modulo)) {
+                grupos.set(modulo, []);
+            }
+            grupos.get(modulo)!.push(p);
+        });
+
+        return Array.from(grupos.entries()).map(([modulo, perms]) => ({
+            modulo,
+            nombreModulo: this.nombresModulos[modulo] || modulo,
+            permisos: perms,
+            expandido: false,  // Colapsado por defecto
+            seleccionadoTodo: false,
+            seleccionadoParcial: false  // Estado indeterminado
+        }));
     }
 
     abrirModalCrear(): void {
@@ -62,6 +106,9 @@ export class RolListComponent implements OnInit {
         this.errorMsg.set(null);
         this.rolForm.reset();
         this.permisosSeleccionados.set(new Set());
+        this.todosSeleccionados.set(false);
+        // Resetear estado de expansión de módulos
+        this.modulosPermisos.update(mods => mods.map(m => ({ ...m, expandido: false, seleccionadoTodo: false, seleccionadoParcial: false })));
         this.isModalOpen.set(true);
     }
 
@@ -78,6 +125,15 @@ export class RolListComponent implements OnInit {
         
         const permisosSet = new Set(rol.permisos.map(p => p.codigo));
         this.permisosSeleccionados.set(permisosSet);
+        
+        // Actualizar estado de selección de módulos
+        this.modulosPermisos.update(mods => mods.map(m => {
+            const permisosModulo = m.permisos.map(p => p.codigo);
+            const todosSeleccionados = permisosModulo.length > 0 && permisosModulo.every(c => permisosSet.has(c));
+            const parcialSeleccionado = !todosSeleccionados && permisosModulo.some(c => permisosSet.has(c));
+            return { ...m, seleccionadoTodo: todosSeleccionados, seleccionadoParcial: parcialSeleccionado };
+        }));
+        
         this.isModalOpen.set(true);
     }
 
@@ -93,6 +149,72 @@ export class RolListComponent implements OnInit {
             nuevos.add(codigo);
         }
         this.permisosSeleccionados.set(nuevos);
+        
+        // Actualizar estado de selección del módulo
+        this.actualizarEstadoModulos();
+    }
+
+    toggleModulo(modulo: string): void {
+        this.modulosPermisos.update(mods => mods.map(m => {
+            if (m.modulo === modulo) {
+                const nuevoEstado = !m.expandido;
+                return { ...m, expandido: nuevoEstado };
+            }
+            return m;
+        }));
+    }
+
+    seleccionarTodoModulo(modulo: string, event: Event): void {
+        const checkbox = event.target as HTMLInputElement;
+        const seleccionar = checkbox.checked;
+        
+        const nuevos = new Set(this.permisosSeleccionados());
+        const moduloData = this.modulosPermisos().find(m => m.modulo === modulo);
+        
+        if (moduloData) {
+            moduloData.permisos.forEach(p => {
+                if (seleccionar) {
+                    nuevos.add(p.codigo);
+                } else {
+                    nuevos.delete(p.codigo);
+                }
+            });
+            this.permisosSeleccionados.set(nuevos);
+            
+            // Actualizar estado del módulo
+            this.modulosPermisos.update(mods => mods.map(m => 
+                m.modulo === modulo ? { ...m, seleccionadoTodo: seleccionar } : m
+            ));
+        }
+    }
+
+    actualizarEstadoModulos(): void {
+        const seleccionados = this.permisosSeleccionados();
+        this.modulosPermisos.update(mods => mods.map(m => {
+            const permisosModulo = m.permisos.map(p => p.codigo);
+            const todosSeleccionados = permisosModulo.length > 0 && permisosModulo.every(c => seleccionados.has(c));
+            const parcialSeleccionado = !todosSeleccionados && permisosModulo.some(c => seleccionados.has(c));
+            return { ...m, seleccionadoTodo: todosSeleccionados, seleccionadoParcial: parcialSeleccionado };
+        }));
+
+        // Actualizar estado de "seleccionar todos"
+        const todosLosPermisos = this.permisos().map(p => p.codigo);
+        this.todosSeleccionados.set(todosLosPermisos.length > 0 && todosLosPermisos.every(c => seleccionados.has(c)));
+    }
+
+    seleccionarTodos(event: Event): void {
+        const checkbox = event.target as HTMLInputElement;
+        const seleccionar = checkbox.checked;
+        
+        if (seleccionar) {
+            const todosLosCodigos = this.permisos().map(p => p.codigo);
+            this.permisosSeleccionados.set(new Set(todosLosCodigos));
+        } else {
+            this.permisosSeleccionados.set(new Set());
+        }
+        
+        this.todosSeleccionados.set(seleccionar);
+        this.actualizarEstadoModulos();
     }
 
     onSubmit(): void {
@@ -161,5 +283,10 @@ export class RolListComponent implements OnInit {
     getPermisosNombres(permisos: Permiso[]): string {
         if (!permisos || permisos.length === 0) return 'Sin permisos';
         return permisos.map(p => p.nombre).join(', ');
+    }
+
+    // Helper para determinar si un permiso está seleccionado
+    isPermisoSeleccionado(codigo: string): boolean {
+        return this.permisosSeleccionados().has(codigo);
     }
 }

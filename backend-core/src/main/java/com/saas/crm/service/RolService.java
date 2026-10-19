@@ -63,7 +63,17 @@ public class RolService {
         Rol rol = new Rol();
         rol.setNombre(request.nombre());
         rol.setTenant(tenant);
-        
+
+        // Generar un ID único para el rol (buscar el máximo existente y sumar 1)
+        List<Rol> allRoles = rolRepository.findAll();
+        Integer maxId = 4; // Los roles del sistema van hasta el ID 4
+        for (Rol r : allRoles) {
+            if (r.getId() != null && r.getId() > maxId) {
+                maxId = r.getId();
+            }
+        }
+        rol.setId(maxId + 1);
+
         rol = rolRepository.save(rol);
 
         // Asignar permisos
@@ -168,7 +178,9 @@ public class RolService {
                         rp.getPermiso().getId(),
                         rp.getPermiso().getCodigo(),
                         rp.getPermiso().getNombre(),
-                        rp.getPermiso().getDescripcion()
+                        rp.getPermiso().getDescripcion(),
+                        rp.getPermiso().getModulo(),
+                        rp.getPermiso().getAccion()
                 ))
                 .collect(Collectors.toList());
 

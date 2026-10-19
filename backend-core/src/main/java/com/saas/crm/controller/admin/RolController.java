@@ -37,7 +37,7 @@ public class RolController {
     @GetMapping("/permisos")
     public List<PermisoResponse> listarPermisosDisponibles() {
         return permisoRepository.findAll().stream()
-                .map(p -> new PermisoResponse(p.getId(), p.getCodigo(), p.getNombre(), p.getDescripcion()))
+                .map(p -> new PermisoResponse(p.getId(), p.getCodigo(), p.getNombre(), p.getDescripcion(), p.getModulo(), p.getAccion()))
                 .collect(Collectors.toList());
     }
 

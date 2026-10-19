@@ -25,4 +25,16 @@ public class Permiso {
 
     @Column(name = "descripcion", columnDefinition = "TEXT")
     private String descripcion;
+
+    // Campos derivados del código para agrupación en frontend
+    // Ejemplo: "crm_leads.view" -> modulo="crm_leads", accion="view"
+    public String getModulo() {
+        if (codigo == null || !codigo.contains(".")) return "general";
+        return codigo.substring(0, codigo.lastIndexOf("."));
+    }
+
+    public String getAccion() {
+        if (codigo == null || !codigo.contains(".")) return codigo;
+        return codigo.substring(codigo.lastIndexOf(".") + 1);
+    }
 }
