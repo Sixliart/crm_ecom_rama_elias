@@ -24,3 +24,7 @@ frontend-web/.angular/
 *.log
 .DS_Store
 Thumbs.db
+
+.env
+PLANMODUSER.md
+l.md

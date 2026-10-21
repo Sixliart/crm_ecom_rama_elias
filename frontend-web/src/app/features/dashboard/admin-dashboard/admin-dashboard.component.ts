@@ -12,7 +12,8 @@ import { TenantConsumo } from '../../../core/models/consumo.models';
 interface NavItem {
   label: string;
   route: string;
-  icon: 'dashboard' | 'crm' | 'crm-leads' | 'pipeline' | 'catalog' | 'orders' | 'users' | 'settings' | 'audit';
+  icon: 'dashboard' | 'crm' | 'crm-leads' | 'pipeline' | 'catalog' | 'orders' | 'users' | 'settings' | 'audit' | 'roles';
+  permisoRequerido?: string;  // Permiso requerido para ver este item
 }
 
 // ─── Catálogos de ítems por rol ───────────────────────────────────────────────
@@ -24,14 +25,14 @@ const NAV_SUPER_ADMIN: NavItem[] = [
 ];
 
 const NAV_TENANT: NavItem[] = [
-  { label: 'Dashboard', route: '/admin/dashboard', icon: 'dashboard' },
-  { label: 'CRM & Prospectos', route: '/admin/crm/leads', icon: 'crm-leads' },
-  { label: 'Pipeline de Ventas', route: '/admin/crm/oportunidades', icon: 'pipeline' },
-  { label: 'Catálogo & Stock', route: '/admin/catalogo', icon: 'catalog' },
-  { label: 'Ventas & Pedidos', route: '/admin/ventas', icon: 'orders' },
-  { label: 'Equipo Comercial', route: '/admin/usuarios', icon: 'users' },
-  { label: 'Bitácora', route: '/admin/auditoria', icon: 'audit' },
-  { label: 'Configuración', route: '/admin/config', icon: 'settings' },
+  { label: 'Dashboard', route: '/admin/dashboard', icon: 'dashboard', permisoRequerido: 'dashboard.view' },
+  { label: 'CRM & Prospectos', route: '/admin/crm/leads', icon: 'crm-leads', permisoRequerido: 'crm_leads.view' },
+  { label: 'Pipeline de Ventas', route: '/admin/crm/oportunidades', icon: 'pipeline', permisoRequerido: 'pipeline.view' },
+  { label: 'Catálogo & Stock', route: '/admin/catalogo', icon: 'catalog', permisoRequerido: 'catalog.view' },
+  { label: 'Usuarios', route: '/admin/usuarios', icon: 'users', permisoRequerido: 'users.view' },
+  { label: 'Roles y Permisos', route: '/admin/roles', icon: 'roles', permisoRequerido: 'roles.view' },
+  { label: 'Bitácora', route: '/admin/auditoria', icon: 'audit', permisoRequerido: 'audit.view' },
+  { label: 'Configuración', route: '/admin/config', icon: 'settings', permisoRequerido: 'config.view' },
 ];
 
 @Component({
@@ -95,23 +96,20 @@ export class AdminDashboardComponent implements OnInit {
   /**
    * Ítems del Sidebar según RBAC:
    * - ROLE_SUPER_ADMIN → vista global (Dashboard, Empresas SaaS, Bitácora)
-   * - ROLE_ADMIN_EMPRESA → vista completa del tenant (Dashboard, Catálogo, CRM, Ventas, Equipo Comercial, Bitácora, Configuración)
-   * - ROLE_VENDEDOR → oculta "Equipo Comercial", "Bitácora" y "Configuración"
+   * - Roles de tenant → filtrado por permisos granulares
    */
   protected readonly menuItems = computed<NavItem[]>(() => {
     if (this.isSuperAdmin()) return NAV_SUPER_ADMIN;
 
-    const rol = this.currentUser()?.rol;
-    if (rol === 'ROLE_ADMIN_EMPRESA') {
-      return NAV_TENANT;
-    }
-
-    // Para ROLE_VENDEDOR: ocultar 'Equipo Comercial', 'Bitácora' y 'Configuración'
-    return NAV_TENANT.filter(
-      i => i.route !== '/admin/usuarios' &&
-           i.route !== '/admin/auditoria' &&
-           i.route !== '/admin/config'
-    );
+    const userPermisos = this.currentUser()?.permisos || [];
+    
+    // Filtrar NAV_TENANT según permisos del usuario
+    return NAV_TENANT.filter(item => {
+      // Si no tiene permiso requerido, mostrar por defecto (compatibilidad)
+      if (!item.permisoRequerido) return true;
+      // Verificar si el usuario tiene el permiso requerido
+      return userPermisos.includes(item.permisoRequerido);
+    });
   });
 
   /** Nombre del workspace según rol y tenant */
