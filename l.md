@@ -9,7 +9,11 @@ mvn -v
 
 mvn clean compile
 
+cd backend-core
 mvn spring-boot:run
+
+cd frontend-web
+npm start
 
 # CREDENCIALES DE ACCESO
 # Backend: http://localhost:8080
