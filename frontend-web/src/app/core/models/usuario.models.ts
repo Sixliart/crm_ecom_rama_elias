@@ -3,10 +3,12 @@ export interface UsuarioColaborador {
     email: string;
     nombreCompleto: string;
     rolNombre: string;
+    rolId: number; // ID del rol para edición
     avatarUrl?: string | null;
     activo: boolean;
     createdAt: string;
     sucursalNombre?: string; // Nombre de la sucursal asignada (opcional)
+    sucursalId?: number | null; // ID de la sucursal para edición
 }
 
 export interface UsuarioCreateRequest {

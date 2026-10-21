@@ -42,4 +42,20 @@ public class UsuarioEmpresaController {
             @PathVariable UUID id) {
         return usuarioEmpresaService.cambiarEstadoActivo(usuarioAuth.getTenant().getId(), id, usuarioAuth);
     }
+
+    @PutMapping("/{id}")
+    public UsuarioResponse actualizarUsuario(
+            @AuthenticationPrincipal Usuario usuarioAuth,
+            @PathVariable UUID id,
+            @Valid @RequestBody UsuarioCreateRequest request) {
+        return usuarioEmpresaService.actualizarUsuario(usuarioAuth.getTenant().getId(), id, request, usuarioAuth);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void eliminarUsuario(
+            @AuthenticationPrincipal Usuario usuarioAuth,
+            @PathVariable UUID id) {
+        usuarioEmpresaService.eliminarUsuario(usuarioAuth.getTenant().getId(), id, usuarioAuth);
+    }
 }

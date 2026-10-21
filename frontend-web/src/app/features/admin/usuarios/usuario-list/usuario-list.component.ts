@@ -29,11 +29,13 @@ export class UsuarioListComponent implements OnInit {
     isSubmitting = signal<boolean>(false);
     errorMsg = signal<string | null>(null);
     isModalOpen = signal<boolean>(false);
+    isEditMode = signal<boolean>(false);
+    usuarioEditId = signal<string | null>(null);
 
     usuarioForm: FormGroup = this.fb.group({
         nombreCompleto: ['', [Validators.required]],
         email: ['', [Validators.required, Validators.email]],
-        password: ['', [Validators.required, Validators.minLength(6)]],
+        password: ['', [Validators.minLength(6)]], // Opcional en edición
         rolId: [null, [Validators.required]],
         sucursalId: [null] // Opcional
     });
@@ -81,13 +83,43 @@ export class UsuarioListComponent implements OnInit {
     }
 
     abrirModal(): void {
+        this.isEditMode.set(false);
+        this.usuarioEditId.set(null);
         this.errorMsg.set(null);
         this.usuarioForm.reset();
+        this.usuarioForm.get('password')?.setValidators([Validators.required, Validators.minLength(6)]);
+        this.usuarioForm.get('password')?.updateValueAndValidity();
+        this.isModalOpen.set(true);
+    }
+
+    abrirModalEditar(usuario: UsuarioColaborador): void {
+        if (usuario.email === this.authService.currentUser()?.email) {
+            alert('No puedes modificar tu propia cuenta.');
+            return;
+        }
+
+        this.isEditMode.set(true);
+        this.usuarioEditId.set(usuario.id);
+        this.errorMsg.set(null);
+        
+        this.usuarioForm.patchValue({
+            nombreCompleto: usuario.nombreCompleto,
+            email: usuario.email,
+            rolId: usuario.rolId,
+            sucursalId: usuario.sucursalId
+        });
+        
+        // Contraseña opcional en edición
+        this.usuarioForm.get('password')?.clearValidators();
+        this.usuarioForm.get('password')?.updateValueAndValidity();
+        
         this.isModalOpen.set(true);
     }
 
     cerrarModal(): void {
         this.isModalOpen.set(false);
+        this.isEditMode.set(false);
+        this.usuarioEditId.set(null);
     }
 
     onSubmit(): void {
@@ -101,21 +133,56 @@ export class UsuarioListComponent implements OnInit {
 
         const req = { ...this.usuarioForm.value };
 
-        this.usuarioEmpresaService.crearVendedor(req).subscribe({
-            next: (nuevo) => {
-                this.usuarios.update(list => [nuevo, ...list]);
-                this.isSubmitting.set(false);
-                this.cerrarModal();
+        if (this.isEditMode()) {
+            // Edición
+            this.usuarioEmpresaService.actualizarUsuario(this.usuarioEditId()!, req).subscribe({
+                next: (actualizado) => {
+                    this.usuarios.update(list => list.map(u => u.id === actualizado.id ? actualizado : u));
+                    this.isSubmitting.set(false);
+                    this.cerrarModal();
+                },
+                error: (err) => {
+                    this.isSubmitting.set(false);
+                    this.errorMsg.set(err.error?.message || 'Error al actualizar el usuario.');
+                }
+            });
+        } else {
+            // Creación
+            this.usuarioEmpresaService.crearVendedor(req).subscribe({
+                next: (nuevo) => {
+                    this.usuarios.update(list => [nuevo, ...list]);
+                    this.isSubmitting.set(false);
+                    this.cerrarModal();
+                },
+                error: (err) => {
+                    this.isSubmitting.set(false);
+                    if (err.error && err.error.message) {
+                        this.errorMsg.set(err.error.message);
+                    } else if (err.error && typeof err.error === 'string') {
+                        this.errorMsg.set(err.error);
+                    } else {
+                        this.errorMsg.set('Ocurrió un error al crear el vendedor. Valida el límite de tu plan SaaS.');
+                    }
+                }
+            });
+        }
+    }
+
+    eliminarUsuario(usuario: UsuarioColaborador): void {
+        if (usuario.email === this.authService.currentUser()?.email) {
+            alert('No puedes eliminar tu propia cuenta.');
+            return;
+        }
+
+        const confirmar = confirm(`¿Estás seguro de que deseas eliminar a ${usuario.nombreCompleto}? Esta acción no se puede deshacer.`);
+        if (!confirmar) return;
+
+        this.usuarioEmpresaService.eliminarUsuario(usuario.id).subscribe({
+            next: () => {
+                this.usuarios.update(list => list.filter(u => u.id !== usuario.id));
             },
             error: (err) => {
-                this.isSubmitting.set(false);
-                if (err.error && err.error.message) {
-                    this.errorMsg.set(err.error.message);
-                } else if (err.error && typeof err.error === 'string') {
-                    this.errorMsg.set(err.error);
-                } else {
-                    this.errorMsg.set('Ocurrió un error al crear el vendedor. Valida el límite de tu plan SaaS.');
-                }
+                alert(err.error?.message || 'Error al eliminar el usuario.');
             }
         });
     }
