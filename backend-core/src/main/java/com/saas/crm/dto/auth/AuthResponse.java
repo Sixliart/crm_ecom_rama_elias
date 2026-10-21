@@ -1,6 +1,5 @@
 package com.saas.crm.dto.auth;
 
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -27,12 +26,9 @@ public record AuthResponse(
         String nombreCompleto,
 
         /** URL del avatar del usuario autenticado. */
-        String avatarUrl,
-
-        /** Lista de códigos de permisos del usuario (ej: ["dashboard.view", "crm_leads.create"]). */
-        List<String> permisos
+        String avatarUrl
 ) {
     public AuthResponse(String token, String email, String rol, UUID tenantId, String nombreTenant) {
-        this(token, email, rol, tenantId, nombreTenant, null, null, List.of());
+        this(token, email, rol, tenantId, nombreTenant, null, null);
     }
 }

@@ -19,14 +19,6 @@ export class UsuarioEmpresaService {
         return this.http.post<UsuarioColaborador>(API_URL, request);
     }
 
-    actualizarUsuario(id: string, request: UsuarioCreateRequest): Observable<UsuarioColaborador> {
-        return this.http.put<UsuarioColaborador>(`${API_URL}/${id}`, request);
-    }
-
-    eliminarUsuario(id: string): Observable<void> {
-        return this.http.delete<void>(`${API_URL}/${id}`);
-    }
-
     toggleEstado(id: string): Observable<UsuarioColaborador> {
         return this.http.patch<UsuarioColaborador>(`${API_URL}/${id}/toggle-activo`, {});
     }

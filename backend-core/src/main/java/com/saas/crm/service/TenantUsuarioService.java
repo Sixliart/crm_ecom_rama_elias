@@ -154,12 +154,9 @@ public class TenantUsuarioService {
                 usuario.getNombreCompleto(),
                 usuario.getEmail(),
                 usuario.getRol().getNombre(),
-                usuario.getRol().getId(),
                 usuario.getAvatarUrl(),
                 usuario.getActivo(),
-                usuario.getCreatedAt(),
-                usuario.getSucursal() != null ? usuario.getSucursal().getNombre() : null,
-                usuario.getSucursal() != null ? usuario.getSucursal().getId() : null
+                usuario.getCreatedAt()
         );
     }
 }

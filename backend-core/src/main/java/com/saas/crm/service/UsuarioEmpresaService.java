@@ -116,74 +116,6 @@ public class UsuarioEmpresaService {
         return mapToResponse(usuario);
     }
 
-    @Transactional
-    public UsuarioResponse actualizarUsuario(UUID tenantId, UUID usuarioId, UsuarioCreateRequest request, Usuario usuarioAuth) {
-        if (usuarioId.equals(usuarioAuth.getId())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No puedes modificar tu propia cuenta de administrador.");
-        }
-
-        Usuario usuario = usuarioRepository.findById(usuarioId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado."));
-
-        if (usuario.getTenant() == null || !usuario.getTenant().getId().equals(tenantId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado en el tenant.");
-        }
-
-        // Validar email único si cambió
-        if (!usuario.getEmail().equals(request.email()) && usuarioRepository.existsByEmail(request.email())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El correo electrónico ya se encuentra registrado.");
-        }
-
-        // Validar y obtener el rol
-        Rol rol = rolRepository.findById(request.rolId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Rol no encontrado."));
-
-        // Verificar que el rol pertenezca al tenant o sea global
-        if (rol.getTenant() != null && !rol.getTenant().getId().equals(tenantId)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El rol seleccionado no pertenece a tu tenant.");
-        }
-
-        // Validar y obtener la sucursal si se proporcionó
-        Sucursal sucursal = null;
-        if (request.sucursalId() != null) {
-            sucursal = sucursalRepository.findById(request.sucursalId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Sucursal no encontrada."));
-            
-            if (!sucursal.getTenant().getId().equals(tenantId)) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La sucursal seleccionada no pertenece a tu tenant.");
-            }
-        }
-
-        usuario.setRol(rol);
-        usuario.setSucursal(sucursal);
-        usuario.setEmail(request.email());
-        usuario.setNombreCompleto(request.nombreCompleto());
-        
-        // Actualizar contraseña solo si se proporcionó una nueva
-        if (request.password() != null && !request.password().isEmpty()) {
-            usuario.setPasswordHash(passwordEncoder.encode(request.password()));
-        }
-
-        usuario = usuarioRepository.save(usuario);
-        return mapToResponse(usuario);
-    }
-
-    @Transactional
-    public void eliminarUsuario(UUID tenantId, UUID usuarioId, Usuario usuarioAuth) {
-        if (usuarioId.equals(usuarioAuth.getId())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No puedes eliminar tu propia cuenta de administrador.");
-        }
-
-        Usuario usuario = usuarioRepository.findById(usuarioId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado."));
-
-        if (usuario.getTenant() == null || !usuario.getTenant().getId().equals(tenantId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado en el tenant.");
-        }
-        
-        usuarioRepository.delete(usuario);
-    }
-
     private void validarLimiteUsuarios(Tenant tenant) {
         if (tenant.getPlanSaaS() != null) {
             long usuariosActivos = usuarioRepository.countByTenantIdAndActivoTrue(tenant.getId());
@@ -200,12 +132,9 @@ public class UsuarioEmpresaService {
                 usuario.getNombreCompleto(),
                 usuario.getEmail(),
                 usuario.getRol().getNombre(),
-                usuario.getRol().getId(),
                 usuario.getAvatarUrl(),
                 usuario.getActivo(),
-                usuario.getCreatedAt(),
-                usuario.getSucursal() != null ? usuario.getSucursal().getNombre() : null,
-                usuario.getSucursal() != null ? usuario.getSucursal().getId() : null
+                usuario.getCreatedAt()
         );
     }
 }

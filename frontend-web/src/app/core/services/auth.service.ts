@@ -122,7 +122,6 @@ export class AuthService {
       nombreTenant: response.nombreTenant,
       nombreCompleto: response.nombreCompleto ?? null,
       avatarUrl: response.avatarUrl ?? null,
-      permisos: response.permisos ?? [],
     };
     localStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
     this._token.set(response.token);

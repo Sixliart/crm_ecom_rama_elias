@@ -4,7 +4,6 @@ import com.saas.crm.domain.entity.Usuario;
 import com.saas.crm.dto.auth.AuthResponse;
 import com.saas.crm.dto.auth.LoginRequest;
 import com.saas.crm.repository.UsuarioRepository;
-import com.saas.crm.repository.RolPermisoRepository;
 import com.saas.crm.security.JwtService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -13,9 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Controlador REST para el flujo de autenticación.
@@ -29,7 +26,6 @@ public class AuthController {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
-    private final RolPermisoRepository rolPermisoRepository;
 
     /**
      * Autentica al usuario con email y contraseña.
@@ -65,19 +61,14 @@ public class AuthController {
         UUID tenantId = usuario.getTenant() != null ? usuario.getTenant().getId() : null;
         String nombreTenant = usuario.getTenant() != null ? usuario.getTenant().getNombreComercial() : null;
 
-        // 4. Obtener permisos del usuario
-        List<String> permisos = rolPermisoRepository.findByRolId(usuario.getRol().getId()).stream()
-                .map(rp -> rp.getPermiso().getCodigo())
-                .collect(Collectors.toList());
-
-        // 5. Generar token JWT
+        // 4. Generar token JWT
         String token = jwtService.generateToken(
                 usuario.getEmail(),
                 usuario.getRol().getNombre(),
                 tenantId
         );
 
-        // 6. Construir y devolver la respuesta
+        // 5. Construir y devolver la respuesta
         AuthResponse response = new AuthResponse(
                 token,
                 usuario.getEmail(),
@@ -85,8 +76,7 @@ public class AuthController {
                 tenantId,
                 nombreTenant,
                 usuario.getNombreCompleto(),
-                usuario.getAvatarUrl(),
-                permisos
+                usuario.getAvatarUrl()
         );
 
         return ResponseEntity.ok(response);

@@ -3,7 +3,6 @@ import { authGuard } from './core/guards/auth.guard';
 import { adminEmpresaGuard } from './core/guards/admin-empresa.guard';
 import { tenantConfigGuard } from './core/guards/tenant-config.guard';
 import { superAdminGuard } from './core/guards/super-admin.guard';
-import { permisoGuard } from './core/guards/permiso.guard';
 
 export const routes: Routes = [
     {
@@ -89,8 +88,17 @@ export const routes: Routes = [
                     ),
             },
             {
+                // /admin/catalogo — Catálogo e Inventario Multi-Sucursal (Módulo 4)
+                path: 'catalogo',
+                loadComponent: () =>
+                    import('./features/inventario/catalogo-dashboard/catalogo-dashboard.component').then(
+                        m => m.CatalogoDashboardComponent
+                    ),
+            },
+            {
                 // /admin/auditoria — Bitácora y trazabilidad de auditoría
                 path: 'auditoria',
+                canActivate: [adminEmpresaGuard],
                 loadComponent: () =>
                     import('./features/admin/auditoria/audit-log-list.component').then(
                         m => m.AuditLogListComponent
