@@ -57,6 +57,10 @@ public class Usuario implements UserDetails {
     @Column(name = "cargo", length = 100)
     private String cargo;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "sucursal_id", nullable = true)
+    private Sucursal sucursal;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

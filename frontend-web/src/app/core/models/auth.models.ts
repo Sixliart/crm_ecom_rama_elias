@@ -17,6 +17,7 @@ export interface AuthResponse {
   nombreTenant: string | null;
   nombreCompleto?: string | null;
   avatarUrl?: string | null;
+  permisos?: string[];  // Lista de códigos de permisos del usuario
 }
 
 /**
@@ -29,4 +30,5 @@ export interface UserSession {
   nombreTenant: string | null;
   nombreCompleto?: string | null;
   avatarUrl?: string | null;
+  permisos?: string[];  // Lista de códigos de permisos del usuario
 }

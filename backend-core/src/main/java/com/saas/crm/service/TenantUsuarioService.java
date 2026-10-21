@@ -75,6 +75,16 @@ public class TenantUsuarioService {
             );
         }
 
+        // 3.1 Validar dominio de email coincide con subdominio del tenant
+        String emailDomain = request.email().substring(request.email().indexOf("@") + 1).toLowerCase();
+        String tenantSubdomain = tenant.getSubdominio().toLowerCase();
+        if (!emailDomain.equals(tenantSubdomain + ".com") && !emailDomain.equals(tenantSubdomain)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El email debe pertenecer al dominio de tu empresa (@%s.com o @%s)".formatted(tenantSubdomain, tenantSubdomain)
+            );
+        }
+
         // 4. Límite de usuarios del plan
         int limiteUsuarios = tenant.getPlanSaaS().getLimiteUsuarios();
         if (limiteUsuarios != -1) {
@@ -89,10 +99,10 @@ public class TenantUsuarioService {
         }
 
         // 5. Resolver el Rol (debe existir en la tabla rol; los roles del sistema se cargan en el seed V1)
-        Rol rol = rolRepository.findByNombre(request.rolNombre())
+        Rol rol = rolRepository.findById(request.rolId())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
-                        "El rol '%s' no existe en la plataforma.".formatted(request.rolNombre())
+                        "El rol con ID '%d' no existe en la plataforma.".formatted(request.rolId())
                 ));
 
         // 6. Construir y persistir el Usuario
@@ -144,9 +154,12 @@ public class TenantUsuarioService {
                 usuario.getNombreCompleto(),
                 usuario.getEmail(),
                 usuario.getRol().getNombre(),
+                usuario.getRol().getId(),
                 usuario.getAvatarUrl(),
                 usuario.getActivo(),
-                usuario.getCreatedAt()
+                usuario.getCreatedAt(),
+                usuario.getSucursal() != null ? usuario.getSucursal().getNombre() : null,
+                usuario.getSucursal() != null ? usuario.getSucursal().getId() : null
         );
     }
 }
