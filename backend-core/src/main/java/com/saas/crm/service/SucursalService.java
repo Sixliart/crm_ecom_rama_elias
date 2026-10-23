@@ -1,5 +1,6 @@
 package com.saas.crm.service;
 
+import com.saas.crm.domain.entity.PlanSaaS;
 import com.saas.crm.domain.entity.Sucursal;
 import com.saas.crm.domain.entity.Tenant;
 import com.saas.crm.dto.inventario.SucursalCreateRequest;
@@ -60,16 +61,22 @@ public class SucursalService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Tenant no encontrado."));
 
         // ── Candado SaaS: límite de sucursales según plan ──────────────────────
-        // Solo Business tiene multi-sucursal (-1 = ilimitado). Básico y Pro: máx 1.
-        boolean esBusiness = tenant.getPlanSaaS() != null
-                && "Business".equalsIgnoreCase(tenant.getPlanSaaS().getNombre());
+        PlanSaaS plan = tenant.getPlanSaaS();
+        int limiteSucursales = 1;
+        if (plan != null) {
+            if (plan.getLimiteSucursales() != null) {
+                limiteSucursales = plan.getLimiteSucursales();
+            } else if ("Business".equalsIgnoreCase(plan.getNombre())) {
+                limiteSucursales = -1;
+            }
+        }
 
-        if (!esBusiness) {
+        if (limiteSucursales != -1) {
             long sucursalesActivas = sucursalRepository.countByTenantIdAndActivoTrue(tenantId);
-            if (sucursalesActivas >= 1) {
+            if (sucursalesActivas >= limiteSucursales) {
                 throw new BadRequestException(
-                        "Tu plan actual solo permite 1 sucursal/punto de venta. " +
-                        "Actualiza a Plan Business para habilitar multi-almacén.");
+                        "Has alcanzado el límite de " + limiteSucursales + " almacenes/sucursales permitidas por tu plan actual. " +
+                        "Actualiza tu suscripción SaaS para habilitar más puntos de venta.");
             }
         }
         // ──────────────────────────────────────────────────────────────────────

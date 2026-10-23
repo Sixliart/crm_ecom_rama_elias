@@ -12,7 +12,7 @@ import { TenantConsumo } from '../../../core/models/consumo.models';
 interface NavItem {
   label: string;
   route: string;
-  icon: 'dashboard' | 'crm' | 'crm-leads' | 'pipeline' | 'catalog' | 'orders' | 'users' | 'settings' | 'audit' | 'roles';
+  icon: 'dashboard' | 'crm' | 'crm-leads' | 'pipeline' | 'catalog' | 'orders' | 'users' | 'settings' | 'audit' | 'roles' | 'analytics';
   permisoRequerido?: string;  // Permiso requerido para ver este item
 }
 
@@ -21,6 +21,8 @@ interface NavItem {
 const NAV_SUPER_ADMIN: NavItem[] = [
   { label: 'Dashboard', route: '/admin/dashboard', icon: 'dashboard' },
   { label: 'Empresas SaaS', route: '/admin/tenants', icon: 'crm' },
+  { label: 'Ventas & Pedidos', route: '/admin/pedidos', icon: 'orders' },
+  { label: 'Reportes & Analítica', route: '/admin/reportes', icon: 'analytics' },
   { label: 'Bitácora', route: '/admin/auditoria', icon: 'audit' },
 ];
 
@@ -29,6 +31,8 @@ const NAV_TENANT: NavItem[] = [
   { label: 'CRM & Prospectos', route: '/admin/crm/leads', icon: 'crm-leads', permisoRequerido: 'crm_leads.view' },
   { label: 'Pipeline de Ventas', route: '/admin/crm/oportunidades', icon: 'pipeline', permisoRequerido: 'pipeline.view' },
   { label: 'Catálogo & Stock', route: '/admin/catalogo', icon: 'catalog', permisoRequerido: 'catalog.view' },
+  { label: 'Ventas & Pedidos', route: '/admin/pedidos', icon: 'orders' },
+  { label: 'Reportes & Analítica', route: '/admin/reportes', icon: 'analytics' },
   { label: 'Usuarios', route: '/admin/usuarios', icon: 'users', permisoRequerido: 'users.view' },
   { label: 'Roles y Permisos', route: '/admin/roles', icon: 'roles', permisoRequerido: 'roles.view' },
   { label: 'Bitácora', route: '/admin/auditoria', icon: 'audit', permisoRequerido: 'audit.view' },

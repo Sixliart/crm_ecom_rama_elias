@@ -105,6 +105,10 @@ public class TenantUsuarioService {
                         "El rol con ID '%d' no existe en la plataforma.".formatted(request.rolId())
                 ));
 
+        if (RolService.ROLES_EXCLUIDOS.contains(rol.getNombre())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No se permite asignar el rol '" + rol.getNombre() + "' a usuarios del tenant.");
+        }
+
         // 6. Construir y persistir el Usuario
         Usuario usuario = new Usuario();
         usuario.setTenant(tenant);

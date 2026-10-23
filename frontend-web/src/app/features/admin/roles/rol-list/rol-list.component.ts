@@ -56,7 +56,9 @@ export class RolListComponent implements OnInit {
         this.isLoading.set(true);
         this.rolService.getRoles().subscribe({
             next: (data) => {
-                this.roles.set(data);
+                const rolesExcluidos = new Set(['ROLE_SUPER_ADMIN', 'ROLE_CLIENTE']);
+                const rolesValidos = (data || []).filter(r => !rolesExcluidos.has(r.nombre));
+                this.roles.set(rolesValidos);
                 this.isLoading.set(false);
             },
             error: (err) => {
@@ -114,7 +116,7 @@ export class RolListComponent implements OnInit {
 
     abrirModalEditar(rol: Rol): void {
         if (rol.esGlobal) {
-            alert('No se pueden editar roles globales del sistema.');
+            alert('Los roles globales del sistema son de solo lectura.');
             return;
         }
 
@@ -126,13 +128,8 @@ export class RolListComponent implements OnInit {
         const permisosSet = new Set(rol.permisos.map(p => p.codigo));
         this.permisosSeleccionados.set(permisosSet);
         
-        // Actualizar estado de selección de módulos
-        this.modulosPermisos.update(mods => mods.map(m => {
-            const permisosModulo = m.permisos.map(p => p.codigo);
-            const todosSeleccionados = permisosModulo.length > 0 && permisosModulo.every(c => permisosSet.has(c));
-            const parcialSeleccionado = !todosSeleccionados && permisosModulo.some(c => permisosSet.has(c));
-            return { ...m, seleccionadoTodo: todosSeleccionados, seleccionadoParcial: parcialSeleccionado };
-        }));
+        // Actualizar estado de selección y checkboxes de módulos
+        this.actualizarEstadoModulos();
         
         this.isModalOpen.set(true);
     }
@@ -194,7 +191,12 @@ export class RolListComponent implements OnInit {
             const permisosModulo = m.permisos.map(p => p.codigo);
             const todosSeleccionados = permisosModulo.length > 0 && permisosModulo.every(c => seleccionados.has(c));
             const parcialSeleccionado = !todosSeleccionados && permisosModulo.some(c => seleccionados.has(c));
-            return { ...m, seleccionadoTodo: todosSeleccionados, seleccionadoParcial: parcialSeleccionado };
+            return { 
+                ...m, 
+                seleccionadoTodo: todosSeleccionados, 
+                seleccionadoParcial: parcialSeleccionado,
+                expandido: m.expandido || (this.isEditMode() && (todosSeleccionados || parcialSeleccionado))
+            };
         }));
 
         // Actualizar estado de "seleccionar todos"
@@ -247,18 +249,15 @@ export class RolListComponent implements OnInit {
             },
             error: (err) => {
                 this.isSubmitting.set(false);
-                if (err.error && err.error.message) {
-                    this.errorMsg.set(err.error.message);
-                } else {
-                    this.errorMsg.set('Ocurrió un error al guardar el rol.');
-                }
+                const msg = err.error?.detail || err.error?.message || (typeof err.error === 'string' ? err.error : 'Ocurrió un error al guardar el rol.');
+                this.errorMsg.set(msg);
             }
         });
     }
 
     eliminarRol(rol: Rol): void {
         if (rol.esGlobal) {
-            alert('No se pueden eliminar roles globales del sistema.');
+            alert('Los roles globales del sistema son de solo lectura.');
             return;
         }
 
@@ -270,14 +269,19 @@ export class RolListComponent implements OnInit {
                 this.roles.update(list => list.filter(r => r.id !== rol.id));
             },
             error: (err) => {
-                alert(err.error?.message || 'Error al eliminar el rol.');
+                const msg = err.error?.detail || err.error?.message || (typeof err.error === 'string' ? err.error : 'Error al eliminar el rol.');
+                alert(msg);
             }
         });
     }
 
     formatRolNombre(nombre: string): string {
         if (!nombre) return '';
-        return nombre.replace('ROLE_', '').replace(/_/g, ' ');
+        let r = nombre.replace('ROLE_', '');
+        if (r === 'ADMIN_EMPRESA') return 'Administrador de Empresa';
+        if (r === 'VENDEDOR') return 'Vendedor';
+        if (r === 'CAJERO') return 'Cajero';
+        return r.replace(/_/g, ' ');
     }
 
     getPermisosNombres(permisos: Permiso[]): string {
