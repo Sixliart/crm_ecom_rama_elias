@@ -1,0 +1,60 @@
+package com.saas.crm.controller.admin;
+
+import com.saas.crm.domain.entity.Usuario;
+import com.saas.crm.dto.pedido.PedidoDetailResponse;
+import com.saas.crm.dto.pedido.PedidoListResponse;
+import com.saas.crm.service.PedidoService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Controlador REST para el Módulo de Ventas & Pedidos.
+ *
+ * <p>Base URL: {@code /api/v1/admin/pedidos}</p>
+ * <p>Acceso permitido a roles {@code ADMIN_EMPRESA}, {@code VENDEDOR} y {@code SUPER_ADMIN}.</p>
+ */
+@RestController
+@RequestMapping("/api/v1/admin/pedidos")
+@RequiredArgsConstructor
+@Slf4j
+@PreAuthorize("hasAnyRole('ADMIN_EMPRESA', 'VENDEDOR', 'SUPER_ADMIN')")
+public class PedidoController {
+
+    private final PedidoService pedidoService;
+
+    /**
+     * Lista todas las órdenes del tenant autenticado con orden cronológico descendente.
+     *
+     * <p>GET {@code /api/v1/admin/pedidos}</p>
+     */
+    @GetMapping
+    public ResponseEntity<List<PedidoListResponse>> listarPedidos(
+            @AuthenticationPrincipal Usuario usuarioAuth,
+            @RequestParam(required = false) UUID tenantId) {
+
+        UUID resolvedTenantId = pedidoService.resolverTenantId(usuarioAuth, tenantId);
+        return ResponseEntity.ok(pedidoService.listarPedidos(resolvedTenantId));
+    }
+
+    /**
+     * Retorna el detalle completo de una orden específica por su ID.
+     *
+     * <p>GET {@code /api/v1/admin/pedidos/{id}}</p>
+     */
+    @GetMapping("/{id}")
+    public ResponseEntity<PedidoDetailResponse> obtenerDetallePedido(
+            @AuthenticationPrincipal Usuario usuarioAuth,
+            @PathVariable UUID id,
+            @RequestParam(required = false) UUID tenantId) {
+
+        UUID resolvedTenantId = pedidoService.resolverTenantId(usuarioAuth, tenantId);
+        return ResponseEntity.ok(pedidoService.obtenerPedidoPorId(resolvedTenantId, id));
+    }
+}

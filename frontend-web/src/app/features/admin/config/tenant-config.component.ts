@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { finalize } from 'rxjs/operators';
 import { TenantConfigService } from '../../../core/services/tenant-config.service';
 import { TenantBrandingService, TenantCurrencyPipe } from '../../../core/services/tenant-branding.service';
 import { TenantConfig, TenantConfigUpdate } from '../../../core/models/perfil-config.models';
@@ -26,21 +27,25 @@ export class TenantConfigComponent implements OnInit {
   // ─── Estado reactivo ───────────────────────────────────────
   readonly isLoading = signal<boolean>(false);
   readonly isSaving = signal<boolean>(false);
-  readonly successMessage = signal<string | null>(null);
+  readonly mensajeExito = signal<string | null>(null);
+  readonly successMessage = this.mensajeExito;
   readonly errorMessage = signal<string | null>(null);
 
   // Datos originales
   readonly configActual = signal<TenantConfig | null>(null);
   configuracionOriginal: TenantConfig | null = null;
 
-  // Logo reactivo para vista previa interactiva en vivo
+  // Logo reactivo para vista previa interactiva en vivo (SOLO PREVIEW)
   readonly previewLogo = signal<string | null>(null);
   readonly logoErrorMsg = signal<string | null>(null);
   readonly isDragging = signal<boolean>(false);
 
-  // Colores reactivos para la vista previa en vivo
+  // Colores reactivos para la vista previa en vivo (SOLO PREVIEW)
   readonly previewColorPrimario = signal<string>('#2563eb');
   readonly previewColorSecundario = signal<string>('#0f172a');
+
+  // Moneda reactiva para la vista previa en vivo (SOLO PREVIEW)
+  readonly previewMoneda = signal<string>('BOB');
 
   // Paletas de diseño predefinidas (presets)
   readonly colorPresets: ColorPreset[] = [
@@ -91,25 +96,23 @@ export class TenantConfigComponent implements OnInit {
   ngOnInit(): void {
     this.cargarConfiguracion();
 
-    // Sincronizar vista previa reactiva en vivo cuando los inputs de color cambien
+    // Sincronizar EXCLUSIVAMENTE con la vista previa local cuando los inputs de color cambien
     this.configForm.get('colorPrimario')?.valueChanges.subscribe((val) => {
       if (/^#([A-Fa-f0-9]{6})$/.test(val)) {
         this.previewColorPrimario.set(val);
-        this.tenantThemeService.aplicarTema(val, this.configForm.get('colorSecundario')?.value);
       }
     });
 
     this.configForm.get('colorSecundario')?.valueChanges.subscribe((val) => {
       if (/^#([A-Fa-f0-9]{6})$/.test(val)) {
         this.previewColorSecundario.set(val);
-        this.tenantThemeService.aplicarTema(this.configForm.get('colorPrimario')?.value, val);
       }
     });
 
-    // Sincronizar reactivamente el cambio de moneda con el servicio transversal
+    // Sincronizar EXCLUSIVAMENTE con la vista previa local cuando la moneda cambie
     this.configForm.get('moneda')?.valueChanges.subscribe((monedaVal) => {
       if (monedaVal) {
-        this.tenantBrandingService.setMoneda(monedaVal);
+        this.previewMoneda.set(monedaVal);
       }
     });
   }
@@ -123,6 +126,10 @@ export class TenantConfigComponent implements OnInit {
         this.configActual.set(config);
         this.configuracionOriginal = config;
         this.previewLogo.set(config.logoUrl || null);
+        this.previewColorPrimario.set(config.colorPrimario || '#2563eb');
+        this.previewColorSecundario.set(config.colorSecundario || '#0f172a');
+        this.previewMoneda.set(config.moneda || 'BOB');
+
         this.configForm.patchValue({
           nombreComercial: config.nombreComercial || '',
           subdominio: config.subdominio || '',
@@ -133,16 +140,7 @@ export class TenantConfigComponent implements OnInit {
           zonaHoraria: config.zonaHoraria || 'America/La_Paz',
           idioma: config.idioma || 'es',
         });
-
-        if (config.colorPrimario) {
-          this.previewColorPrimario.set(config.colorPrimario);
-        }
-        if (config.colorSecundario) {
-          this.previewColorSecundario.set(config.colorSecundario);
-        }
-        if (config.moneda) {
-          this.tenantBrandingService.setMoneda(config.moneda);
-        }
+        this.configForm.markAsPristine();
 
         this.isLoading.set(false);
       },
@@ -219,7 +217,7 @@ export class TenantConfigComponent implements OnInit {
     this.configForm.markAsDirty();
   }
 
-  /** Aplica un preset de color al formulario */
+  /** Aplica un preset de color al formulario y a la vista previa interactiva (sin alterar el tema global) */
   aplicarPreset(preset: ColorPreset): void {
     this.configForm.patchValue({
       colorPrimario: preset.primario,
@@ -227,18 +225,21 @@ export class TenantConfigComponent implements OnInit {
     });
     this.previewColorPrimario.set(preset.primario);
     this.previewColorSecundario.set(preset.secundario);
-    this.tenantThemeService.aplicarTema(preset.primario, preset.secundario);
     this.configForm.markAsDirty();
   }
 
-  onSubmit(): void {
+  /**
+   * Guarda la configuración corporativa en el servidor y aplica los cambios globalmente
+   * al sistema solo si la operación resulta exitosa.
+   */
+  guardarConfiguracion(): void {
     if (this.configForm.invalid) {
       this.configForm.markAllAsTouched();
       return;
     }
 
     this.isSaving.set(true);
-    this.successMessage.set(null);
+    this.mensajeExito.set(null);
     this.errorMessage.set(null);
 
     const formValues = this.configForm.getRawValue();
@@ -252,23 +253,33 @@ export class TenantConfigComponent implements OnInit {
       idioma: formValues.idioma,
     };
 
-    this.tenantConfigService.updateConfiguracion(updatePayload).subscribe({
-      next: (res) => {
-        this.configActual.set(res);
-        this.configuracionOriginal = res;
-        this.previewLogo.set(res.logoUrl || null);
-        this.isSaving.set(false);
-        this.successMessage.set('¡Configuración corporativa y tema visual guardados exitosamente!');
-
-        // Aplicar de inmediato el cambio en las variables CSS y servicio de moneda
-        this.tenantThemeService.aplicarTema(res.colorPrimario, res.colorSecundario);
-        if (res.moneda) {
-          this.tenantBrandingService.setMoneda(res.moneda);
+    this.tenantConfigService.updateConfiguracion(updatePayload).pipe(
+      finalize(() => this.isSaving.set(false))
+    ).subscribe({
+      next: (resp) => {
+        // AHORA SÍ aplicar globalmente al sistema:
+        this.tenantThemeService.aplicarTema(resp.colorPrimario, resp.colorSecundario);
+        if (resp.moneda) {
+          this.tenantBrandingService.setMoneda(resp.moneda);
         }
 
-        // Auto-dismiss mensaje de éxito tras 4 segundos
+        // Actualizar datos y preview
+        this.configActual.set(resp);
+        this.configuracionOriginal = resp;
+        this.previewLogo.set(resp.logoUrl || null);
+        this.previewColorPrimario.set(resp.colorPrimario || '#2563eb');
+        this.previewColorSecundario.set(resp.colorSecundario || '#0f172a');
+        this.previewMoneda.set(resp.moneda || 'BOB');
+
+        // Marcar el formulario como pristine
+        this.configForm.markAsPristine();
+
+        // Mostrar feedback de éxito
+        this.mensajeExito.set('¡Configuración corporativa guardada con éxito!');
+
+        // Auto-ocultar el mensaje tras 4 segundos
         setTimeout(() => {
-          this.successMessage.set(null);
+          this.mensajeExito.set(null);
         }, 4000);
       },
       error: (err) => {
@@ -276,16 +287,18 @@ export class TenantConfigComponent implements OnInit {
         this.errorMessage.set(
           err.error?.mensaje || 'Ocurrió un error al guardar la configuración corporativa.'
         );
-        this.isSaving.set(false);
       }
     });
+  }
+
+  onSubmit(): void {
+    this.guardarConfiguracion();
   }
 
   /** Restaura los colores y configuración original del backend */
   descartarCambios(): void {
     const config = this.configuracionOriginal || this.configActual();
     if (config) {
-      this.previewLogo.set(config.logoUrl || null);
       this.configForm.patchValue({
         nombreComercial: config.nombreComercial || '',
         subdominio: config.subdominio || '',
@@ -296,8 +309,14 @@ export class TenantConfigComponent implements OnInit {
         zonaHoraria: config.zonaHoraria || 'America/La_Paz',
         idioma: config.idioma || 'es',
       });
+
+      // Revertir las señales de vista previa a los valores originales
+      this.previewLogo.set(config.logoUrl || null);
       this.previewColorPrimario.set(config.colorPrimario || '#2563eb');
       this.previewColorSecundario.set(config.colorSecundario || '#0f172a');
+      this.previewMoneda.set(config.moneda || 'BOB');
+
+      // Garantizar que el sistema conserve el tema global original guardado
       this.tenantThemeService.aplicarTema(config.colorPrimario, config.colorSecundario);
       if (config.moneda) {
         this.tenantBrandingService.setMoneda(config.moneda);

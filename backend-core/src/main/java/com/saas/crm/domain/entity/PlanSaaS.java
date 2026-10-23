@@ -35,6 +35,9 @@ public class PlanSaaS {
     @Column(name = "limite_productos", nullable = false)
     private Integer limiteProductos;
 
+    @Column(name = "limite_sucursales")
+    private Integer limiteSucursales;
+
     @Column(name = "activo", nullable = false)
     private Boolean activo;
 }

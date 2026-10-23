@@ -46,14 +46,10 @@ public class RolController {
     public RolResponse crearRol(
             @AuthenticationPrincipal Usuario usuarioAuth,
             @Valid @RequestBody RolCreateRequest request) {
-        // Asignar el tenant al rol
-        Tenant tenant = tenantRepository.findById(usuarioAuth.getTenant().getId())
-                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Tenant no encontrado"));
-        
-        // El servicio necesita el tenantId, pero no tiene acceso al entity directamente
-        // Modificaremos el servicio para aceptar el tenant entity o pasamos el ID
-        // Por ahora, pasamos el ID directamente
+        if (usuarioAuth.getTenant() == null) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Tenant no encontrado en el usuario autenticado");
+        }
         return rolService.crearRol(usuarioAuth.getTenant().getId(), request);
     }
 

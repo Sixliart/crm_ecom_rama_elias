@@ -122,9 +122,20 @@ export class AuthService {
       nombreTenant: response.nombreTenant,
       nombreCompleto: response.nombreCompleto ?? null,
       avatarUrl: response.avatarUrl ?? null,
-      permisos: response.permisos ?? [],
+      permisos: response.permisos || [],
     };
-    localStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
+    localStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({
+        email: response.email,
+        rol: response.rol,
+        tenantId: response.tenantId,
+        nombreTenant: response.nombreTenant,
+        nombreCompleto: response.nombreCompleto ?? null,
+        avatarUrl: response.avatarUrl ?? null,
+        permisos: response.permisos || [],
+      })
+    );
     this._token.set(response.token);
     this._currentUser.set(sessionData);
 
@@ -135,12 +146,18 @@ export class AuthService {
 
   private _restoreSession(): void {
     const storedToken = localStorage.getItem(TOKEN_KEY);
-    const savedUser = localStorage.getItem(SESSION_KEY);
-    if (storedToken && savedUser) {
-      // Restaura tanto el token como los datos de usuario para que
-      // isAuthenticated() devuelva true inmediatamente tras F5.
-      this._token.set(storedToken);
-      this._currentUser.set(JSON.parse(savedUser) as UserSession);
+    const savedUserStr = localStorage.getItem(SESSION_KEY);
+    if (storedToken && savedUserStr) {
+      try {
+        const savedUser = JSON.parse(savedUserStr);
+        this._token.set(storedToken);
+        this._currentUser.set({
+          ...savedUser,
+          permisos: savedUser.permisos || [],
+        });
+      } catch {
+        this.logout();
+      }
     }
   }
 }

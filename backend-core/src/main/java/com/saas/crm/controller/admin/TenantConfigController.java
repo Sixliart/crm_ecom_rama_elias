@@ -36,7 +36,7 @@ public class TenantConfigController {
      * @return configuración del tenant actual
      */
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN_EMPRESA', 'SUPER_ADMIN', 'VENDEDOR')")
+    @PreAuthorize("hasAnyRole('ADMIN_EMPRESA', 'VENDEDOR', 'SUPER_ADMIN')")
     public ResponseEntity<TenantConfigResponse> obtenerConfiguracion(
             @AuthenticationPrincipal Usuario usuario,
             @RequestParam(required = false) UUID tenantId) {
@@ -59,7 +59,7 @@ public class TenantConfigController {
      * @return configuración actualizada del tenant
      */
     @PutMapping
-    @PreAuthorize("hasAnyRole('ADMIN_EMPRESA', 'SUPER_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN_EMPRESA')")
     public ResponseEntity<TenantConfigResponse> actualizarConfiguracion(
             @AuthenticationPrincipal Usuario usuario,
             @RequestParam(required = false) UUID tenantId,

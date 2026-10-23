@@ -1,108 +1,134 @@
 # CRM & eCommerce B2B Multi-Tenant SaaS
 
-Plataforma empresarial de comercio unificado y gestión de relaciones con clientes, diseñada bajo una arquitectura multitenancy con aislamiento lógico de datos por inquilino (`tenant_id`), motor centralizado de suscripciones SaaS y consola administrativa para operaciones comerciales.
+Plataforma empresarial de comercio unificado y gestión de relaciones con clientes, diseñada bajo una arquitectura multitenancy con aislamiento lógico de datos por inquilino (`tenant_id`), motor centralizado de suscripciones SaaS, consola administrativa para operaciones comerciales y microservicio especializado para analítica avanzada.
 
 ---
 
-## Stack Tecnológico
+## 🛠️ Stack Tecnológico
 
-* **Backend Core:** Java 21 LTS, Spring Boot 3.3.3, Spring Security 6 (Autenticación JWT Stateless), Spring Data JPA / Hibernate 6, Flyway Migrations.
-* **Frontend Web:** Angular 18 (Arquitectura Standalone, Signals para gestión reactiva de estado, Reactive Forms, Guards e Interceptores HTTP funcionales), Tailwind CSS.
-* **Base de Datos:** PostgreSQL 16 con soporte para aislamiento multitenant y claves primarias UUID.
-* **Microservicios y Móvil (En integración):** FastAPI (Python 3.12 para reportes analíticos y procesamiento asíncrono) y Flutter (Cliente móvil multiplataforma para clientes finales).
-* **Arquitectura:** Monorepo modular desacoplado.
-
----
-
-## Requisitos del Entorno
-
-Asegúrate de tener instaladas las siguientes herramientas antes de iniciar el proyecto localmente:
-
-* **Java Development Kit (JDK):** Versión 21 LTS[cite: 1, 2].
-* **Apache Maven:** 3.9+[cite: 2].
-* **Node.js:** Versión 20.x o superior[cite: 2].
-* **npm:** Versión 10.x o superior.
-* **PostgreSQL:** Versión 16 instalada y corriendo en el puerto estándar `5432`[cite: 1, 2].
+- **Backend Core (Transaccional):** Java 21 LTS, Spring Boot 3.3.3, Spring Security 6 (Autenticación JWT Stateless y RBAC dinámico), Spring Data JPA / Hibernate 6, Flyway Migrations.
+- **Microservicio de Analítica (BI & Reportes):** Python 3.12, FastAPI, Uvicorn, Pandas, SQLAlchemy (conexión optimizada en modo lectura multi-tenant).
+- **Frontend Web (Backoffice):** Angular 18 (Arquitectura Standalone, Signals para gestión reactiva de estado, Reactive Forms, Guards e Interceptores HTTP funcionales), Tailwind CSS.
+- **Base de Datos:** PostgreSQL 16 con soporte nativo para aislamiento multitenant y claves primarias UUID (`gen_random_uuid()`).
+- **Cliente Móvil (En Roadmap):** Flutter (para clientes finales de eCommerce).
+- **Arquitectura:** Monorepo modular desacoplado.
 
 ---
 
-## Puesta en Marcha Local
+## 📋 Requisitos del Entorno
 
-### 1. Base de Datos
-Accede a PostgreSQL y crea la base de datos central antes de inicializar cualquier servicio[cite: 2]:
+Asegúrate de tener instaladas las siguientes herramientas en tu máquina local antes de inicializar los servicios:
+
+- **Java Development Kit (JDK):** Versión 21 LTS.
+- **Apache Maven:** 3.9+.
+- **Python:** Versión 3.12 con soporte para entornos virtuales (`venv`).
+- **Node.js:** Versión 20.x o superior.
+- **npm:** Versión 10.x o superior.
+- **PostgreSQL:** Versión 16 en ejecución en el puerto estándar `5432`.
+
+---
+
+## 🚀 Puesta en Marcha Local
+
+El sistema opera bajo una arquitectura distribuida de tres capas coordinadas. Los servicios deben levantarse en terminales independientes siguiendo este orden:
+
+FastAPI (:8000) ◄──(X-Tenant-ID)── Spring Boot (:8080) ◄──(JWT)── Angular (:4200)
+
+### 1. Base de Datos (PostgreSQL)
+
+Accede a PostgreSQL y asegúrate de que la base de datos central esté creada:
 
 ```sql
 CREATE DATABASE crm_ecommerce_saas;
 
-```
+Credenciales de desarrollo: Se configuran en backend-core/src/main/resources/application.properties (user: postgres / pass: admin123). Las tablas, relaciones foráneas, índices analíticos y datos iniciales son gestionados y versionados automáticamente por Flyway desde la versión V1 hasta la V15.
 
-> **Configuración de credenciales:** Los parámetros de conexión locales se encuentran en `backend-core/src/main/resources/application.properties` (`user: postgres` / `pass: admin123`). El esquema de base de datos, relaciones foráneas e índices iniciales se crean automáticamente al arrancar el backend mediante Flyway (`V1__init_saas_core_security.sql`).
-> 
-> 
+2. Microservicio de Analítica (FastAPI — Puerto 8000)
+Abre la Terminal 1 en la raíz del proyecto para preparar el entorno virtual y levantar el microservicio analítico:
 
-### 2. Backend Core (Spring Boot)
+cd analytics-service
+# Crear entorno virtual si es la primera vez
+python -m venv venv
+# Activar entorno e instalar dependencias
+.\venv\Scripts\pip.exe install -r requirements.txt
+# Iniciar servidor Uvicorn
+.\venv\Scripts\uvicorn.exe main:app --host 127.0.0.1 --port 8000 --reload
 
-Abre una terminal en el directorio del backend:
+Diagnóstico OpenAPI / Swagger: http://127.0.0.1:8000/docs
 
-```bash
+Health Check: http://127.0.0.1:8000/health
+
+3. Backend Core (Spring Boot — Puerto 8080)
+Abre la Terminal 2 en la carpeta del backend transaccional:
+
 cd backend-core
 mvn clean compile
 mvn spring-boot:run
 
-```
+El servidor compilará las entidades, ejecutará las migraciones Flyway pendientes y quedará a la escucha en http://localhost:8080
 
-El servidor arrancará y quedará a la escucha en `http://localhost:8080`.
+4. Frontend Web (Angular 18 — Puerto 4200)
+Abre la Terminal 3 en la carpeta del cliente administrativo:
 
-### 3. Frontend Web (Angular 18)
-
-Abre una segunda terminal en el directorio del cliente web:
-
-```bash
 cd frontend-web
 npm install
 npm start
 
-```
 
-La aplicación web compilará en modo observador (*hot reload*) en `http://localhost:4200`.
+La aplicación compilará en modo observador (hot reload) y estará disponible en http://localhost:4200.
 
----
+🔑 Credenciales Iniciales de Acceso
+A. Administrador Global de la Plataforma (ROLE_SUPER_ADMIN)
+URL de Acceso: http://localhost:4200/login
 
-## Credenciales Iniciales de Acceso
+Correo: superadmin@saas.com
 
-Para acceder al Backoffice Administrativo Global con permisos de plataforma (`ROLE_SUPER_ADMIN`):
+Contraseña: admin123
 
-* **URL de Acceso:** `http://localhost:4200/login`
-* **Correo Electrónico:** `superadmin@saas.com`
+Alcance: Gestión de planes de membresía SaaS, aprovisionamiento de tenants y bitácora global.
 
-* **Contraseña:** `admin123`
+B. Inquilino de Prueba / Operativo (ROLE_ADMIN_EMPRESA)
+Empresa / Tenant: NutriElite (nutrielite)
 
+Correo: roger@gmail.com
 
----
+Contraseña: password123 (o las credenciales configuradas en su registro)
 
-## Estructura del Monorepo
+Alcance: Catálogo multi-sucursal, CRM de prospectos, control de stock, módulo transaccional de ventas y panel de analítica comercial.
 
-```text
+🏛️ Estructura del Monorepo
+
 crm_ecommerce_saas/
+├── analytics-service/            # Microservicio analítico en FastAPI (BI y Reportes)
+│   ├── routers/                  # Endpoints analíticos (KPIs, Ventas, CRM Funnel, CLV)
+│   ├── schemas/                  # Modelos Pydantic para validación y serialización
+│   ├── security/                 # Validación de aislamiento de datos (X-Tenant-ID)
+│   ├── services/                 # Cálculos estadísticos y agregaciones vectorizadas con Pandas
+│   ├── tests/                    # Pruebas automatizadas del servicio con Pytest
+│   ├── database.py               # Conexión optimizada a PostgreSQL en modo solo lectura
+│   └── main.py                   # Punto de entrada de la aplicación FastAPI
 ├── backend-core/                 # Núcleo transaccional y reglas de negocio en Spring Boot 3
 │   ├── src/main/java/com/saas/crm/
-│   │   ├── controller/           # Endpoints REST (Auth, Tenants, Planes)
-│   │   ├── domain/entity/        # Entidades JPA (Usuario, Rol, Tenant, PlanSaaS)
-│   │   ├── dto/                  # Records inmutables de transferencia de datos
-│   │   ├── repository/           # Repositorios JPA de Spring Data
-│   │   ├── security/             # Filtros JWT, interceptores y SecurityConfig
-│   │   └── service/              # Lógica de negocio y transacciones de base de datos
+│   │   ├── config/               # Configuración de RestClient para FastAPI y CORS
+│   │   ├── controller/           # Endpoints REST (Auth, Tenants, CRM, Catálogo, Pedidos, Reportes)
+│   │   ├── domain/entity/        # Entidades JPA (Usuario, Rol, Tenant, Lead, Producto, Pedido, etc.)
+│   │   ├── dto/                  # Records inmutables para peticiones y respuestas
+│   │   ├── repository/           # Repositorios JPA de Spring Data con consultas especializadas
+│   │   ├── security/             # Filtros JWT, interceptores y SecurityConfig con RBAC dinámico
+│   │   └── service/              # Lógica transaccional de negocio y aislamiento por tenant
 │   └── src/main/resources/
-│       ├── db/migration/         # Scripts SQL versionados de Flyway
-│       └── application.properties# Configuración de entorno y base de datos
+│       ├── db/migration/         # Migraciones SQL versionadas de Flyway (V1 a V15)
+│       └── application.properties# Configuración de conexión local y URL de microservicios
 ├── frontend-web/                 # Panel SPA corporativo desarrollado en Angular 18
 │   ├── src/app/
-│   │   ├── core/                 # Servicios globales (Auth, Tenants), Guards e Interceptores
+│   │   ├── core/                 # Servicios globales (Auth, CRM, Pedidos, Reportes), Guards y Pipes
 │   │   ├── features/
+│   │   │   ├── admin/            # Vistas administrativas (Usuarios, Roles, Pedidos, Reportes)
 │   │   │   ├── auth/             # Módulo y formulario de autenticación
-│   │   │   ├── dashboard/        # Layout base administrativo y KPIs
+│   │   │   ├── crm/              # Gestión comercial de prospectos y pipeline Kanban
+│   │   │   ├── dashboard/        # Layout base administrativo y tarjetas de consumo de plan
 │   │   │   └── tenants/          # Gestión de empresas, subdominios y planes
-│   │   └── shared/               # Componentes transversales y directivas
-│   └── tailwind.config.js        # Tokens y paleta corporativa
-└── README.md                     # Manual técnico y guía de despliegue
-
+│   │   └── shared/               # Componentes transversales, modales y tokens de estilo
+│   └── tailwind.config.js        # Tokens de diseño y paleta corporativa
+└── README.md                     # Documentación técnica centralizada y guía de despliegue
+```

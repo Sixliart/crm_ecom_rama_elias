@@ -27,7 +27,8 @@ export class UsuarioListComponent implements OnInit {
     sucursales = signal<Sucursal[]>([]);
     isLoading = signal<boolean>(false);
     isSubmitting = signal<boolean>(false);
-    errorMsg = signal<string | null>(null);
+    pageError = signal<string | null>(null);
+    modalError = signal<string | null>(null);
     isModalOpen = signal<boolean>(false);
     isEditMode = signal<boolean>(false);
     usuarioEditId = signal<string | null>(null);
@@ -48,13 +49,14 @@ export class UsuarioListComponent implements OnInit {
 
     cargarUsuarios(): void {
         this.isLoading.set(true);
+        this.pageError.set(null);
         this.usuarioEmpresaService.getUsuarios().subscribe({
             next: (data) => {
                 this.usuarios.set(data);
                 this.isLoading.set(false);
             },
             error: (err) => {
-                this.errorMsg.set('Error al cargar la lista de colaboradores.');
+                this.pageError.set(this.extractErrorMessage(err, 'Error al cargar la lista de colaboradores.'));
                 this.isLoading.set(false);
             }
         });
@@ -63,7 +65,9 @@ export class UsuarioListComponent implements OnInit {
     cargarRoles(): void {
         this.rolService.getRoles().subscribe({
             next: (data) => {
-                this.roles.set(data);
+                const rolesExcluidos = new Set(['ROLE_SUPER_ADMIN', 'ROLE_CLIENTE']);
+                const rolesValidos = (data || []).filter(r => !rolesExcluidos.has(r.nombre));
+                this.roles.set(rolesValidos);
             },
             error: (err) => {
                 console.error('Error al cargar roles:', err);
@@ -82,14 +86,24 @@ export class UsuarioListComponent implements OnInit {
         });
     }
 
-    abrirModal(): void {
+    abrirModalNuevo(): void {
         this.isEditMode.set(false);
         this.usuarioEditId.set(null);
-        this.errorMsg.set(null);
-        this.usuarioForm.reset();
+        this.modalError.set(null);
+        this.usuarioForm.reset({
+            nombreCompleto: '',
+            email: '',
+            password: '',
+            rolId: null,
+            sucursalId: null
+        });
         this.usuarioForm.get('password')?.setValidators([Validators.required, Validators.minLength(6)]);
         this.usuarioForm.get('password')?.updateValueAndValidity();
         this.isModalOpen.set(true);
+    }
+
+    abrirModal(): void {
+        this.abrirModalNuevo();
     }
 
     abrirModalEditar(usuario: UsuarioColaborador): void {
@@ -100,7 +114,7 @@ export class UsuarioListComponent implements OnInit {
 
         this.isEditMode.set(true);
         this.usuarioEditId.set(usuario.id);
-        this.errorMsg.set(null);
+        this.modalError.set(null);
         
         this.usuarioForm.patchValue({
             nombreCompleto: usuario.nombreCompleto,
@@ -120,6 +134,7 @@ export class UsuarioListComponent implements OnInit {
         this.isModalOpen.set(false);
         this.isEditMode.set(false);
         this.usuarioEditId.set(null);
+        this.modalError.set(null);
     }
 
     onSubmit(): void {
@@ -129,9 +144,17 @@ export class UsuarioListComponent implements OnInit {
         }
 
         this.isSubmitting.set(true);
-        this.errorMsg.set(null);
+        this.modalError.set(null);
 
         const req = { ...this.usuarioForm.value };
+        if (req.sucursalId === '' || req.sucursalId === 'null' || req.sucursalId === undefined || req.sucursalId === null) {
+            req.sucursalId = null;
+        } else {
+            req.sucursalId = Number(req.sucursalId);
+        }
+        if (req.rolId) {
+            req.rolId = Number(req.rolId);
+        }
 
         if (this.isEditMode()) {
             // Edición
@@ -143,7 +166,7 @@ export class UsuarioListComponent implements OnInit {
                 },
                 error: (err) => {
                     this.isSubmitting.set(false);
-                    this.errorMsg.set(err.error?.message || 'Error al actualizar el usuario.');
+                    this.modalError.set(this.extractErrorMessage(err, 'No se pudo guardar el usuario.'));
                 }
             });
         } else {
@@ -156,16 +179,15 @@ export class UsuarioListComponent implements OnInit {
                 },
                 error: (err) => {
                     this.isSubmitting.set(false);
-                    if (err.error && err.error.message) {
-                        this.errorMsg.set(err.error.message);
-                    } else if (err.error && typeof err.error === 'string') {
-                        this.errorMsg.set(err.error);
-                    } else {
-                        this.errorMsg.set('Ocurrió un error al crear el vendedor. Valida el límite de tu plan SaaS.');
-                    }
+                    this.modalError.set(this.extractErrorMessage(err, 'No se pudo guardar el usuario.'));
                 }
             });
         }
+    }
+
+    private extractErrorMessage(err: any, fallback: string): string {
+        const msg = err.error?.detail || err.error?.message || (typeof err.error === 'string' ? err.error : fallback);
+        return msg;
     }
 
     eliminarUsuario(usuario: UsuarioColaborador): void {
@@ -182,7 +204,7 @@ export class UsuarioListComponent implements OnInit {
                 this.usuarios.update(list => list.filter(u => u.id !== usuario.id));
             },
             error: (err) => {
-                alert(err.error?.message || 'Error al eliminar el usuario.');
+                alert(this.extractErrorMessage(err, 'Error al eliminar el usuario.'));
             }
         });
     }
@@ -196,7 +218,7 @@ export class UsuarioListComponent implements OnInit {
                 this.usuarios.update(list => list.map(u => u.id === actualizado.id ? actualizado : u));
             },
             error: (err) => {
-                alert(err.error?.message || 'Error al cambiar el estado del usuario.');
+                alert(this.extractErrorMessage(err, 'Error al cambiar el estado del usuario.'));
             }
         });
     }
@@ -206,6 +228,7 @@ export class UsuarioListComponent implements OnInit {
         let r = rol.replace('ROLE_', '');
         if (r === 'ADMIN_EMPRESA') return 'Administrador';
         if (r === 'VENDEDOR') return 'Vendedor';
-        return r.charAt(0).toUpperCase() + r.slice(1).toLowerCase();
+        if (r === 'CAJERO') return 'Cajero';
+        return r.charAt(0).toUpperCase() + r.slice(1).toLowerCase().replace(/_/g, ' ');
     }
 }

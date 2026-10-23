@@ -12,7 +12,7 @@ import { TenantConsumo } from '../../../core/models/consumo.models';
 interface NavItem {
   label: string;
   route: string;
-  icon: 'dashboard' | 'crm' | 'crm-leads' | 'pipeline' | 'catalog' | 'orders' | 'users' | 'settings' | 'audit' | 'roles';
+  icon: 'dashboard' | 'crm' | 'crm-leads' | 'pipeline' | 'catalog' | 'orders' | 'users' | 'settings' | 'audit' | 'roles' | 'analytics';
   permisoRequerido?: string;  // Permiso requerido para ver este item
 }
 
@@ -21,6 +21,8 @@ interface NavItem {
 const NAV_SUPER_ADMIN: NavItem[] = [
   { label: 'Dashboard', route: '/admin/dashboard', icon: 'dashboard' },
   { label: 'Empresas SaaS', route: '/admin/tenants', icon: 'crm' },
+  { label: 'Ventas & Pedidos', route: '/admin/pedidos', icon: 'orders' },
+  { label: 'Reportes & Analítica', route: '/admin/reportes', icon: 'analytics' },
   { label: 'Bitácora', route: '/admin/auditoria', icon: 'audit' },
 ];
 
@@ -29,6 +31,8 @@ const NAV_TENANT: NavItem[] = [
   { label: 'CRM & Prospectos', route: '/admin/crm/leads', icon: 'crm-leads', permisoRequerido: 'crm_leads.view' },
   { label: 'Pipeline de Ventas', route: '/admin/crm/oportunidades', icon: 'pipeline', permisoRequerido: 'pipeline.view' },
   { label: 'Catálogo & Stock', route: '/admin/catalogo', icon: 'catalog', permisoRequerido: 'catalog.view' },
+  { label: 'Ventas & Pedidos', route: '/admin/pedidos', icon: 'orders' },
+  { label: 'Reportes & Analítica', route: '/admin/reportes', icon: 'analytics' },
   { label: 'Usuarios', route: '/admin/usuarios', icon: 'users', permisoRequerido: 'users.view' },
   { label: 'Roles y Permisos', route: '/admin/roles', icon: 'roles', permisoRequerido: 'roles.view' },
   { label: 'Bitácora', route: '/admin/auditoria', icon: 'audit', permisoRequerido: 'audit.view' },
@@ -49,6 +53,7 @@ export class AdminDashboardComponent implements OnInit {
   protected readonly authService = inject(AuthService);
   protected readonly consumoService = inject(ConsumoService);
   protected readonly tenantConfigService = inject(TenantConfigService);
+  protected readonly tenantThemeService = inject(TenantConfigService);
   protected readonly usuarioPerfilService = inject(UsuarioPerfilService);
   protected readonly tenantBrandingService = inject(TenantBrandingService);
 
@@ -144,11 +149,12 @@ export class AdminDashboardComponent implements OnInit {
           });
         }
 
-        // Precarga y aplica la configuración de tema visual, logotipo y moneda de la empresa
+        // Precarga y aplica la configuración corporativa (tema visual, logotipo y moneda) para todos los colaboradores del tenant (ADMIN_EMPRESA y VENDEDOR)
         this.tenantConfigService.getConfiguracion().subscribe({
           next: (config) => {
+            this.tenantConfig.set(config);
             if (config.colorPrimario) {
-              this.tenantConfigService.aplicarTema(config.colorPrimario, config.colorSecundario);
+              this.tenantThemeService.aplicarTema(config.colorPrimario, config.colorSecundario);
             }
             if (config.moneda) {
               this.tenantBrandingService.setMoneda(config.moneda);

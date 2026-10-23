@@ -73,6 +73,23 @@ export const routes: Routes = [
                     ),
             },
             {
+                // /admin/catalogo — Catálogo & Stock
+                path: 'catalogo',
+                canActivate: [permisoGuard('catalog.view')],
+                loadComponent: () =>
+                    import('./features/inventario/catalogo-dashboard/catalogo-dashboard.component').then(
+                        m => m.CatalogoDashboardComponent
+                    ),
+            },
+            {
+                // /admin/pedidos — Módulo de Ventas & Pedidos
+                path: 'pedidos',
+                loadComponent: () =>
+                    import('./features/admin/pedidos/pedidos-list/pedidos-list.component').then(
+                        m => m.PedidosListComponent
+                    ),
+            },
+            {
                 // /admin/usuarios — Gestión de Equipo Comercial / Vendedores
                 path: 'usuarios',
                 loadComponent: () =>
@@ -94,6 +111,14 @@ export const routes: Routes = [
                 loadComponent: () =>
                     import('./features/admin/auditoria/audit-log-list.component').then(
                         m => m.AuditLogListComponent
+                    ),
+            },
+            {
+                // /admin/reportes — Módulo 7 de Reportes y Analítica Comercial (FastAPI + Spring Boot)
+                path: 'reportes',
+                loadComponent: () =>
+                    import('./features/admin/reportes/reportes-dashboard/reportes-dashboard.component').then(
+                        m => m.ReportesDashboardComponent
                     ),
             },
             {
