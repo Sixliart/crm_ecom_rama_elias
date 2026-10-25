@@ -45,6 +45,7 @@ public class CatalogoController {
      * @return HTTP 200 con la lista de {@link ProductoResponse} y sus variantes
      */
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN_EMPRESA', 'VENDEDOR', 'SUPER_ADMIN')")
     public ResponseEntity<List<ProductoResponse>> listarProductos(
             @AuthenticationPrincipal Usuario usuarioAuth) {
 

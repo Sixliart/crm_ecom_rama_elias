@@ -4,7 +4,11 @@ import {
   signal,
   computed,
   OnInit,
+  DestroyRef,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router, NavigationEnd } from '@angular/router';
+import { filter } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormArray, Validators, AbstractControl } from '@angular/forms';
 import { InventarioService } from '../../../core/services/inventario.service';
@@ -40,6 +44,8 @@ export class CatalogoDashboardComponent implements OnInit {
   // ── Dependencias ────────────────────────────────────────────────────────────
   private readonly svc = inject(InventarioService);
   private readonly fb  = inject(FormBuilder);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   public readonly brandingService = inject(TenantBrandingService);
 
   // ── Estado general ──────────────────────────────────────────────────────────
@@ -157,6 +163,7 @@ export class CatalogoDashboardComponent implements OnInit {
       totalVariantes: p.variantes.length,
       totalStock: this.calcTotalStock(p),
       almacenesConStock: this.getAlmacenesConStock(p),
+      tieneAlertaStock: this.tieneAlertaStock(p),
     }))
   );
 
@@ -188,12 +195,26 @@ export class CatalogoDashboardComponent implements OnInit {
 
   // ── Lifecycle ───────────────────────────────────────────────────────────────
   ngOnInit(): void {
-    this.loadAll();
+    this.cargarDatos();
+
+    // Sincronización reactiva ante navegación del Sidebar (evitar datos desfasados en caché)
+    this.router.events
+      .pipe(
+        filter(event => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => {
+        this.cargarDatos();
+      });
   }
 
   // ── Carga de datos ──────────────────────────────────────────────────────────
 
-  private loadAll(): void {
+  cargarDatos(): void {
+    this.loadAll();
+  }
+
+  loadAll(): void {
     this.isLoading.set(true);
     this.errorMsg.set(null);
 
@@ -796,6 +817,33 @@ export class CatalogoDashboardComponent implements OnInit {
       });
     });
     return Array.from(sucursalesIds).map(id => this.getNombreSucursal(id));
+  }
+
+  /**
+   * Alerta preventiva temprana: Determina si alguna variante del producto tiene
+   * stockDisponible menor o igual a su stockMinimo configurado en cualquier almacén.
+   */
+  tieneAlertaStock(p: Producto): boolean {
+    if (!p.variantes || p.variantes.length === 0) return false;
+    return p.variantes.some(v =>
+      v.stocks && v.stocks.length > 0 && v.stocks.some(st => (st.stockDisponible ?? 0) <= (st.stockMinimo ?? 0))
+    );
+  }
+
+  /**
+   * Devuelve el precio mínimo entre todas las variantes del producto.
+   */
+  obtenerPrecioMinimo(prod: Producto): number {
+    if (!prod.variantes || prod.variantes.length === 0) return 0;
+    return Math.min(...prod.variantes.map(v => Number(v.precio)));
+  }
+
+  /**
+   * Devuelve el precio máximo entre todas las variantes del producto.
+   */
+  obtenerPrecioMaximo(prod: Producto): number {
+    if (!prod.variantes || prod.variantes.length === 0) return 0;
+    return Math.max(...prod.variantes.map(v => Number(v.precio)));
   }
 
   /**

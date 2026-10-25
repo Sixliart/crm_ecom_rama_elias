@@ -35,4 +35,13 @@ public interface VarianteProductoRepository extends JpaRepository<VarianteProduc
      * @return lista de variantes del producto
      */
     List<VarianteProducto> findByProductoIdAndTenantId(UUID productoId, UUID tenantId);
+
+    /**
+     * Busca una variante por ID comprobando que pertenezca al tenant.
+     *
+     * @param id       UUID de la variante
+     * @param tenantId UUID del tenant
+     * @return opcional con la variante si existe y pertenece al tenant
+     */
+    Optional<VarianteProducto> findByIdAndTenantId(UUID id, UUID tenantId);
 }
