@@ -31,4 +31,8 @@ public interface PedidoRepository extends JpaRepository<Pedido, UUID> {
            "LEFT JOIN FETCH p.vendedor " +
            "WHERE p.id = :id AND p.tenant.id = :tenantId")
     Optional<Pedido> findByIdAndTenantId(@Param("id") UUID id, @Param("tenantId") UUID tenantId);
+
+    long countByTenantId(UUID tenantId);
+
+    boolean existsByTenantIdAndNumeroPedido(UUID tenantId, String numeroPedido);
 }

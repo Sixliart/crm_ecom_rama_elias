@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { PedidoList, PedidoDetail } from '../models/pedido.models';
+import { PedidoList, PedidoDetail, PedidoCreateRequest } from '../models/pedido.models';
 
 const API_BASE = 'http://localhost:8080/api/v1/admin/pedidos';
 
@@ -35,5 +35,31 @@ export class PedidoService {
       params = params.set('tenantId', tenantId);
     }
     return this.http.get<PedidoDetail>(`${API_BASE}/${id}`, { params });
+  }
+
+  /**
+   * Registra un nuevo pedido transaccional / venta de mostrador.
+   *
+   * POST /api/v1/admin/pedidos
+   */
+  crearPedido(data: PedidoCreateRequest, tenantId?: string): Observable<PedidoDetail> {
+    let params = new HttpParams();
+    if (tenantId) {
+      params = params.set('tenantId', tenantId);
+    }
+    return this.http.post<PedidoDetail>(API_BASE, data, { params });
+  }
+
+  /**
+   * Cancela/Anula una orden y revierte automáticamente el inventario físico al almacén.
+   *
+   * PATCH /api/v1/admin/pedidos/{id}/cancelar
+   */
+  cancelarPedido(id: string, tenantId?: string): Observable<PedidoDetail> {
+    let params = new HttpParams();
+    if (tenantId) {
+      params = params.set('tenantId', tenantId);
+    }
+    return this.http.patch<PedidoDetail>(`${API_BASE}/${id}/cancelar`, {}, { params });
   }
 }

@@ -8,6 +8,7 @@ export interface PedidoList {
   sucursalNombre: string;
   vendedorId?: string | null;
   vendedorNombre: string;
+  metodoPago: string;
   total: number;
   estado: 'COMPLETADO' | 'PENDIENTE' | 'CANCELADO' | string;
   createdAt: string;
@@ -37,8 +38,23 @@ export interface PedidoDetail {
   sucursalNombre: string;
   vendedorId?: string | null;
   vendedorNombre: string;
+  metodoPago: string;
   total: number;
   estado: 'COMPLETADO' | 'PENDIENTE' | 'CANCELADO' | string;
   createdAt: string;
   detalles: PedidoDetalleItem[];
 }
+
+export interface PedidoItemRequest {
+  varianteId: string;
+  cantidad: number;
+  precioUnitario?: number;
+}
+
+export interface PedidoCreateRequest {
+  sucursalId: number;
+  clienteId?: string | null;
+  metodoPago?: 'EFECTIVO' | 'QR' | 'TRANSFERENCIA' | 'TARJETA' | string;
+  items: PedidoItemRequest[];
+}
+

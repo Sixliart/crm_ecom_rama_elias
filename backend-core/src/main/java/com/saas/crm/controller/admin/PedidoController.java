@@ -1,11 +1,14 @@
 package com.saas.crm.controller.admin;
 
 import com.saas.crm.domain.entity.Usuario;
+import com.saas.crm.dto.pedido.PedidoCreateRequest;
 import com.saas.crm.dto.pedido.PedidoDetailResponse;
 import com.saas.crm.dto.pedido.PedidoListResponse;
 import com.saas.crm.service.PedidoService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -56,5 +59,38 @@ public class PedidoController {
 
         UUID resolvedTenantId = pedidoService.resolverTenantId(usuarioAuth, tenantId);
         return ResponseEntity.ok(pedidoService.obtenerPedidoPorId(resolvedTenantId, id));
+    }
+
+    /**
+     * Registra un nuevo pedido / venta de mostrador transaccional.
+     *
+     * <p>POST {@code /api/v1/admin/pedidos}</p>
+     */
+    @PostMapping
+    public ResponseEntity<PedidoDetailResponse> crearPedido(
+            @AuthenticationPrincipal Usuario usuarioAuth,
+            @RequestParam(required = false) UUID tenantId,
+            @Valid @RequestBody PedidoCreateRequest request) {
+
+        UUID resolvedTenantId = pedidoService.resolverTenantId(usuarioAuth, tenantId);
+        PedidoDetailResponse creado = pedidoService.crearPedido(resolvedTenantId, usuarioAuth, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(creado);
+    }
+
+    /**
+     * Anula/Cancela un pedido y revierte el inventario físico y CLV correspondientes.
+     *
+     * <p>PATCH {@code /api/v1/admin/pedidos/{id}/cancelar}</p>
+     */
+    @PatchMapping("/{id}/cancelar")
+    @PreAuthorize("hasAnyRole('ADMIN_EMPRESA', 'SUPER_ADMIN')")
+    public ResponseEntity<PedidoDetailResponse> cancelarPedido(
+            @AuthenticationPrincipal Usuario usuarioAuth,
+            @PathVariable UUID id,
+            @RequestParam(required = false) UUID tenantId) {
+
+        UUID resolvedTenantId = pedidoService.resolverTenantId(usuarioAuth, tenantId);
+        PedidoDetailResponse cancelado = pedidoService.cancelarPedido(resolvedTenantId, id);
+        return ResponseEntity.ok(cancelado);
     }
 }

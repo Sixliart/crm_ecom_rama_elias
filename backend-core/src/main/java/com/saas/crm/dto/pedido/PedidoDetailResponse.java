@@ -17,6 +17,7 @@ public record PedidoDetailResponse(
         String sucursalNombre,
         UUID vendedorId,
         String vendedorNombre,
+        String metodoPago,
         BigDecimal total,
         String estado,
         LocalDateTime createdAt,

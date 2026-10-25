@@ -55,6 +55,9 @@ public class Pedido {
     @Column(name = "estado", nullable = false, length = 50)
     private String estado = "COMPLETADO";
 
+    @Column(name = "metodo_pago", nullable = false, length = 50)
+    private String metodoPago = "EFECTIVO";
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -71,6 +74,9 @@ public class Pedido {
         }
         if (this.total == null) {
             this.total = BigDecimal.ZERO;
+        }
+        if (this.metodoPago == null || this.metodoPago.isBlank()) {
+            this.metodoPago = "EFECTIVO";
         }
     }
 }
