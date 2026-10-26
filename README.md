@@ -96,6 +96,12 @@ Contraseña: password123 (o las credenciales configuradas en su registro)
 
 Alcance: Catálogo multi-sucursal, CRM de prospectos, control de stock, módulo transaccional de ventas y panel de analítica comercial.
 
+🌐 Acceso a las Aplicaciones
+Panel Administrativo (Backoffice):** `http://localhost:4200/login`
+  * Credenciales de prueba: `superadmin@saas.com` / `admin123`
+Catálogo Público de Empresa (eCommerce):** `http://localhost:4200/tienda/{slug_empresa}`
+  *Reemplazar `{slug_empresa}` por el subdominio o identificador de la empresa registrada.*
+
 🏛️ Estructura del Monorepo
 
 crm_ecommerce_saas/
