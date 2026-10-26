@@ -270,13 +270,54 @@ public class PedidoService {
         return toDetailResponse(guardado, detalles);
     }
 
+    /**
+     * Cuenta el total de pedidos pendientes (PENDIENTE y PENDIENTE_PAGO) para el dashboard de KPIs.
+     */
+    @Transactional(readOnly = true)
+    public long contarPedidosPendientes(UUID tenantId) {
+        return pedidoRepository.countPendientesByTenantId(tenantId);
+    }
+
+    private String resolverNombreCliente(Pedido p) {
+        if (p.getNombreComprador() != null && !p.getNombreComprador().isBlank()) {
+            return p.getNombreComprador().trim();
+        }
+        if (p.getCliente() != null && p.getCliente().getRazonSocialONombre() != null
+                && !p.getCliente().getRazonSocialONombre().isBlank()
+                && !"Cliente General".equalsIgnoreCase(p.getCliente().getRazonSocialONombre().trim())) {
+            return p.getCliente().getRazonSocialONombre().trim();
+        }
+        return "Cliente General";
+    }
+
+    private String resolverEmailCliente(Pedido p) {
+        if (p.getEmailComprador() != null && !p.getEmailComprador().isBlank()) {
+            return p.getEmailComprador().trim();
+        }
+        return p.getCliente() != null ? p.getCliente().getEmail() : null;
+    }
+
+    private String resolverTelefonoCliente(Pedido p) {
+        if (p.getTelefonoComprador() != null && !p.getTelefonoComprador().isBlank()) {
+            return p.getTelefonoComprador().trim();
+        }
+        return p.getCliente() != null ? p.getCliente().getTelefono() : null;
+    }
+
+    private String resolverCiNitCliente(Pedido p) {
+        if (p.getCiNitComprador() != null && !p.getCiNitComprador().isBlank()) {
+            return p.getCiNitComprador().trim();
+        }
+        return p.getCliente() != null ? p.getCliente().getCiNit() : null;
+    }
+
     private PedidoListResponse toListResponse(Pedido p) {
         return new PedidoListResponse(
                 p.getId(),
                 p.getNumeroPedido(),
                 p.getCliente() != null ? p.getCliente().getId() : null,
-                p.getCliente() != null ? p.getCliente().getRazonSocialONombre() : "Cliente General",
-                p.getCliente() != null ? p.getCliente().getEmail() : null,
+                resolverNombreCliente(p),
+                resolverEmailCliente(p),
                 p.getSucursal() != null ? p.getSucursal().getId() : null,
                 p.getSucursal() != null ? p.getSucursal().getNombre() : "Casa Matriz",
                 p.getVendedor() != null ? p.getVendedor().getId() : null,
@@ -284,7 +325,11 @@ public class PedidoService {
                 p.getMetodoPago() != null ? p.getMetodoPago() : "EFECTIVO",
                 p.getTotal(),
                 p.getEstado(),
-                p.getCreatedAt()
+                p.getCreatedAt(),
+                p.getNombreComprador(),
+                p.getEmailComprador(),
+                p.getTelefonoComprador(),
+                p.getCiNitComprador()
         );
     }
 
@@ -305,10 +350,10 @@ public class PedidoService {
                 pedido.getId(),
                 pedido.getNumeroPedido(),
                 pedido.getCliente() != null ? pedido.getCliente().getId() : null,
-                pedido.getCliente() != null ? pedido.getCliente().getRazonSocialONombre() : "Cliente General",
-                pedido.getCliente() != null ? pedido.getCliente().getEmail() : null,
-                pedido.getCliente() != null ? pedido.getCliente().getCiNit() : null,
-                pedido.getCliente() != null ? pedido.getCliente().getTelefono() : null,
+                resolverNombreCliente(pedido),
+                resolverEmailCliente(pedido),
+                resolverCiNitCliente(pedido),
+                resolverTelefonoCliente(pedido),
                 pedido.getSucursal() != null ? pedido.getSucursal().getId() : null,
                 pedido.getSucursal() != null ? pedido.getSucursal().getNombre() : "Casa Matriz",
                 pedido.getVendedor() != null ? pedido.getVendedor().getId() : null,
@@ -317,7 +362,11 @@ public class PedidoService {
                 pedido.getTotal(),
                 pedido.getEstado(),
                 pedido.getCreatedAt(),
-                itemResponses
+                itemResponses,
+                pedido.getNombreComprador(),
+                pedido.getEmailComprador(),
+                pedido.getTelefonoComprador(),
+                pedido.getCiNitComprador()
         );
     }
 }

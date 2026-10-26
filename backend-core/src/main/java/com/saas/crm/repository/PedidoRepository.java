@@ -35,4 +35,19 @@ public interface PedidoRepository extends JpaRepository<Pedido, UUID> {
     long countByTenantId(UUID tenantId);
 
     boolean existsByTenantIdAndNumeroPedido(UUID tenantId, String numeroPedido);
+
+    @Query("SELECT p FROM Pedido p " +
+           "LEFT JOIN FETCH p.detalles d " +
+           "LEFT JOIN FETCH p.sucursal s " +
+           "WHERE p.estado = 'PENDIENTE_PAGO' " +
+           "AND p.fechaExpiracionReserva IS NOT NULL " +
+           "AND p.fechaExpiracionReserva < :ahora")
+    List<Pedido> findPedidosExpirados(@Param("ahora") java.time.LocalDateTime ahora);
+
+    List<Pedido> findByTenantIdAndSessionToken(UUID tenantId, String sessionToken);
+
+    @Query("SELECT COUNT(p) FROM Pedido p WHERE p.tenant.id = :tenantId AND p.estado IN ('PENDIENTE', 'PENDIENTE_PAGO')")
+    long countPendientesByTenantId(@Param("tenantId") UUID tenantId);
+
+    long countByTenantIdAndEstadoIn(UUID tenantId, List<String> estados);
 }

@@ -61,6 +61,31 @@ public class Pedido {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "sucursal_origen_id")
+    private Sucursal sucursalOrigen;
+
+    @Column(name = "canal_origen", nullable = false, length = 20)
+    private String canalOrigen = "WEB";
+
+    @Column(name = "session_token", length = 64)
+    private String sessionToken;
+
+    @Column(name = "fecha_expiracion_reserva")
+    private LocalDateTime fechaExpiracionReserva;
+
+    @Column(name = "nombre_comprador", length = 150)
+    private String nombreComprador;
+
+    @Column(name = "email_comprador", length = 150)
+    private String emailComprador;
+
+    @Column(name = "telefono_comprador", length = 50)
+    private String telefonoComprador;
+
+    @Column(name = "ci_nit_comprador", length = 50)
+    private String ciNitComprador;
+
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<PedidoDetalle> detalles = new ArrayList<>();
 

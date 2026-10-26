@@ -21,5 +21,9 @@ public record PedidoDetailResponse(
         BigDecimal total,
         String estado,
         LocalDateTime createdAt,
-        List<PedidoDetalleItemResponse> detalles
+        List<PedidoDetalleItemResponse> detalles,
+        String nombreComprador,
+        String emailComprador,
+        String telefonoComprador,
+        String ciNitComprador
 ) {}

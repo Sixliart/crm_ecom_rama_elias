@@ -29,6 +29,30 @@ export const routes: Routes = [
                 .then(m => m.PagoMovilDemoComponent),
     },
     {
+        // Módulo 5: Tienda Virtual y Catálogo Público Multi-Tenant (sin AuthGuard)
+        path: 'tienda/:slug',
+        loadComponent: () =>
+            import('./features/tienda/catalogo-tienda/catalogo-tienda.component')
+                .then(m => m.TiendaCatalogoComponent || m.CatalogoTiendaComponent),
+    },
+    {
+        // Módulo 5: Checkout y Reserva Concurrente Multi-Tenant (sin AuthGuard)
+        path: 'tienda/:slug/checkout',
+        loadComponent: () =>
+            import('./features/tienda/checkout/checkout.component')
+                .then(m => m.TiendaCheckoutComponent || m.CheckoutComponent),
+    },
+    {
+        path: 'tienda/checkout',
+        redirectTo: 'tienda/acmecorp/checkout',
+        pathMatch: 'full',
+    },
+    {
+        path: 'tienda',
+        redirectTo: 'tienda/acmecorp',
+        pathMatch: 'full',
+    },
+    {
         // Layout administrativo: el AdminDashboardComponent actúa como shell
         // con Sidebar + Header permanentes. Las rutas hijas se renderizan
         // dentro de su <router-outlet> sin desmontar el layout.

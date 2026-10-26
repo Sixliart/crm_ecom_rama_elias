@@ -17,5 +17,9 @@ public record PedidoListResponse(
         String metodoPago,
         BigDecimal total,
         String estado,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        String nombreComprador,
+        String emailComprador,
+        String telefonoComprador,
+        String ciNitComprador
 ) {}

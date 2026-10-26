@@ -172,7 +172,9 @@
         <option value="TODOS">Todos los Estados</option>
         <option value="COMPLETADO">Completado</option>
         <option value="PENDIENTE">Pendiente</option>
+        <option value="PENDIENTE_PAGO">Pendiente de Pago</option>
         <option value="CANCELADO">Cancelado</option>
+        <option value="CANCELADO_EXPIRADO">Cancelado (Expirado)</option>
       </select>
     </div>
 
@@ -232,12 +234,12 @@
                 <td class="py-3.5 px-4">
                   <div class="flex items-center gap-2.5">
                     <div class="flex h-7 w-7 items-center justify-center rounded-full bg-blue-50 text-blue-700 font-bold text-[11px] border border-blue-100 shrink-0">
-                      {{ obtenerInicial(pedido.clienteNombre) }}
+                      {{ obtenerInicial(pedido.nombreComprador || pedido.clienteNombre) }}
                     </div>
                     <div>
-                      <p class="font-bold text-slate-900 group-hover:text-blue-600 transition-colors">{{ pedido.clienteNombre }}</p>
-                      @if (pedido.clienteEmail) {
-                        <p class="text-[10px] text-slate-400">{{ pedido.clienteEmail }}</p>
+                      <p class="font-bold text-slate-900 group-hover:text-blue-600 transition-colors">{{ pedido.nombreComprador || pedido.clienteNombre }}</p>
+                      @if (pedido.emailComprador || pedido.clienteEmail) {
+                        <p class="text-[10px] text-slate-400">{{ pedido.emailComprador || pedido.clienteEmail }}</p>
                       }
                     </div>
                   </div>
@@ -302,7 +304,7 @@
                       Ver Detalle
                     </button>
 
-                    @if (pedido.estado !== 'CANCELADO' && esAdminEmpresa()) {
+                    @if (!['CANCELADO', 'CANCELADO_EXPIRADO', 'COMPLETADO_ENTREGADO'].includes(pedido.estado) && esAdminEmpresa()) {
                       <button 
                         type="button"
                         [id]="'btn-anular-fila-' + pedido.id"
@@ -724,10 +726,15 @@
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-3 rounded-xl bg-slate-50/80 p-4 border border-slate-200/70 text-xs">
               <div>
                 <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Cliente</span>
-                <p class="font-bold text-slate-900 mt-0.5">{{ ord.clienteNombre }}</p>
-                <p class="text-slate-500">{{ ord.clienteEmail || ord.clienteCiNit || 'Sin identificación fiscal' }}</p>
-                @if (ord.clienteTelefono) {
-                  <p class="text-slate-500">Tel: {{ ord.clienteTelefono }}</p>
+                <p class="font-bold text-slate-900 mt-0.5">{{ ord.nombreComprador || ord.clienteNombre }}</p>
+                <p class="text-slate-500">
+                  <span class="font-medium text-slate-600">CI/NIT:</span> {{ ord.ciNitComprador || ord.clienteCiNit || 'Sin identificación fiscal' }}
+                </p>
+                @if (ord.emailComprador || ord.clienteEmail) {
+                  <p class="text-slate-500 truncate">{{ ord.emailComprador || ord.clienteEmail }}</p>
+                }
+                @if (ord.telefonoComprador || ord.clienteTelefono) {
+                  <p class="text-slate-500">Tel: {{ ord.telefonoComprador || ord.clienteTelefono }}</p>
                 }
               </div>
               <div>
@@ -824,7 +831,7 @@
         <div class="border-t border-slate-200 px-6 py-3.5 bg-slate-50/60 flex items-center justify-between">
           <div>
             @if (pedidoSeleccionado(); as ord) {
-              @if (ord.estado === 'COMPLETADO' && esAdminEmpresa()) {
+              @if (!['CANCELADO', 'CANCELADO_EXPIRADO', 'COMPLETADO_ENTREGADO'].includes(ord.estado) && esAdminEmpresa()) {
                 <button 
                   type="button"
                   id="btn-cancelar-pedido"

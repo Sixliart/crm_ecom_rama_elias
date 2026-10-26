@@ -8,6 +8,31 @@ export interface PlanSaaS {
   precioMensual: number;
   limiteUsuarios: number;
   limiteProductos: number;
+  limiteSucursales?: number;
+}
+
+/**
+ * Payload para solicitud de upgrade de plan SaaS por parte del tenant.
+ */
+export interface UpgradePlanRequest {
+  nuevoPlanId: number;
+  metodoPago: string;
+  numeroTarjeta?: string;
+  titular?: string;
+  expiracion?: string;
+  cvv?: string;
+  referenciaQR?: string;
+}
+
+/**
+ * Respuesta del endpoint POST /api/v1/admin/tenant/upgrade-plan
+ */
+export interface UpgradePlanResponse {
+  planId: number;
+  nombrePlan: string;
+  nuevoMonto: number;
+  estadoSuscripcion: string;
+  fechaVencimiento: string;
 }
 
 /**
