@@ -45,7 +45,7 @@ public class SecurityConfig {
                 // Reglas de autorización
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/api/v1/auth/**", "/api/v1/public/**", "/error").permitAll()
+                        .requestMatchers("/api/v1/auth/**", "/api/v1/public/**", "/api/v1/tienda/**", "/error").permitAll()
                         .requestMatchers("/api/v1/usuarios/me", "/api/v1/usuarios/me/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/admin/tenant/configuracion")
                                 .hasAnyRole("ADMIN_EMPRESA", "VENDEDOR", "SUPER_ADMIN")
@@ -74,7 +74,7 @@ public class SecurityConfig {
         ));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"));
         config.setAllowedHeaders(List.of("*"));
-        config.setExposedHeaders(List.of("Authorization", "X-Tenant-Id", "Content-Disposition"));
+        config.setExposedHeaders(List.of("Authorization", "X-Tenant-Id", "X-Session-Token", "X-Tenant-Subdomain", "Content-Disposition"));
         config.setAllowCredentials(true);
         config.setMaxAge(3600L);
 

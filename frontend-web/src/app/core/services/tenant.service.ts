@@ -5,6 +5,8 @@ import {
   PlanSaaS,
   Tenant,
   TenantCreateRequest,
+  UpgradePlanRequest,
+  UpgradePlanResponse,
   UsuarioTenant,
   UsuarioTenantCreateRequest,
 } from '../models/tenant.models';
@@ -63,5 +65,13 @@ export class TenantService {
     data: UsuarioTenantCreateRequest,
   ): Observable<UsuarioTenant> {
     return this.http.post<UsuarioTenant>(`${API_BASE}/tenants/${tenantId}/usuarios`, data);
+  }
+
+  /**
+   * Solicita el upgrade de suscripción para el tenant autenticado.
+   * Endpoint: POST /api/v1/admin/tenant/upgrade-plan
+   */
+  upgradePlan(data: UpgradePlanRequest): Observable<UpgradePlanResponse> {
+    return this.http.post<UpgradePlanResponse>(`${API_BASE}/admin/tenant/upgrade-plan`, data);
   }
 }

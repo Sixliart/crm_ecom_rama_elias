@@ -7,6 +7,8 @@ import { TenantConfigService } from '../../../core/services/tenant-config.servic
 import { UsuarioPerfilService } from '../../../core/services/usuario-perfil.service';
 import { TenantBrandingService, TenantCurrencyPipe } from '../../../core/services/tenant-branding.service';
 import { TenantConsumo } from '../../../core/models/consumo.models';
+import { UpgradeModalComponent } from './upgrade-modal/upgrade-modal.component';
+import { UpgradePlanResponse } from '../../../core/models/tenant.models';
 
 /** Metadata de cada enlace de navegación lateral */
 interface NavItem {
@@ -42,7 +44,7 @@ const NAV_TENANT: NavItem[] = [
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, TenantCurrencyPipe],
+  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, TenantCurrencyPipe, UpgradeModalComponent],
   templateUrl: './admin-dashboard.component.html',
 })
 export class AdminDashboardComponent implements OnInit {
@@ -88,6 +90,22 @@ export class AdminDashboardComponent implements OnInit {
 
   /** Estado de consumo y cuotas para ROLE_ADMIN_EMPRESA */
   protected readonly consumo = signal<TenantConsumo | null>(null);
+
+  /** Control del modal de Upgrade de plan SaaS */
+  protected readonly isUpgradeModalOpen = signal<boolean>(false);
+
+  /** Toast reactivo temporal tras upgrade exitoso */
+  protected readonly upgradeSuccessToast = signal<string | null>(null);
+
+  /** Indica si algún recurso alcanzó el 100% de la cuota */
+  protected readonly haAlcanzadoCuota = computed<boolean>(() => {
+    const c = this.consumo();
+    if (!c) return false;
+    const usuarios = c.limiteUsuariosAlcanzado || (c.usuariosLimite > 0 && c.usuariosActuales >= c.usuariosLimite);
+    const productos = c.limiteProductosAlcanzado || (c.productosLimite > 0 && c.productosActuales >= c.productosLimite);
+    const almacenes = c.sucursalesLimite > 0 && c.sucursalesActuales >= c.sucursalesLimite;
+    return usuarios || productos || almacenes;
+  });
 
   // ──────────────────────────────────────────────────────
   // Computed signals derivados del rol
@@ -191,6 +209,33 @@ export class AdminDashboardComponent implements OnInit {
   /** Alterna el sidebar en móvil */
   protected toggleSidebar(): void {
     this.isSidebarOpen.update(open => !open);
+  }
+
+  /** Abre el modal de upgrade de plan */
+  protected abrirUpgradeModal(): void {
+    this.isUpgradeModalOpen.set(true);
+  }
+
+  /** Cierra el modal de upgrade */
+  protected cerrarUpgradeModal(): void {
+    this.isUpgradeModalOpen.set(false);
+  }
+
+  /** Callback tras upgrade confirmado exitosamente */
+  protected onUpgradeExitoso(resp: UpgradePlanResponse): void {
+    this.recargarConsumo();
+    this.upgradeSuccessToast.set(`¡Plan actualizado con éxito al Plan ${resp.nombrePlan}! Tus nuevas cuotas están activas.`);
+    setTimeout(() => {
+      this.upgradeSuccessToast.set(null);
+    }, 6000);
+  }
+
+  /** Refresca las métricas de consumo en tiempo real */
+  protected recargarConsumo(): void {
+    this.consumoService.getConsumoActual().subscribe({
+      next: (data) => this.consumo.set(data),
+      error: (err) => console.error('Error al refrescar consumo del tenant:', err),
+    });
   }
 
   /** Cierra sesión y redirige a /login */

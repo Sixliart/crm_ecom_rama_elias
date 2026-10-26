@@ -12,6 +12,10 @@ export interface PedidoList {
   total: number;
   estado: 'COMPLETADO' | 'PENDIENTE' | 'CANCELADO' | string;
   createdAt: string;
+  nombreComprador?: string | null;
+  emailComprador?: string | null;
+  telefonoComprador?: string | null;
+  ciNitComprador?: string | null;
 }
 
 export interface PedidoDetalleItem {
@@ -43,6 +47,10 @@ export interface PedidoDetail {
   estado: 'COMPLETADO' | 'PENDIENTE' | 'CANCELADO' | string;
   createdAt: string;
   detalles: PedidoDetalleItem[];
+  nombreComprador?: string | null;
+  emailComprador?: string | null;
+  telefonoComprador?: string | null;
+  ciNitComprador?: string | null;
 }
 
 export interface PedidoItemRequest {

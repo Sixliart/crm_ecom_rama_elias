@@ -43,7 +43,7 @@ public class TenantConsumoController {
      * @param usuario principal autenticado inyectado por Spring Security
      * @return HTTP 200 con {@link TenantConsumoResponse}
      */
-    @GetMapping("/consumo")
+    @GetMapping({"/consumo", "/cuotas", "/metricas-plan"})
     @PreAuthorize("hasRole('ADMIN_EMPRESA')")
     public ResponseEntity<TenantConsumoResponse> obtenerConsumo(
             @AuthenticationPrincipal Usuario usuario) {

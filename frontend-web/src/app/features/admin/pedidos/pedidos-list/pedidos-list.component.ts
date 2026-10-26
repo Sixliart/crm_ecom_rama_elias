@@ -164,6 +164,9 @@ export class PedidosListComponent implements OnInit {
       const matchTexto = !texto || 
         p.numeroPedido.toLowerCase().includes(texto) ||
         (p.clienteNombre && p.clienteNombre.toLowerCase().includes(texto)) ||
+        (p.nombreComprador && p.nombreComprador.toLowerCase().includes(texto)) ||
+        (p.emailComprador && p.emailComprador.toLowerCase().includes(texto)) ||
+        (p.ciNitComprador && p.ciNitComprador.toLowerCase().includes(texto)) ||
         (p.sucursalNombre && p.sucursalNombre.toLowerCase().includes(texto)) ||
         (p.vendedorNombre && p.vendedorNombre.toLowerCase().includes(texto));
 
@@ -174,17 +177,22 @@ export class PedidosListComponent implements OnInit {
   // Métricas calculadas para los KPIs
   readonly totalFacturado = computed<number>(() => {
     return this.pedidos()
-      .filter(p => p.estado !== 'CANCELADO')
+      .filter(p => p.estado !== 'CANCELADO' && p.estado !== 'CANCELADO_EXPIRADO')
       .reduce((acc, curr) => acc + (Number(curr.total) || 0), 0);
   });
 
   readonly conteoCompletados = computed<number>(() => {
-    return this.pedidos().filter(p => p.estado === 'COMPLETADO').length;
+    return this.pedidos().filter(p => p.estado === 'COMPLETADO' || p.estado === 'COMPLETADO_ENTREGADO').length;
   });
 
   readonly conteoPendientes = computed<number>(() => {
-    return this.pedidos().filter(p => p.estado === 'PENDIENTE').length;
+    return this.pedidos().filter(p => p.estado === 'PENDIENTE' || p.estado === 'PENDIENTE_PAGO').length;
   });
+
+  puedeAnular(estado?: string | null): boolean {
+    if (!estado) return false;
+    return !['CANCELADO', 'CANCELADO_EXPIRADO', 'COMPLETADO_ENTREGADO'].includes(estado) && this.esAdminEmpresa();
+  }
 
   ngOnInit(): void {
     this.cargarPedidos();
@@ -521,19 +529,35 @@ export class PedidosListComponent implements OnInit {
 
   obtenerBadgeEstado(estado: string): string {
     switch (estado) {
-      case 'COMPLETADO': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-      case 'PENDIENTE': return 'bg-amber-50 text-amber-700 border-amber-200';
-      case 'CANCELADO': return 'bg-rose-50 text-rose-700 border-rose-200';
-      default: return 'bg-slate-50 text-slate-700 border-slate-200';
+      case 'COMPLETADO':
+      case 'COMPLETADO_ENTREGADO':
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      case 'PENDIENTE':
+      case 'PENDIENTE_PAGO':
+        return 'bg-amber-50 text-amber-700 border-amber-200';
+      case 'CANCELADO':
+        return 'bg-rose-50 text-rose-700 border-rose-200';
+      case 'CANCELADO_EXPIRADO':
+        return 'bg-slate-100 text-slate-600 border-slate-300';
+      default:
+        return 'bg-slate-50 text-slate-700 border-slate-200';
     }
   }
 
   obtenerPuntoEstado(estado: string): string {
     switch (estado) {
-      case 'COMPLETADO': return 'bg-emerald-500';
-      case 'PENDIENTE': return 'bg-amber-500';
-      case 'CANCELADO': return 'bg-rose-500';
-      default: return 'bg-slate-400';
+      case 'COMPLETADO':
+      case 'COMPLETADO_ENTREGADO':
+        return 'bg-emerald-500';
+      case 'PENDIENTE':
+      case 'PENDIENTE_PAGO':
+        return 'bg-amber-500';
+      case 'CANCELADO':
+        return 'bg-rose-500';
+      case 'CANCELADO_EXPIRADO':
+        return 'bg-slate-400';
+      default:
+        return 'bg-slate-400';
     }
   }
 

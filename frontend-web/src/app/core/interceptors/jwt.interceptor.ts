@@ -17,18 +17,21 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
   const token = authService.getToken();
   const tenantId = authService.currentTenant();
 
-  // Construimos los headers adicionales solo si hay token
-  let authReq = req;
+  let headers = req.headers;
 
   if (token) {
-    let headers = req.headers.set('Authorization', `Bearer ${token}`);
-
+    headers = headers.set('Authorization', `Bearer ${token}`);
     if (tenantId) {
       headers = headers.set('X-Tenant-Id', tenantId);
     }
-
-    authReq = req.clone({ headers });
   }
+
+  const sessionToken = localStorage.getItem('session_token');
+  if (sessionToken && !headers.has('X-Session-Token')) {
+    headers = headers.set('X-Session-Token', sessionToken);
+  }
+
+  const authReq = req.clone({ headers });
 
   return next(authReq).pipe(
     catchError((error: unknown) => {

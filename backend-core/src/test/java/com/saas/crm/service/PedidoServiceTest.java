@@ -306,4 +306,47 @@ class PedidoServiceTest {
 
         verify(pedidoRepository).save(pedido);
     }
+
+    @Test
+    @DisplayName("obtenerPedidoPorId prioriza nombre y datos del comprador web sobre Cliente General")
+    void obtenerPedidoPorId_priorizaDatosCompradorWeb() {
+        UUID pedidoId = UUID.randomUUID();
+        Pedido pedido = new Pedido();
+        pedido.setId(pedidoId);
+        pedido.setTenant(tenant);
+        pedido.setNumeroPedido("WEB-2026-0001");
+        pedido.setTotal(new BigDecimal("150.00"));
+        pedido.setEstado("PENDIENTE_PAGO");
+        pedido.setMetodoPago("QR");
+        pedido.setNombreComprador("Ana Gómez");
+        pedido.setEmailComprador("ana.gomez@test.com");
+        pedido.setTelefonoComprador("+591 71234567");
+        pedido.setCiNitComprador("8765432");
+
+        when(pedidoRepository.findByIdAndTenantId(eq(pedidoId), eq(tenantId)))
+                .thenReturn(Optional.of(pedido));
+        when(pedidoDetalleRepository.findByPedidoIdWithRelations(eq(pedidoId)))
+                .thenReturn(List.of());
+
+        PedidoDetailResponse response = pedidoService.obtenerPedidoPorId(tenantId, pedidoId);
+
+        assertThat(response).isNotNull();
+        assertThat(response.clienteNombre()).isEqualTo("Ana Gómez");
+        assertThat(response.clienteEmail()).isEqualTo("ana.gomez@test.com");
+        assertThat(response.clienteTelefono()).isEqualTo("+591 71234567");
+        assertThat(response.clienteCiNit()).isEqualTo("8765432");
+        assertThat(response.nombreComprador()).isEqualTo("Ana Gómez");
+        assertThat(response.emailComprador()).isEqualTo("ana.gomez@test.com");
+    }
+
+    @Test
+    @DisplayName("contarPedidosPendientes consulta correctamente pedidos en PENDIENTE y PENDIENTE_PAGO")
+    void contarPedidosPendientes_retornaConteo() {
+        when(pedidoRepository.countPendientesByTenantId(eq(tenantId))).thenReturn(12L);
+
+        long pendientes = pedidoService.contarPedidosPendientes(tenantId);
+
+        assertThat(pendientes).isEqualTo(12L);
+        verify(pedidoRepository).countPendientesByTenantId(tenantId);
+    }
 }

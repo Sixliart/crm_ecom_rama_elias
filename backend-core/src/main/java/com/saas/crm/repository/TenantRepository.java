@@ -28,4 +28,12 @@ public interface TenantRepository extends JpaRepository<Tenant, UUID> {
      * @return tenant envuelto en Optional
      */
     Optional<Tenant> findBySubdominio(String subdominio);
+
+    /**
+     * Busca un tenant por su subdominio sin distinción de mayúsculas/minúsculas.
+     *
+     * @param subdominio subdominio a buscar
+     * @return tenant envuelto en Optional
+     */
+    Optional<Tenant> findBySubdominioIgnoreCase(String subdominio);
 }
