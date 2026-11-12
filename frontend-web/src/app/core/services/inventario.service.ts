@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
   Sucursal,
@@ -16,6 +16,12 @@ import {
   VarianteUpdateRequest,
   StockSucursal,
   AjusteStockRequest,
+  MovimientoInventario,
+  KardexPageResponse,
+  TransferenciaItemRequest,
+  TransferenciaLoteRequest,
+  TransferenciaStockRequest,
+  TransferenciaStockResponse,
 } from '../models/inventario.models';
 
 const BASE = 'http://localhost:8080/api/v1/admin';
@@ -159,5 +165,43 @@ export class InventarioService {
    */
   actualizarVariante(varianteId: string, req: VarianteUpdateRequest): Observable<VarianteProducto> {
     return this.http.put<VarianteProducto>(`${BASE}/productos/variantes/${varianteId}`, req);
+  }
+
+  // ─── Kardex & Transferencias ────────────────────────────────────────────────
+
+  /**
+   * Obtiene el listado paginado del Kardex de inventario con filtros opcionales.
+   * GET /api/v1/admin/inventario/kardex
+   */
+  getKardex(
+    page: number = 0,
+    size: number = 15,
+    sucursalId?: number | null,
+    varianteId?: string | null,
+    tipoMovimiento?: string | null
+  ): Observable<KardexPageResponse> {
+    let params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString());
+
+    if (sucursalId !== undefined && sucursalId !== null) {
+      params = params.set('sucursalId', sucursalId.toString());
+    }
+    if (varianteId) {
+      params = params.set('varianteId', varianteId);
+    }
+    if (tipoMovimiento && tipoMovimiento !== 'TODOS') {
+      params = params.set('tipoMovimiento', tipoMovimiento);
+    }
+
+    return this.http.get<KardexPageResponse>(`${BASE}/inventario/kardex`, { params });
+  }
+
+  /**
+   * Ejecuta un traspaso atómico de uno o varios productos entre dos sucursales.
+   * POST /api/v1/admin/inventario/transferencias
+   */
+  transferirStock(data: TransferenciaStockRequest | TransferenciaLoteRequest): Observable<TransferenciaStockResponse> {
+    return this.http.post<TransferenciaStockResponse>(`${BASE}/inventario/transferencias`, data);
   }
 }

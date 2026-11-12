@@ -8,8 +8,9 @@ import { permisoGuard } from './core/guards/permiso.guard';
 export const routes: Routes = [
     {
         path: '',
-        redirectTo: 'login',
-        pathMatch: 'full'
+        loadComponent: () =>
+            import('./features/landing/landing-page/landing-page.component')
+                .then(m => m.LandingPageComponent),
     },
     {
         path: 'login',
@@ -34,6 +35,13 @@ export const routes: Routes = [
         loadComponent: () =>
             import('./features/tienda/catalogo-tienda/catalogo-tienda.component')
                 .then(m => m.TiendaCatalogoComponent || m.CatalogoTiendaComponent),
+    },
+    {
+        // Módulo E-Commerce: Rastreo y Trazabilidad Pública de Envíos (sin AuthGuard)
+        path: 'tienda/:slug/rastreo',
+        loadComponent: () =>
+            import('./features/ecommerce/rastreo-pedido/rastreo-pedido.component')
+                .then(m => m.RastreoPedidoComponent),
     },
     {
         // Módulo 5: Checkout y Reserva Concurrente Multi-Tenant (sin AuthGuard)

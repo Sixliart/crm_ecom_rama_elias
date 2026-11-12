@@ -44,6 +44,17 @@ import { CatalogoProducto, CatalogoVariante, SucursalInfo } from '../../../core/
 
           <!-- Selector de Sucursal & Botón de Carrito -->
           <div class="flex items-center space-x-3 sm:space-x-5">
+            <!-- Enlace Discreto de Rastreo de Pedido -->
+            <a
+              [routerLink]="['/tienda', slugActual(), 'rastreo']"
+              class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200/80 transition shadow-2xs"
+            >
+              <svg class="w-4 h-4 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.25V3.75m0 3.75a2.25 2.25 0 01-2.25 2.25H9M14.25 3.75h-4.5A2.25 2.25 0 007.5 6v1.5" />
+              </svg>
+              <span>Rastrear mi pedido</span>
+            </a>
+
             <!-- Sucursal Selector -->
             <div class="flex items-center space-x-2 bg-slate-100 hover:bg-slate-200/80 transition-colors px-3 py-1.5 rounded-xl border border-slate-200">
               <span class="text-sm" [style.color]="colorPrimario()">📍</span>

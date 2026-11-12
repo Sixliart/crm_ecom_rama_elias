@@ -4,8 +4,8 @@ import com.saas.crm.domain.entity.*;
 import com.saas.crm.dto.pedido.*;
 import com.saas.crm.exception.BadRequestException;
 import com.saas.crm.repository.*;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,7 +21,6 @@ import java.util.UUID;
  * Servicio de negocio para la gestión de ventas y pedidos del tenant.
  */
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class PedidoService {
 
@@ -32,6 +31,48 @@ public class PedidoService {
     private final VarianteProductoRepository varianteProductoRepository;
     private final StockSucursalRepository stockSucursalRepository;
     private final TenantRepository tenantRepository;
+    private final PagoRepository pagoRepository;
+    private final KardexService kardexService;
+    private final EnvioRepository envioRepository;
+
+    @Autowired
+    public PedidoService(
+            PedidoRepository pedidoRepository,
+            PedidoDetalleRepository pedidoDetalleRepository,
+            SucursalRepository sucursalRepository,
+            ClienteRepository clienteRepository,
+            VarianteProductoRepository varianteProductoRepository,
+            StockSucursalRepository stockSucursalRepository,
+            TenantRepository tenantRepository,
+            PagoRepository pagoRepository,
+            KardexService kardexService,
+            EnvioRepository envioRepository) {
+        this.pedidoRepository = pedidoRepository;
+        this.pedidoDetalleRepository = pedidoDetalleRepository;
+        this.sucursalRepository = sucursalRepository;
+        this.clienteRepository = clienteRepository;
+        this.varianteProductoRepository = varianteProductoRepository;
+        this.stockSucursalRepository = stockSucursalRepository;
+        this.tenantRepository = tenantRepository;
+        this.pagoRepository = pagoRepository;
+        this.kardexService = kardexService;
+        this.envioRepository = envioRepository;
+    }
+
+    public PedidoService(
+            PedidoRepository pedidoRepository,
+            PedidoDetalleRepository pedidoDetalleRepository,
+            SucursalRepository sucursalRepository,
+            ClienteRepository clienteRepository,
+            VarianteProductoRepository varianteProductoRepository,
+            StockSucursalRepository stockSucursalRepository,
+            TenantRepository tenantRepository,
+            PagoRepository pagoRepository,
+            KardexService kardexService) {
+        this(pedidoRepository, pedidoDetalleRepository, sucursalRepository,
+                clienteRepository, varianteProductoRepository, stockSucursalRepository,
+                tenantRepository, pagoRepository, kardexService, null);
+    }
 
     /**
      * Resuelve el tenantId a partir del usuario en sesión o del parámetro opcional (para SuperAdmin).
@@ -55,7 +96,18 @@ public class PedidoService {
     @Transactional(readOnly = true)
     public List<PedidoListResponse> listarPedidos(UUID tenantId) {
         List<Pedido> pedidos = pedidoRepository.findByTenantIdOrderByCreatedAtDesc(tenantId);
-        return pedidos.stream().map(this::toListResponse).toList();
+        java.util.Map<UUID, String> estadosEnvio = java.util.Collections.emptyMap();
+        if (envioRepository != null) {
+            estadosEnvio = envioRepository.findByTenantId(tenantId).stream()
+                    .filter(e -> e.getPedido() != null && e.getPedido().getId() != null)
+                    .collect(java.util.stream.Collectors.toMap(
+                            e -> e.getPedido().getId(),
+                            Envio::getEstadoEnvio,
+                            (a, b) -> a
+                    ));
+        }
+        final java.util.Map<UUID, String> finalEstados = estadosEnvio;
+        return pedidos.stream().map(p -> toListResponse(p, finalEstados.get(p.getId()))).toList();
     }
 
     /**
@@ -126,6 +178,7 @@ public class PedidoService {
         pedido.setCreatedAt(LocalDateTime.now());
 
         BigDecimal totalAcumulado = BigDecimal.ZERO;
+        List<MovimientoVentaPendiente> movimientosPendientes = new java.util.ArrayList<>();
 
         // 5. Verificar disponibilidad y descontar stock para cada variante
         for (PedidoItemRequest item : request.items()) {
@@ -136,9 +189,21 @@ public class PedidoService {
             VarianteProducto variante = varianteProductoRepository.findByIdAndTenantId(item.varianteId(), tenantId)
                     .orElseThrow(() -> new BadRequestException("Variante no encontrada o no pertenece al tenant: " + item.varianteId()));
 
-            // Verificar disponibilidad en stock_sucursal
+            if (!Boolean.TRUE.equals(variante.getActivo())) {
+                throw new BadRequestException("La variante '" + variante.getNombreVariante() + "' no se encuentra activa.");
+            }
+            if (variante.getProducto() != null) {
+                if (!Boolean.TRUE.equals(variante.getProducto().getActivo())) {
+                    throw new BadRequestException("El producto '" + variante.getProducto().getNombre() + "' no se encuentra activo.");
+                }
+                if (variante.getProducto().getCategoria() != null && !Boolean.TRUE.equals(variante.getProducto().getCategoria().getActivo())) {
+                    throw new BadRequestException("La categoría '" + variante.getProducto().getCategoria().getNombre() + "' se encuentra inactiva.");
+                }
+            }
+
+            // Verificar disponibilidad en stock_sucursal con bloqueo pesimista
             StockSucursal stock = stockSucursalRepository
-                    .findBySucursalIdAndVarianteProductoIdAndTenantId(sucursal.getId(), variante.getId(), tenantId)
+                    .findBySucursalAndVarianteForUpdate(sucursal.getId(), variante.getId(), tenantId)
                     .orElseThrow(() -> new BadRequestException(
                             "Stock no configurado para la variante '" + variante.getNombreVariante() + "' en la sucursal " + sucursal.getNombre()));
 
@@ -149,8 +214,11 @@ public class PedidoService {
             }
 
             // Descontar stock físico transaccionalmente
-            stock.setStockFisico(Math.max(0, stock.getStockFisico() - item.cantidad()));
+            int stockAnterior = stock.getStockFisico();
+            int stockNuevo = Math.max(0, stockAnterior - item.cantidad());
+            stock.setStockFisico(stockNuevo);
             stockSucursalRepository.save(stock);
+            movimientosPendientes.add(new MovimientoVentaPendiente(variante, item.cantidad(), stockAnterior, stockNuevo));
 
             // Calcular precios y subtotales
             BigDecimal precioUnitario = item.precioUnitario() != null && item.precioUnitario().compareTo(BigDecimal.ZERO) > 0
@@ -168,6 +236,7 @@ public class PedidoService {
             detalle.setCantidad(item.cantidad());
             detalle.setPrecioUnitario(precioUnitario);
             detalle.setSubtotal(subtotal);
+            detalle.setCostoUnitarioSnapshot(variante.getCosto() != null ? variante.getCosto() : BigDecimal.ZERO);
 
             pedido.getDetalles().add(detalle);
         }
@@ -200,6 +269,33 @@ public class PedidoService {
         // 8. Persistir Pedido y sus detalles en cascada
         Pedido pedidoGuardado = pedidoRepository.save(pedido);
 
+        // 9. Registrar trazabilidad histórica en Kardex para cada línea de venta
+        for (MovimientoVentaPendiente mp : movimientosPendientes) {
+            kardexService.registrarMovimiento(
+                    tenant,
+                    sucursal,
+                    mp.variante(),
+                    usuarioAuth,
+                    "VENTA",
+                    mp.cantidad(),
+                    mp.stockAnterior(),
+                    mp.stockNuevo(),
+                    pedidoGuardado.getNumeroPedido(),
+                    "Venta en mostrador - Pedido " + pedidoGuardado.getNumeroPedido()
+            );
+        }
+
+        // 10. Consistencia de Pago en Mostrador (Venta Presencial nace en COMPLETADO)
+        Pago pago = new Pago();
+        pago.setTenant(tenant);
+        pago.setPedido(pedidoGuardado);
+        pago.setMetodoPago(pedidoGuardado.getMetodoPago());
+        pago.setMonto(pedidoGuardado.getTotal());
+        pago.setEstado("APROBADO");
+        pago.setTransaccionId("POS-" + pedidoGuardado.getNumeroPedido());
+        pago.setCreatedAt(pedidoGuardado.getCreatedAt());
+        pagoRepository.save(pago);
+
         log.info("Pedido {} creado con éxito en sucursal {} con total {}",
                 pedidoGuardado.getNumeroPedido(), sucursal.getNombre(), pedidoGuardado.getTotal());
 
@@ -221,53 +317,178 @@ public class PedidoService {
         Pedido pedido = pedidoRepository.findByIdAndTenantId(pedidoId, tenantId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado."));
 
-        if ("CANCELADO".equalsIgnoreCase(pedido.getEstado())) {
-            throw new BadRequestException("El pedido ya se encuentra cancelado.");
+        String estadoPrevio = pedido.getEstado();
+        if ("CANCELADO".equalsIgnoreCase(estadoPrevio) || "CANCELADO_EXPIRADO".equalsIgnoreCase(estadoPrevio)) {
+            throw new BadRequestException("El pedido ya se encuentra cancelado o expirado.");
         }
 
         pedido.setEstado("CANCELADO");
 
-        // REVERSIÓN DE INVENTARIO:
-        // Para cada PedidoDetalle del pedido:
-        // Buscar la entidad StockSucursal correspondiente a (sucursal_id, variante_producto_id) bajo ese tenantId.
-        // Incrementar el stock físico: stock.setStockFisico(stock.getStockFisico() + detalle.getCantidad()).
-        // Persistir en stockSucursalRepository.save(stock).
         List<PedidoDetalle> detalles = pedidoDetalleRepository.findByPedidoIdWithRelations(pedidoId);
-        if (pedido.getSucursal() != null) {
-            Integer sucursalId = pedido.getSucursal().getId();
-            for (PedidoDetalle detalle : detalles) {
-                if (detalle.getVariante() != null && detalle.getCantidad() != null && detalle.getCantidad() > 0) {
-                    stockSucursalRepository.findBySucursalIdAndVarianteProductoIdAndTenantId(
-                            sucursalId, detalle.getVariante().getId(), tenantId
-                    ).ifPresent(stock -> {
-                        stock.setStockFisico(stock.getStockFisico() + detalle.getCantidad());
-                        stockSucursalRepository.save(stock);
-                        log.info("Revertido stock físico de variante {} en sucursal {}: nuevo stock={}",
-                                detalle.getVariante().getId(), sucursalId, stock.getStockFisico());
-                    });
+        Integer sucursalId = pedido.getSucursal() != null ? pedido.getSucursal().getId() : null;
+
+        if ("COMPLETADO".equalsIgnoreCase(estadoPrevio)) {
+            // Reversión de stock físico con bloqueo pesimista
+            if (sucursalId != null) {
+                for (PedidoDetalle detalle : detalles) {
+                    if (detalle.getVariante() != null && detalle.getCantidad() != null && detalle.getCantidad() > 0) {
+                        stockSucursalRepository.findBySucursalAndVarianteForUpdate(
+                                sucursalId, detalle.getVariante().getId(), tenantId
+                        ).ifPresent(stock -> {
+                            int stockAnterior = stock.getStockFisico();
+                            int stockNuevo = stockAnterior + detalle.getCantidad();
+                            stock.setStockFisico(stockNuevo);
+                            stockSucursalRepository.save(stock);
+                            log.info("Revertido stock físico de variante {} en sucursal {}: nuevo stock={}",
+                                    detalle.getVariante().getId(), sucursalId, stock.getStockFisico());
+
+                            kardexService.registrarMovimiento(
+                                    pedido.getTenant(),
+                                    stock.getSucursal(),
+                                    detalle.getVariante(),
+                                    pedido.getVendedor(),
+                                    "ANULACION_VENTA",
+                                    detalle.getCantidad(),
+                                    stockAnterior,
+                                    stockNuevo,
+                                    pedido.getNumeroPedido(),
+                                    "Anulación de pedido " + pedido.getNumeroPedido()
+                            );
+                        });
+                    }
                 }
             }
-        }
 
-        // REVERSIÓN DE CLV:
-        // Si el pedido tenía un cliente asignado, descontar el monto del total facturado acumulado:
-        // cliente.setClvAcumulado(cliente.getClvAcumulado().subtract(pedido.getTotal())).
-        if (pedido.getCliente() != null && pedido.getTotal() != null) {
-            Cliente cliente = pedido.getCliente();
-            BigDecimal clvActual = cliente.getClvAcumulado() != null ? cliente.getClvAcumulado() : BigDecimal.ZERO;
-            BigDecimal nuevoClv = clvActual.subtract(pedido.getTotal());
-            if (nuevoClv.compareTo(BigDecimal.ZERO) < 0) {
-                nuevoClv = BigDecimal.ZERO;
+            // Reversión de CLV de cliente si aplica
+            if (pedido.getCliente() != null && pedido.getTotal() != null) {
+                Cliente cliente = pedido.getCliente();
+                BigDecimal clvActual = cliente.getClvAcumulado() != null ? cliente.getClvAcumulado() : BigDecimal.ZERO;
+                BigDecimal nuevoClv = clvActual.subtract(pedido.getTotal());
+                if (nuevoClv.compareTo(BigDecimal.ZERO) < 0) {
+                    nuevoClv = BigDecimal.ZERO;
+                }
+                cliente.setClvAcumulado(nuevoClv);
+                clienteRepository.save(cliente);
+                log.info("Revertido CLV de cliente {}: nuevo CLV={}", cliente.getId(), nuevoClv);
             }
-            cliente.setClvAcumulado(nuevoClv);
-            clienteRepository.save(cliente);
-            log.info("Revertido CLV de cliente {}: nuevo CLV={}", cliente.getId(), nuevoClv);
+
+            // Cambiar estado de pagos asociados a ANULADO / RECHAZADO
+            List<Pago> pagos = pagoRepository.findByPedidoId(pedido.getId());
+            for (Pago pago : pagos) {
+                if ("APROBADO".equalsIgnoreCase(pago.getEstado())) {
+                    pago.setEstado("ANULADO");
+                } else {
+                    pago.setEstado("RECHAZADO");
+                }
+                pagoRepository.save(pago);
+            }
+        } else if ("PENDIENTE".equalsIgnoreCase(estadoPrevio) || "PENDIENTE_PAGO".equalsIgnoreCase(estadoPrevio)) {
+            // Liberar stock reservado con bloqueo pesimista
+            if (sucursalId != null) {
+                for (PedidoDetalle detalle : detalles) {
+                    if (detalle.getVariante() != null && detalle.getCantidad() != null && detalle.getCantidad() > 0) {
+                        stockSucursalRepository.findBySucursalAndVarianteForUpdate(
+                                sucursalId, detalle.getVariante().getId(), tenantId
+                        ).ifPresent(stock -> {
+                            stock.liberar(detalle.getCantidad());
+                            stockSucursalRepository.save(stock);
+                            log.info("Liberado stock reservado de variante {} en sucursal {}: nuevo reservado={}",
+                                    detalle.getVariante().getId(), sucursalId, stock.getStockReservado());
+                        });
+                    }
+                }
+            }
+
+            // Marcar pagos pendientes como RECHAZADO
+            List<Pago> pagos = pagoRepository.findByPedidoId(pedido.getId());
+            for (Pago pago : pagos) {
+                if ("PENDIENTE".equalsIgnoreCase(pago.getEstado())) {
+                    pago.setEstado("RECHAZADO");
+                    pagoRepository.save(pago);
+                }
+            }
         }
 
         Pedido guardado = pedidoRepository.save(pedido);
         log.info("Pedido {} cancelado exitosamente", guardado.getNumeroPedido());
 
+        if (envioRepository != null) {
+            envioRepository.findByTenantIdAndPedidoId(tenantId, pedido.getId()).ifPresent(envio -> {
+                envio.setEstadoEnvio("CANCELADO");
+                envio.setUpdatedAt(LocalDateTime.now());
+                envioRepository.save(envio);
+            });
+        }
+
         return toDetailResponse(guardado, detalles);
+    }
+
+    /**
+     * Actualiza el estado y datos de despacho logístico de un pedido existente.
+     *
+     * <p>PATCH {@code /api/v1/admin/pedidos/{pedidoId}/envio}</p>
+     */
+    @Transactional
+    public PedidoDetailResponse actualizarEnvio(UUID tenantId, UUID pedidoId, EnvioUpdateRequest request) {
+        log.info("Actualizando despacho logístico para pedido {} en tenant {}", pedidoId, tenantId);
+
+        Pedido pedido = pedidoRepository.findByIdAndTenantId(pedidoId, tenantId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado."));
+
+        String estadoPedido = pedido.getEstado();
+        if ("CANCELADO".equalsIgnoreCase(estadoPedido) || "CANCELADO_EXPIRADO".equalsIgnoreCase(estadoPedido)) {
+            throw new BadRequestException("No se puede gestionar el despacho de un pedido cancelado.");
+        }
+
+        Envio envio = envioRepository.findByTenantIdAndPedidoId(tenantId, pedidoId)
+                .orElseGet(() -> {
+                    Envio nuevo = new Envio();
+                    nuevo.setTenant(pedido.getTenant());
+                    nuevo.setPedido(pedido);
+                    nuevo.setModalidad("DELIVERY_DOMICILIO");
+                    nuevo.setCostoEnvio(BigDecimal.ZERO);
+                    nuevo.setEstadoEnvio("PREPARACION");
+                    nuevo.setCreatedAt(LocalDateTime.now());
+                    return nuevo;
+                });
+
+        if (request != null) {
+            if (request.estadoEnvio() != null && !request.estadoEnvio().isBlank()) {
+                String nuevoEstado = request.estadoEnvio().trim().toUpperCase();
+                envio.setEstadoEnvio(nuevoEstado);
+
+                if ("EN_CAMINO".equals(nuevoEstado)) {
+                    if (envio.getFechaDespacho() == null) {
+                        envio.setFechaDespacho(LocalDateTime.now());
+                    }
+                } else if ("ENTREGADO".equals(nuevoEstado)) {
+                    if (envio.getFechaEntregaReal() == null) {
+                        envio.setFechaEntregaReal(LocalDateTime.now());
+                    }
+                    if (envio.getFechaDespacho() == null) {
+                        envio.setFechaDespacho(LocalDateTime.now());
+                    }
+                }
+            }
+
+            if (request.numeroGuia() != null) {
+                envio.setGuiaTracking(request.numeroGuia().trim());
+            }
+
+            if (request.transportista() != null) {
+                envio.setTransportista(request.transportista().trim());
+            }
+
+            if (request.notasLogistica() != null) {
+                envio.setNotasLogistica(request.notasLogistica().trim());
+            }
+        }
+
+        envio.setUpdatedAt(LocalDateTime.now());
+        envioRepository.save(envio);
+
+        List<PedidoDetalle> detalles = pedidoDetalleRepository.findByPedidoIdWithRelations(pedidoId);
+        return toDetailResponse(pedido, detalles);
     }
 
     /**
@@ -312,6 +533,10 @@ public class PedidoService {
     }
 
     private PedidoListResponse toListResponse(Pedido p) {
+        return toListResponse(p, null);
+    }
+
+    private PedidoListResponse toListResponse(Pedido p, String estadoEnvio) {
         return new PedidoListResponse(
                 p.getId(),
                 p.getNumeroPedido(),
@@ -329,7 +554,8 @@ public class PedidoService {
                 p.getNombreComprador(),
                 p.getEmailComprador(),
                 p.getTelefonoComprador(),
-                p.getCiNitComprador()
+                p.getCiNitComprador(),
+                estadoEnvio
         );
     }
 
@@ -345,6 +571,11 @@ public class PedidoService {
                 d.getPrecioUnitario(),
                 d.getSubtotal()
         )).toList();
+
+        Envio envio = null;
+        if (envioRepository != null && pedido.getTenant() != null && pedido.getId() != null) {
+            envio = envioRepository.findByTenantIdAndPedidoId(pedido.getTenant().getId(), pedido.getId()).orElse(null);
+        }
 
         return new PedidoDetailResponse(
                 pedido.getId(),
@@ -366,7 +597,21 @@ public class PedidoService {
                 pedido.getNombreComprador(),
                 pedido.getEmailComprador(),
                 pedido.getTelefonoComprador(),
-                pedido.getCiNitComprador()
+                pedido.getCiNitComprador(),
+                envio != null ? envio.getId() : null,
+                envio != null ? envio.getEstadoEnvio() : "PENDIENTE",
+                envio != null ? envio.getGuiaTracking() : null,
+                envio != null ? envio.getTransportista() : null,
+                envio != null ? envio.getDireccionDestino() : null,
+                envio != null ? envio.getModalidad() : "RETIRO_SUCURSAL",
+                envio != null && envio.getUpdatedAt() != null ? envio.getUpdatedAt() : (envio != null ? envio.getCreatedAt() : pedido.getCreatedAt())
         );
     }
+
+    private record MovimientoVentaPendiente(
+            VarianteProducto variante,
+            int cantidad,
+            int stockAnterior,
+            int stockNuevo
+    ) {}
 }

@@ -19,10 +19,13 @@ import {
   VarianteProducto,
   VarianteUpdateRequest,
   StockSucursal,
+  MovimientoInventario,
+  TipoMovimientoInventario,
+  TransferenciaLoteRequest,
 } from '../../../core/models/inventario.models';
 
 /** Tipo de pestaña activa */
-type ActiveTab = 'productos' | 'categorias' | 'sucursales';
+export type ActiveTab = 'productos' | 'categorias' | 'sucursales' | 'kardex';
 
 /** Categoría aplanada con nivel para render en selector */
 interface CategoriaFlat {
@@ -104,18 +107,22 @@ export class CatalogoDashboardComponent implements OnInit {
 
   // ── Formulario: Añadir Variante Adicional ───────────────────────────────────
   readonly varianteAdicionalForm = this.fb.group({
-    sku:             ['', [Validators.required, Validators.maxLength(60)]],
-    nombreVariante:  ['', [Validators.required, Validators.maxLength(100)]],
-    precio:          [null as number | null, [Validators.required, Validators.min(0)]],
-    stockInicial:    [null as number | null],
-    sucursalId:      [null as number | null],
+    sku:                 ['', [Validators.required, Validators.maxLength(60)]],
+    nombreVariante:      ['', [Validators.required, Validators.maxLength(100)]],
+    precio:              [null as number | null, [Validators.required, Validators.min(0)]],
+    costo:               [null as number | null, [Validators.min(0)]],
+    proveedorReferencia: ['', [Validators.maxLength(120)]],
+    stockInicial:        [null as number | null],
+    sucursalId:          [null as number | null],
   });
 
   // ── Formulario: Editar Variante ─────────────────────────────────────────────
   readonly editarVarianteForm = this.fb.group({
-    nombreVariante: ['', [Validators.required, Validators.maxLength(100)]],
-    precio:         [null as number | null, [Validators.required, Validators.min(0)]],
-    activo:         [true, [Validators.required]],
+    nombreVariante:      ['', [Validators.required, Validators.maxLength(100)]],
+    precio:              [null as number | null, [Validators.required, Validators.min(0)]],
+    costo:               [null as number | null, [Validators.min(0)]],
+    proveedorReferencia: ['', [Validators.maxLength(120)]],
+    activo:              [true, [Validators.required]],
   });
 
   // ── Formulario: Ajustar Stock ───────────────────────────────────────────────
@@ -144,6 +151,95 @@ export class CatalogoDashboardComponent implements OnInit {
     nombre:    ['', [Validators.required, Validators.maxLength(120)]],
     direccion: ['', Validators.maxLength(250)],
     telefono:  ['', Validators.maxLength(30)],
+  });
+
+  // ── Kardex Signals & State ──────────────────────────────────────────────────
+  readonly kardexMovimientos    = signal<MovimientoInventario[]>([]);
+  readonly kardexTotalElements  = signal<number>(0);
+  readonly kardexTotalPages     = signal<number>(0);
+  readonly kardexCurrentPage    = signal<number>(0);
+  readonly kardexPageSize       = signal<number>(15);
+  readonly kardexCargando       = signal<boolean>(false);
+  readonly kardexFiltroSucursal = signal<number | null>(null);
+  readonly kardexFiltroTipo     = signal<string>('TODOS');
+
+  // ── Modal de Transferencia entre Sucursales ─────────────────────────────────
+  readonly showModalTransferencia  = signal<boolean>(false);
+  readonly isSavingTransferencia   = signal<boolean>(false);
+  readonly transferenciaError      = signal<string | null>(null);
+  readonly transferenciaSuccessMsg = signal<string | null>(null);
+
+  readonly transferenciaForm = this.fb.group({
+    sucursalOrigenId:  [null as number | null, Validators.required],
+    sucursalDestinoId: [null as number | null, Validators.required],
+    motivo:            ['', Validators.maxLength(255)],
+    items:             this.fb.array([this.buildTransferenciaItemGroup()]),
+  });
+
+  buildTransferenciaItemGroup(varianteProductoId: string | null = null, cantidad: number = 1) {
+    return this.fb.group({
+      varianteProductoId: [varianteProductoId, Validators.required],
+      cantidad:           [cantidad, [Validators.required, Validators.min(1)]],
+    });
+  }
+
+  get transferenciaItemsArray(): FormArray {
+    return this.transferenciaForm.get('items') as FormArray;
+  }
+
+  agregarItemTransferencia(): void {
+    this.transferenciaItemsArray.push(this.buildTransferenciaItemGroup());
+  }
+
+  removerItemTransferencia(index: number): void {
+    if (this.transferenciaItemsArray.length > 1) {
+      this.transferenciaItemsArray.removeAt(index);
+    }
+  }
+
+  /** Obtiene la disponibilidad en la sucursal de origen para una variante dada */
+  obtenerDisponibleOrigen(varianteProductoId: string | null | undefined): number {
+    if (!varianteProductoId) return 0;
+    const variante = this.variantesParaTransferencia().find(v => v.id === varianteProductoId);
+    return variante ? variante.disponibleOrigen : 0;
+  }
+
+  /** Valida si algún ítem excede la disponibilidad en origen o no tiene cantidad válida */
+  tieneStockInsuficienteTransferencia(): boolean {
+    const raw = this.transferenciaForm.getRawValue();
+    const items = raw.items as Array<{ varianteProductoId: string; cantidad: number }>;
+    if (!items || items.length === 0) return true;
+
+    const cantidadesMap = new Map<string, number>();
+    for (const it of items) {
+      if (!it.varianteProductoId || !it.cantidad || Number(it.cantidad) < 1) return true;
+      cantidadesMap.set(it.varianteProductoId, (cantidadesMap.get(it.varianteProductoId) || 0) + Number(it.cantidad));
+    }
+
+    for (const [varianteId, cant] of cantidadesMap.entries()) {
+      const disp = this.obtenerDisponibleOrigen(varianteId);
+      if (cant > disp || disp <= 0) return true;
+    }
+    return false;
+  }
+
+  /** Variantes activas enriquecidas con disponibilidad en origen */
+  readonly variantesParaTransferencia = computed(() => {
+    const origenId = this.transferenciaForm.get('sucursalOrigenId')?.value;
+    return this.productos().flatMap(p =>
+      p.variantes.filter(v => v.activo).map(v => {
+        const stockOrigen = v.stocks?.find(s => s.sucursalId === Number(origenId));
+        const disponible = stockOrigen ? stockOrigen.stockDisponible : 0;
+        return {
+          id: v.id,
+          sku: v.sku,
+          nombreVariante: v.nombreVariante,
+          productoNombre: p.nombre,
+          disponibleOrigen: disponible,
+          stocks: v.stocks || [],
+        };
+      })
+    );
   });
 
   // ── Categorías aplanadas (para selector en modal producto) ──────────────────
@@ -196,6 +292,7 @@ export class CatalogoDashboardComponent implements OnInit {
   // ── Lifecycle ───────────────────────────────────────────────────────────────
   ngOnInit(): void {
     this.cargarDatos();
+    this.cargarKardex(0);
 
     // Sincronización reactiva ante navegación del Sidebar (evitar datos desfasados en caché)
     this.router.events
@@ -205,6 +302,7 @@ export class CatalogoDashboardComponent implements OnInit {
       )
       .subscribe(() => {
         this.cargarDatos();
+        this.cargarKardex(0);
       });
   }
 
@@ -236,12 +334,168 @@ export class CatalogoDashboardComponent implements OnInit {
         this.isLoading.set(false);
       },
     });
+
+    // Sincronizar recuento de Kardex para el badge
+    this.cargarKardex(0);
   }
 
   // ── Navegación de pestañas ──────────────────────────────────────────────────
 
   setTab(tab: ActiveTab): void {
     this.activeTab.set(tab);
+    if (tab === 'kardex') {
+      this.cargarKardex(0);
+    }
+  }
+
+  // ── Operaciones Kardex ──────────────────────────────────────────────────────
+
+  cargarKardex(page: number = 0): void {
+    this.kardexCargando.set(true);
+    this.kardexCurrentPage.set(page);
+    this.svc.getKardex(
+      page,
+      this.kardexPageSize(),
+      this.kardexFiltroSucursal(),
+      null,
+      this.kardexFiltroTipo()
+    ).subscribe({
+      next: res => {
+        this.kardexMovimientos.set(res.content || []);
+        this.kardexTotalElements.set(res.totalElements || 0);
+        this.kardexTotalPages.set(res.totalPages || 0);
+        this.kardexCargando.set(false);
+      },
+      error: () => {
+        this.kardexCargando.set(false);
+      }
+    });
+  }
+
+  onKardexFiltroSucursalChange(sucursalIdStr: string): void {
+    const val = sucursalIdStr ? Number(sucursalIdStr) : null;
+    this.kardexFiltroSucursal.set(val);
+    this.cargarKardex(0);
+  }
+
+  onKardexFiltroTipoChange(tipo: string): void {
+    this.kardexFiltroTipo.set(tipo);
+    this.cargarKardex(0);
+  }
+
+  cambiarPaginaKardex(delta: number): void {
+    const nuevaPagina = this.kardexCurrentPage() + delta;
+    if (nuevaPagina >= 0 && nuevaPagina < this.kardexTotalPages()) {
+      this.cargarKardex(nuevaPagina);
+    }
+  }
+
+  // ── Modal de Transferencia entre Sucursales ─────────────────────────────────
+
+  openModalTransferencia(): void {
+    const activas = this.sucursalesActivas();
+    const origenId = activas[0]?.id ?? null;
+    const destinoId = activas.length > 1 ? activas[1].id : null;
+
+    while (this.transferenciaItemsArray.length > 0) {
+      this.transferenciaItemsArray.removeAt(0);
+    }
+    this.transferenciaItemsArray.push(this.buildTransferenciaItemGroup());
+
+    this.transferenciaForm.reset({
+      sucursalOrigenId: origenId,
+      sucursalDestinoId: destinoId,
+      motivo: '',
+    });
+    this.transferenciaError.set(null);
+    this.showModalTransferencia.set(true);
+  }
+
+  /** Alias para abrirModalTransferencia */
+  abrirModalTransferencia(): void {
+    this.openModalTransferencia();
+  }
+
+  cerrarModalTransferencia(): void {
+    this.showModalTransferencia.set(false);
+    this.transferenciaError.set(null);
+  }
+
+  onOrigenChange(): void {
+    const origen = this.transferenciaForm.get('sucursalOrigenId')?.value;
+    const destino = this.transferenciaForm.get('sucursalDestinoId')?.value;
+    if (origen && origen === destino) {
+      const otra = this.sucursalesActivas().find(s => s.id !== origen);
+      this.transferenciaForm.get('sucursalDestinoId')?.setValue(otra ? otra.id : null);
+    }
+  }
+
+  submitTransferencia(): void {
+    if (this.transferenciaForm.invalid) {
+      this.transferenciaForm.markAllAsTouched();
+      return;
+    }
+
+    const raw = this.transferenciaForm.getRawValue();
+    const origenId = Number(raw.sucursalOrigenId);
+    const destinoId = Number(raw.sucursalDestinoId);
+
+    if (origenId === destinoId) {
+      this.transferenciaError.set('La sucursal de origen y destino no pueden ser la misma.');
+      return;
+    }
+
+    const rawItems = raw.items as Array<{ varianteProductoId: string; cantidad: number }>;
+    if (!rawItems || rawItems.length === 0) {
+      this.transferenciaError.set('Debe incluir al menos un artículo a transferir.');
+      return;
+    }
+
+    // Validar existencias acumuladas por variante
+    const cantidadesMap = new Map<string, number>();
+    for (const it of rawItems) {
+      if (!it.varianteProductoId || !it.cantidad || Number(it.cantidad) < 1) {
+        this.transferenciaError.set('Todos los artículos deben tener producto y cantidad válida.');
+        return;
+      }
+      cantidadesMap.set(it.varianteProductoId, (cantidadesMap.get(it.varianteProductoId) || 0) + Number(it.cantidad));
+    }
+
+    for (const [varianteId, cant] of cantidadesMap.entries()) {
+      const disp = this.obtenerDisponibleOrigen(varianteId);
+      if (cant > disp) {
+        this.transferenciaError.set(`Stock insuficiente en origen para uno o más artículos seleccionados.`);
+        return;
+      }
+    }
+
+    this.isSavingTransferencia.set(true);
+    this.transferenciaError.set(null);
+
+    const payload: TransferenciaLoteRequest = {
+      sucursalOrigenId: origenId,
+      sucursalDestinoId: destinoId,
+      motivo: raw.motivo?.trim() || undefined,
+      items: rawItems.map(it => ({
+        varianteProductoId: it.varianteProductoId,
+        cantidad: Number(it.cantidad),
+      })),
+    };
+
+    this.svc.transferirStock(payload).subscribe({
+      next: res => {
+        this.isSavingTransferencia.set(false);
+        this.showModalTransferencia.set(false);
+        this.transferenciaSuccessMsg.set(`Traspaso ${res.referenciaDocumento} realizado exitosamente.`);
+        setTimeout(() => this.transferenciaSuccessMsg.set(null), 5000);
+        this.cargarKardex(0);
+        this.loadAll();
+      },
+      error: err => {
+        this.isSavingTransferencia.set(false);
+        this.transferenciaError.set(this.extractErrorMessage(err, 'Error al ejecutar la transferencia.'));
+      }
+    });
   }
 
   // ── Acordeón (Expand / Collapse) ────────────────────────────────────────────
@@ -270,7 +524,15 @@ export class CatalogoDashboardComponent implements OnInit {
 
   abrirModalVariante(prod: Producto): void {
     this.productoSeleccionado.set(prod);
-    this.varianteAdicionalForm.reset({ sku: '', nombreVariante: '', precio: null, stockInicial: null, sucursalId: null });
+    this.varianteAdicionalForm.reset({
+      sku: '',
+      nombreVariante: '',
+      precio: null,
+      costo: null,
+      proveedorReferencia: '',
+      stockInicial: null,
+      sucursalId: null,
+    });
     this.saveError.set(null);
     this.showVarianteModal.set(true);
   }
@@ -293,11 +555,13 @@ export class CatalogoDashboardComponent implements OnInit {
 
     const raw = this.varianteAdicionalForm.getRawValue();
     this.svc.agregarVariante(prod.id, {
-      sku:            raw.sku!,
-      nombreVariante: raw.nombreVariante!,
-      precio:         Number(raw.precio),
-      stockInicial:   raw.stockInicial ? Number(raw.stockInicial) : undefined,
-      sucursalId:     raw.sucursalId ? Number(raw.sucursalId) : undefined,
+      sku:                 raw.sku!,
+      nombreVariante:      raw.nombreVariante!,
+      precio:              Number(raw.precio),
+      costo:               Number(raw.costo ?? 0),
+      proveedorReferencia: raw.proveedorReferencia?.trim() || null,
+      stockInicial:        raw.stockInicial ? Number(raw.stockInicial) : undefined,
+      sucursalId:          raw.sucursalId ? Number(raw.sucursalId) : undefined,
     }).subscribe({
       next: _nuevaVariante => {
         // Recargar la lista de productos para obtener datos actualizados
@@ -317,9 +581,11 @@ export class CatalogoDashboardComponent implements OnInit {
   abrirEditarVariante(variante: VarianteProducto): void {
     this.varianteAEditar.set(variante);
     this.editarVarianteForm.patchValue({
-      nombreVariante: variante.nombreVariante,
-      precio:         variante.precio,
-      activo:         variante.activo,
+      nombreVariante:      variante.nombreVariante,
+      precio:              variante.precio,
+      costo:               variante.costo ?? 0,
+      proveedorReferencia: variante.proveedorReferencia ?? '',
+      activo:              variante.activo,
     });
     this.saveError.set(null);
     this.showEditarVarianteModal.set(true);
@@ -328,7 +594,13 @@ export class CatalogoDashboardComponent implements OnInit {
   cerrarEditarVarianteModal(): void {
     this.showEditarVarianteModal.set(false);
     this.varianteAEditar.set(null);
-    this.editarVarianteForm.reset({ nombreVariante: '', precio: null, activo: true });
+    this.editarVarianteForm.reset({
+      nombreVariante: '',
+      precio: null,
+      costo: 0,
+      proveedorReferencia: '',
+      activo: true,
+    });
   }
 
   submitEditarVariante(): void {
@@ -344,9 +616,11 @@ export class CatalogoDashboardComponent implements OnInit {
 
     const raw = this.editarVarianteForm.getRawValue();
     const payload: VarianteUpdateRequest = {
-      nombreVariante: raw.nombreVariante!,
-      precio:         Number(raw.precio),
-      activo:         Boolean(raw.activo),
+      nombreVariante:      raw.nombreVariante!,
+      precio:              Number(raw.precio),
+      costo:               Number(raw.costo ?? 0),
+      proveedorReferencia: raw.proveedorReferencia?.trim() || null,
+      activo:              Boolean(raw.activo),
     };
 
     this.svc.actualizarVariante(variante.id, payload).subscribe({
@@ -517,11 +791,13 @@ export class CatalogoDashboardComponent implements OnInit {
       descripcion: raw.descripcion || undefined,
       categoriaId: raw.categoriaId ?? undefined,
       variantes:   raw.variantes.map((v: any) => ({
-        sku:             v.sku,
-        nombreVariante:  v.nombreVariante,
-        precio:          Number(v.precio),
-        stockInicial:    v.stockInicial ? Number(v.stockInicial) : undefined,
-        sucursalIdInicial: v.sucursalIdInicial ? Number(v.sucursalIdInicial) : undefined,
+        sku:                 v.sku,
+        nombreVariante:      v.nombreVariante,
+        precio:              Number(v.precio),
+        costo:               Number(v.costo ?? 0),
+        proveedorReferencia: v.proveedorReferencia?.trim() || null,
+        stockInicial:        v.stockInicial ? Number(v.stockInicial) : undefined,
+        sucursalIdInicial:   v.sucursalIdInicial ? Number(v.sucursalIdInicial) : undefined,
       })),
     };
 
@@ -881,13 +1157,32 @@ export class CatalogoDashboardComponent implements OnInit {
     return result;
   }
 
+  getPrecio(ctrl: AbstractControl | null): number {
+    const val = ctrl?.value;
+    return val != null && val !== '' ? Number(val) : 0;
+  }
+
+  getCosto(ctrl: AbstractControl | null): number {
+    const val = ctrl?.value;
+    return val != null && val !== '' ? Number(val) : 0;
+  }
+
+  tieneMargenValido(ctrlPrecio: AbstractControl | null, ctrlCosto: AbstractControl | null): boolean {
+    const p = ctrlPrecio?.value;
+    const c = ctrlCosto?.value;
+    return p !== null && p !== undefined && p !== '' && Number(p) > 0 &&
+           c !== null && c !== undefined && c !== '' && Number(c) >= 0;
+  }
+
   private buildVarianteGroup() {
     return this.fb.group({
-      sku:              ['', [Validators.required, Validators.maxLength(60)]],
-      nombreVariante:   ['', [Validators.required, Validators.maxLength(100)]],
-      precio:           [null as number | null, [Validators.required, Validators.min(0)]],
-      stockInicial:     [null as number | null],
-      sucursalIdInicial:[null as number | null],
+      sku:                 ['', [Validators.required, Validators.maxLength(60)]],
+      nombreVariante:      ['', [Validators.required, Validators.maxLength(100)]],
+      precio:              [null as number | null, [Validators.required, Validators.min(0)]],
+      costo:               [null as number | null, [Validators.min(0)]],
+      proveedorReferencia: ['', [Validators.maxLength(120)]],
+      stockInicial:        [null as number | null],
+      sucursalIdInicial:   [null as number | null],
     });
   }
 

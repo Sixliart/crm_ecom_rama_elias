@@ -104,3 +104,24 @@ export interface CheckoutResponse {
 export interface ConfirmarPagoRequest {
   transaccionId?: string;
 }
+
+export interface RastreoItem {
+  productoNombre: string;
+  varianteNombre?: string | null;
+  cantidad: number;
+  subtotal: number;
+}
+
+export interface RastreoPedidoPublico {
+  numeroPedido: string;
+  estadoPedido: string;
+  fechaCreacion: string;
+  modalidadEntrega: string;
+  estadoEnvio: string;
+  numeroGuia?: string | null;
+  transportista?: string | null;
+  sucursalRetiroNombre?: string | null;
+  items: RastreoItem[];
+  total: number;
+  moneda: string;
+}
