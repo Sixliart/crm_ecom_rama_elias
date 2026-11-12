@@ -37,6 +37,13 @@ export const routes: Routes = [
                 .then(m => m.TiendaCatalogoComponent || m.CatalogoTiendaComponent),
     },
     {
+        // Módulo E-Commerce: Rastreo y Trazabilidad Pública de Envíos (sin AuthGuard)
+        path: 'tienda/:slug/rastreo',
+        loadComponent: () =>
+            import('./features/ecommerce/rastreo-pedido/rastreo-pedido.component')
+                .then(m => m.RastreoPedidoComponent),
+    },
+    {
         // Módulo 5: Checkout y Reserva Concurrente Multi-Tenant (sin AuthGuard)
         path: 'tienda/:slug/checkout',
         loadComponent: () =>

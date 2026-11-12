@@ -38,6 +38,18 @@ public interface PedidoRepository extends JpaRepository<Pedido, UUID> {
 
     @Query("SELECT p FROM Pedido p " +
            "LEFT JOIN FETCH p.detalles d " +
+           "LEFT JOIN FETCH d.producto " +
+           "LEFT JOIN FETCH d.variante " +
+           "LEFT JOIN FETCH p.sucursal " +
+           "LEFT JOIN FETCH p.sucursalOrigen " +
+           "LEFT JOIN FETCH p.cliente " +
+           "WHERE p.tenant.id = :tenantId AND LOWER(p.numeroPedido) = LOWER(:numeroPedido)")
+    Optional<Pedido> findByTenantIdAndNumeroPedidoIgnoreCase(
+            @Param("tenantId") UUID tenantId,
+            @Param("numeroPedido") String numeroPedido);
+
+    @Query("SELECT p FROM Pedido p " +
+           "LEFT JOIN FETCH p.detalles d " +
            "LEFT JOIN FETCH p.sucursal s " +
            "WHERE p.estado = 'PENDIENTE_PAGO' " +
            "AND p.fechaExpiracionReserva IS NOT NULL " +

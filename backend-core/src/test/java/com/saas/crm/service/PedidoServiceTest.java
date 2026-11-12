@@ -1,6 +1,7 @@
 package com.saas.crm.service;
 
 import com.saas.crm.domain.entity.*;
+import com.saas.crm.dto.pedido.EnvioUpdateRequest;
 import com.saas.crm.dto.pedido.PedidoCreateRequest;
 import com.saas.crm.dto.pedido.PedidoDetailResponse;
 import com.saas.crm.dto.pedido.PedidoItemRequest;
@@ -47,6 +48,8 @@ class PedidoServiceTest {
     private PagoRepository pagoRepository;
     @Mock
     private KardexService kardexService;
+    @Mock
+    private EnvioRepository envioRepository;
 
     @InjectMocks
     private PedidoService pedidoService;
@@ -467,5 +470,90 @@ class PedidoServiceTest {
 
         assertThat(pendientes).isEqualTo(12L);
         verify(pedidoRepository).countPendientesByTenantId(tenantId);
+    }
+
+    @Test
+    @DisplayName("actualizarEnvio actualiza guía, transportista y estado a EN_CAMINO con fecha de despacho")
+    void actualizarEnvio_transicionEnCamino_exitoso() {
+        UUID pedidoId = UUID.randomUUID();
+        Pedido pedido = new Pedido();
+        pedido.setId(pedidoId);
+        pedido.setTenant(tenant);
+        pedido.setNumeroPedido("PED-2026-LOG-1");
+        pedido.setEstado("COMPLETADO");
+        pedido.setTotal(new BigDecimal("150.00"));
+
+        Envio envioExistente = new Envio();
+        envioExistente.setId(UUID.randomUUID());
+        envioExistente.setTenant(tenant);
+        envioExistente.setPedido(pedido);
+        envioExistente.setEstadoEnvio("PREPARACION");
+        envioExistente.setModalidad("DELIVERY_DOMICILIO");
+
+        when(pedidoRepository.findByIdAndTenantId(eq(pedidoId), eq(tenantId))).thenReturn(Optional.of(pedido));
+        when(envioRepository.findByTenantIdAndPedidoId(eq(tenantId), eq(pedidoId))).thenReturn(Optional.of(envioExistente));
+        when(pedidoDetalleRepository.findByPedidoIdWithRelations(eq(pedidoId))).thenReturn(List.of());
+
+        EnvioUpdateRequest request = new EnvioUpdateRequest("EN_CAMINO", "GUI-9988", "FedEx Express", "Paquete frágil");
+        PedidoDetailResponse resp = pedidoService.actualizarEnvio(tenantId, pedidoId, request);
+
+        assertThat(resp).isNotNull();
+        assertThat(envioExistente.getEstadoEnvio()).isEqualTo("EN_CAMINO");
+        assertThat(envioExistente.getGuiaTracking()).isEqualTo("GUI-9988");
+        assertThat(envioExistente.getTransportista()).isEqualTo("FedEx Express");
+        assertThat(envioExistente.getFechaDespacho()).isNotNull();
+        verify(envioRepository).save(envioExistente);
+    }
+
+    @Test
+    @DisplayName("actualizarEnvio a ENTREGADO registra fecha de entrega real")
+    void actualizarEnvio_transicionEntregado_exitoso() {
+        UUID pedidoId = UUID.randomUUID();
+        Pedido pedido = new Pedido();
+        pedido.setId(pedidoId);
+        pedido.setTenant(tenant);
+        pedido.setNumeroPedido("PED-2026-LOG-2");
+        pedido.setEstado("COMPLETADO");
+        pedido.setTotal(new BigDecimal("200.00"));
+
+        Envio envioExistente = new Envio();
+        envioExistente.setId(UUID.randomUUID());
+        envioExistente.setTenant(tenant);
+        envioExistente.setPedido(pedido);
+        envioExistente.setEstadoEnvio("EN_CAMINO");
+        envioExistente.setModalidad("DELIVERY_DOMICILIO");
+
+        when(pedidoRepository.findByIdAndTenantId(eq(pedidoId), eq(tenantId))).thenReturn(Optional.of(pedido));
+        when(envioRepository.findByTenantIdAndPedidoId(eq(tenantId), eq(pedidoId))).thenReturn(Optional.of(envioExistente));
+        when(pedidoDetalleRepository.findByPedidoIdWithRelations(eq(pedidoId))).thenReturn(List.of());
+
+        EnvioUpdateRequest request = new EnvioUpdateRequest("ENTREGADO", "GUI-9988", "DHL", "Entregado en conserjería");
+        PedidoDetailResponse resp = pedidoService.actualizarEnvio(tenantId, pedidoId, request);
+
+        assertThat(resp).isNotNull();
+        assertThat(envioExistente.getEstadoEnvio()).isEqualTo("ENTREGADO");
+        assertThat(envioExistente.getFechaEntregaReal()).isNotNull();
+        verify(envioRepository).save(envioExistente);
+    }
+
+    @Test
+    @DisplayName("actualizarEnvio rechaza modificación si el pedido está CANCELADO")
+    void actualizarEnvio_pedidoCancelado_lanzaBadRequestException() {
+        UUID pedidoId = UUID.randomUUID();
+        Pedido pedido = new Pedido();
+        pedido.setId(pedidoId);
+        pedido.setTenant(tenant);
+        pedido.setNumeroPedido("PED-2026-CANCELADO");
+        pedido.setEstado("CANCELADO");
+
+        when(pedidoRepository.findByIdAndTenantId(eq(pedidoId), eq(tenantId))).thenReturn(Optional.of(pedido));
+
+        EnvioUpdateRequest request = new EnvioUpdateRequest("EN_CAMINO", "GUI-1111", "DHL", null);
+
+        assertThatThrownBy(() -> pedidoService.actualizarEnvio(tenantId, pedidoId, request))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("No se puede gestionar el despacho de un pedido cancelado.");
+
+        verify(envioRepository, never()).save(any());
     }
 }

@@ -69,6 +69,15 @@ export class PedidosListComponent implements OnInit {
   readonly cancelandoPedido = signal<boolean>(false);
   readonly cancelarError = signal<string | null>(null);
 
+  // Panel Logístico & Despacho
+  readonly guardandoLogistica = signal<boolean>(false);
+  readonly logisticaError = signal<string | null>(null);
+  readonly logisticaExito = signal<string | null>(null);
+  readonly copiadoExito = signal<boolean>(false);
+  readonly transportistaForm = signal<string>('');
+  readonly numeroGuiaForm = signal<string>('');
+  readonly estadoEnvioForm = signal<string>('PREPARACION');
+
   // Control del modal de confirmación rápida de anulación directa
   readonly pedidoAAnular = signal<PedidoList | null>(null);
   readonly isConfirmAnularModalOpen = signal<boolean>(false);
@@ -409,10 +418,16 @@ export class PedidosListComponent implements OnInit {
     this.modalAbierto.set(true);
     this.cargandoDetalle.set(true);
     this.pedidoSeleccionado.set(null);
+    this.logisticaError.set(null);
+    this.logisticaExito.set(null);
+    this.copiadoExito.set(false);
 
     this.pedidoService.getPedidoPorId(pedido.id).subscribe({
       next: (detalle) => {
         this.pedidoSeleccionado.set(detalle);
+        this.transportistaForm.set(detalle.transportista || '');
+        this.numeroGuiaForm.set(detalle.numeroGuia || '');
+        this.estadoEnvioForm.set(detalle.estadoEnvio || 'PREPARACION');
         this.cargandoDetalle.set(false);
       },
       error: (err) => {
@@ -430,6 +445,66 @@ export class PedidosListComponent implements OnInit {
     this.modalAbierto.set(false);
     this.pedidoSeleccionado.set(null);
     this.cancelarError.set(null);
+    this.logisticaError.set(null);
+    this.logisticaExito.set(null);
+    this.copiadoExito.set(false);
+  }
+
+  guardarLogistica(): void {
+    const pedido = this.pedidoSeleccionado();
+    if (!pedido || ['CANCELADO', 'CANCELADO_EXPIRADO'].includes(pedido.estado)) return;
+
+    this.guardandoLogistica.set(true);
+    this.logisticaError.set(null);
+    this.logisticaExito.set(null);
+
+    this.pedidoService.actualizarEnvio(pedido.id, {
+      estadoEnvio: this.estadoEnvioForm(),
+      numeroGuia: this.numeroGuiaForm(),
+      transportista: this.transportistaForm()
+    }).subscribe({
+      next: (actualizado) => {
+        this.guardandoLogistica.set(false);
+        this.pedidoSeleccionado.set(actualizado);
+        this.transportistaForm.set(actualizado.transportista || '');
+        this.numeroGuiaForm.set(actualizado.numeroGuia || '');
+        this.estadoEnvioForm.set(actualizado.estadoEnvio || 'PREPARACION');
+        this.logisticaExito.set('Despacho logístico actualizado correctamente.');
+        setTimeout(() => this.logisticaExito.set(null), 3500);
+
+        this.pedidos.update(lista =>
+          lista.map(p => p.id === actualizado.id ? { ...p, estadoEnvio: actualizado.estadoEnvio } : p)
+        );
+      },
+      error: (err) => {
+        this.guardandoLogistica.set(false);
+        const detalle = err?.error?.detail || err?.error?.mensaje || 'Error al actualizar despacho logístico.';
+        this.logisticaError.set(detalle);
+      }
+    });
+  }
+
+  copiarEnlaceRastreo(numeroPedido: string): void {
+    const slug = this.tenantConfigService?.configuracion()?.subdominio || 'acmecorp';
+    const origin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : 'http://localhost:4200';
+    const url = `${origin}/tienda/${slug}/rastreo?orden=${numeroPedido}`;
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(() => {
+        this.copiadoExito.set(true);
+        setTimeout(() => this.copiadoExito.set(false), 2500);
+      }).catch(() => {
+        this.copiadoExito.set(false);
+      });
+    }
+  }
+
+  esPasoLogisticoActivo(estadoEnvio: string | undefined, paso: number): boolean {
+    const est = (estadoEnvio || this.estadoEnvioForm() || 'PREPARACION').toUpperCase();
+    if (est === 'ENTREGADO') return paso <= 3;
+    if (est === 'EN_CAMINO') return paso <= 2;
+    if (est === 'PREPARACION' || est === 'PENDIENTE') return paso <= 1;
+    return false;
   }
 
   abrirConfirmacionAnular(pedido: PedidoList | PedidoDetail, event?: MouseEvent): void {

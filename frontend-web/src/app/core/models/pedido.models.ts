@@ -16,6 +16,7 @@ export interface PedidoList {
   emailComprador?: string | null;
   telefonoComprador?: string | null;
   ciNitComprador?: string | null;
+  estadoEnvio?: string | null;
 }
 
 export interface PedidoDetalleItem {
@@ -51,6 +52,20 @@ export interface PedidoDetail {
   emailComprador?: string | null;
   telefonoComprador?: string | null;
   ciNitComprador?: string | null;
+  envioId?: string | null;
+  estadoEnvio?: 'PENDIENTE' | 'PREPARACION' | 'EN_CAMINO' | 'ENTREGADO' | 'DEVUELTO' | 'CANCELADO' | string;
+  numeroGuia?: string | null;
+  transportista?: string | null;
+  direccionEntrega?: string | null;
+  modalidadEntrega?: string | null;
+  fechaActualizacion?: string | null;
+}
+
+export interface EnvioUpdateRequest {
+  estadoEnvio?: string;
+  numeroGuia?: string;
+  transportista?: string;
+  notasLogistica?: string;
 }
 
 export interface PedidoItemRequest {
@@ -65,4 +80,3 @@ export interface PedidoCreateRequest {
   metodoPago?: 'EFECTIVO' | 'QR' | 'TRANSFERENCIA' | 'TARJETA' | string;
   items: PedidoItemRequest[];
 }
-

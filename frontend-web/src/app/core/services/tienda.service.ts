@@ -11,7 +11,8 @@ import {
   ActualizarCantidadRequest,
   CheckoutRequest,
   CheckoutResponse,
-  ConfirmarPagoRequest
+  ConfirmarPagoRequest,
+  RastreoPedidoPublico
 } from '../models/tienda.models';
 import { TenantBrandingService } from './tenant-branding.service';
 
@@ -378,6 +379,22 @@ export class TiendaService {
     const effectiveSlug = slug || this.tenantSlug() || 'acmecorp';
     return this.http.post<CheckoutResponse>(`${API_BASE}/${effectiveSlug}/checkout/${pedidoId}/simular-pago`, {}, {
       headers: this.getHeaders(effectiveSlug)
+    });
+  }
+
+  /**
+   * Consulta pública de rastreo y despacho de una orden.
+   * GET /api/v1/tienda/{slug}/rastreo?numeroPedido={codigo}&email={opcional}
+   */
+  obtenerRastreo(slug: string, numeroPedido: string, email?: string): Observable<RastreoPedidoPublico> {
+    const effectiveSlug = slug ? slug.trim().toLowerCase() : 'acmecorp';
+    let params = new HttpParams().set('numeroPedido', numeroPedido.trim());
+    if (email && email.trim()) {
+      params = params.set('email', email.trim());
+    }
+
+    return this.http.get<RastreoPedidoPublico>(`${API_BASE}/${effectiveSlug}/rastreo`, {
+      params
     });
   }
 }

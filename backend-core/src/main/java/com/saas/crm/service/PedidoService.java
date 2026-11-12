@@ -4,8 +4,8 @@ import com.saas.crm.domain.entity.*;
 import com.saas.crm.dto.pedido.*;
 import com.saas.crm.exception.BadRequestException;
 import com.saas.crm.repository.*;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,7 +21,6 @@ import java.util.UUID;
  * Servicio de negocio para la gestión de ventas y pedidos del tenant.
  */
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class PedidoService {
 
@@ -34,6 +33,46 @@ public class PedidoService {
     private final TenantRepository tenantRepository;
     private final PagoRepository pagoRepository;
     private final KardexService kardexService;
+    private final EnvioRepository envioRepository;
+
+    @Autowired
+    public PedidoService(
+            PedidoRepository pedidoRepository,
+            PedidoDetalleRepository pedidoDetalleRepository,
+            SucursalRepository sucursalRepository,
+            ClienteRepository clienteRepository,
+            VarianteProductoRepository varianteProductoRepository,
+            StockSucursalRepository stockSucursalRepository,
+            TenantRepository tenantRepository,
+            PagoRepository pagoRepository,
+            KardexService kardexService,
+            EnvioRepository envioRepository) {
+        this.pedidoRepository = pedidoRepository;
+        this.pedidoDetalleRepository = pedidoDetalleRepository;
+        this.sucursalRepository = sucursalRepository;
+        this.clienteRepository = clienteRepository;
+        this.varianteProductoRepository = varianteProductoRepository;
+        this.stockSucursalRepository = stockSucursalRepository;
+        this.tenantRepository = tenantRepository;
+        this.pagoRepository = pagoRepository;
+        this.kardexService = kardexService;
+        this.envioRepository = envioRepository;
+    }
+
+    public PedidoService(
+            PedidoRepository pedidoRepository,
+            PedidoDetalleRepository pedidoDetalleRepository,
+            SucursalRepository sucursalRepository,
+            ClienteRepository clienteRepository,
+            VarianteProductoRepository varianteProductoRepository,
+            StockSucursalRepository stockSucursalRepository,
+            TenantRepository tenantRepository,
+            PagoRepository pagoRepository,
+            KardexService kardexService) {
+        this(pedidoRepository, pedidoDetalleRepository, sucursalRepository,
+                clienteRepository, varianteProductoRepository, stockSucursalRepository,
+                tenantRepository, pagoRepository, kardexService, null);
+    }
 
     /**
      * Resuelve el tenantId a partir del usuario en sesión o del parámetro opcional (para SuperAdmin).
@@ -57,7 +96,18 @@ public class PedidoService {
     @Transactional(readOnly = true)
     public List<PedidoListResponse> listarPedidos(UUID tenantId) {
         List<Pedido> pedidos = pedidoRepository.findByTenantIdOrderByCreatedAtDesc(tenantId);
-        return pedidos.stream().map(this::toListResponse).toList();
+        java.util.Map<UUID, String> estadosEnvio = java.util.Collections.emptyMap();
+        if (envioRepository != null) {
+            estadosEnvio = envioRepository.findByTenantId(tenantId).stream()
+                    .filter(e -> e.getPedido() != null && e.getPedido().getId() != null)
+                    .collect(java.util.stream.Collectors.toMap(
+                            e -> e.getPedido().getId(),
+                            Envio::getEstadoEnvio,
+                            (a, b) -> a
+                    ));
+        }
+        final java.util.Map<UUID, String> finalEstados = estadosEnvio;
+        return pedidos.stream().map(p -> toListResponse(p, finalEstados.get(p.getId()))).toList();
     }
 
     /**
@@ -362,7 +412,83 @@ public class PedidoService {
         Pedido guardado = pedidoRepository.save(pedido);
         log.info("Pedido {} cancelado exitosamente", guardado.getNumeroPedido());
 
+        if (envioRepository != null) {
+            envioRepository.findByTenantIdAndPedidoId(tenantId, pedido.getId()).ifPresent(envio -> {
+                envio.setEstadoEnvio("CANCELADO");
+                envio.setUpdatedAt(LocalDateTime.now());
+                envioRepository.save(envio);
+            });
+        }
+
         return toDetailResponse(guardado, detalles);
+    }
+
+    /**
+     * Actualiza el estado y datos de despacho logístico de un pedido existente.
+     *
+     * <p>PATCH {@code /api/v1/admin/pedidos/{pedidoId}/envio}</p>
+     */
+    @Transactional
+    public PedidoDetailResponse actualizarEnvio(UUID tenantId, UUID pedidoId, EnvioUpdateRequest request) {
+        log.info("Actualizando despacho logístico para pedido {} en tenant {}", pedidoId, tenantId);
+
+        Pedido pedido = pedidoRepository.findByIdAndTenantId(pedidoId, tenantId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado."));
+
+        String estadoPedido = pedido.getEstado();
+        if ("CANCELADO".equalsIgnoreCase(estadoPedido) || "CANCELADO_EXPIRADO".equalsIgnoreCase(estadoPedido)) {
+            throw new BadRequestException("No se puede gestionar el despacho de un pedido cancelado.");
+        }
+
+        Envio envio = envioRepository.findByTenantIdAndPedidoId(tenantId, pedidoId)
+                .orElseGet(() -> {
+                    Envio nuevo = new Envio();
+                    nuevo.setTenant(pedido.getTenant());
+                    nuevo.setPedido(pedido);
+                    nuevo.setModalidad("DELIVERY_DOMICILIO");
+                    nuevo.setCostoEnvio(BigDecimal.ZERO);
+                    nuevo.setEstadoEnvio("PREPARACION");
+                    nuevo.setCreatedAt(LocalDateTime.now());
+                    return nuevo;
+                });
+
+        if (request != null) {
+            if (request.estadoEnvio() != null && !request.estadoEnvio().isBlank()) {
+                String nuevoEstado = request.estadoEnvio().trim().toUpperCase();
+                envio.setEstadoEnvio(nuevoEstado);
+
+                if ("EN_CAMINO".equals(nuevoEstado)) {
+                    if (envio.getFechaDespacho() == null) {
+                        envio.setFechaDespacho(LocalDateTime.now());
+                    }
+                } else if ("ENTREGADO".equals(nuevoEstado)) {
+                    if (envio.getFechaEntregaReal() == null) {
+                        envio.setFechaEntregaReal(LocalDateTime.now());
+                    }
+                    if (envio.getFechaDespacho() == null) {
+                        envio.setFechaDespacho(LocalDateTime.now());
+                    }
+                }
+            }
+
+            if (request.numeroGuia() != null) {
+                envio.setGuiaTracking(request.numeroGuia().trim());
+            }
+
+            if (request.transportista() != null) {
+                envio.setTransportista(request.transportista().trim());
+            }
+
+            if (request.notasLogistica() != null) {
+                envio.setNotasLogistica(request.notasLogistica().trim());
+            }
+        }
+
+        envio.setUpdatedAt(LocalDateTime.now());
+        envioRepository.save(envio);
+
+        List<PedidoDetalle> detalles = pedidoDetalleRepository.findByPedidoIdWithRelations(pedidoId);
+        return toDetailResponse(pedido, detalles);
     }
 
     /**
@@ -407,6 +533,10 @@ public class PedidoService {
     }
 
     private PedidoListResponse toListResponse(Pedido p) {
+        return toListResponse(p, null);
+    }
+
+    private PedidoListResponse toListResponse(Pedido p, String estadoEnvio) {
         return new PedidoListResponse(
                 p.getId(),
                 p.getNumeroPedido(),
@@ -424,7 +554,8 @@ public class PedidoService {
                 p.getNombreComprador(),
                 p.getEmailComprador(),
                 p.getTelefonoComprador(),
-                p.getCiNitComprador()
+                p.getCiNitComprador(),
+                estadoEnvio
         );
     }
 
@@ -440,6 +571,11 @@ public class PedidoService {
                 d.getPrecioUnitario(),
                 d.getSubtotal()
         )).toList();
+
+        Envio envio = null;
+        if (envioRepository != null && pedido.getTenant() != null && pedido.getId() != null) {
+            envio = envioRepository.findByTenantIdAndPedidoId(pedido.getTenant().getId(), pedido.getId()).orElse(null);
+        }
 
         return new PedidoDetailResponse(
                 pedido.getId(),
@@ -461,7 +597,14 @@ public class PedidoService {
                 pedido.getNombreComprador(),
                 pedido.getEmailComprador(),
                 pedido.getTelefonoComprador(),
-                pedido.getCiNitComprador()
+                pedido.getCiNitComprador(),
+                envio != null ? envio.getId() : null,
+                envio != null ? envio.getEstadoEnvio() : "PENDIENTE",
+                envio != null ? envio.getGuiaTracking() : null,
+                envio != null ? envio.getTransportista() : null,
+                envio != null ? envio.getDireccionDestino() : null,
+                envio != null ? envio.getModalidad() : "RETIRO_SUCURSAL",
+                envio != null && envio.getUpdatedAt() != null ? envio.getUpdatedAt() : (envio != null ? envio.getCreatedAt() : pedido.getCreatedAt())
         );
     }
 

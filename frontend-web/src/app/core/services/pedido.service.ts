@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { PedidoList, PedidoDetail, PedidoCreateRequest } from '../models/pedido.models';
+import { PedidoList, PedidoDetail, PedidoCreateRequest, EnvioUpdateRequest } from '../models/pedido.models';
 
 const API_BASE = 'http://localhost:8080/api/v1/admin/pedidos';
 
@@ -61,5 +61,18 @@ export class PedidoService {
       params = params.set('tenantId', tenantId);
     }
     return this.http.patch<PedidoDetail>(`${API_BASE}/${id}/cancelar`, {}, { params });
+  }
+
+  /**
+   * Actualiza el estado y datos de despacho logístico de un pedido.
+   *
+   * PATCH /api/v1/admin/pedidos/{id}/envio
+   */
+  actualizarEnvio(id: string, data: EnvioUpdateRequest, tenantId?: string): Observable<PedidoDetail> {
+    let params = new HttpParams();
+    if (tenantId) {
+      params = params.set('tenantId', tenantId);
+    }
+    return this.http.patch<PedidoDetail>(`${API_BASE}/${id}/envio`, data, { params });
   }
 }

@@ -42,6 +42,19 @@ public class TiendaPublicaController {
     }
 
     /**
+     * GET /api/v1/tienda/{slug}/rastreo?numeroPedido={codigo}&email={opcional}
+     * Consulta pública de estado de orden y despacho logístico para clientes finales.
+     */
+    @GetMapping("/{slug}/rastreo")
+    public ResponseEntity<RastreoPedidoPublicoResponse> rastrearPedido(
+            @PathVariable String slug,
+            @RequestParam(name = "numeroPedido") String numeroPedido,
+            @RequestParam(name = "email", required = false) String email) {
+        log.info("Consulta pública de rastreo en tienda '{}' para orden '{}'", slug, numeroPedido);
+        return ResponseEntity.ok(tiendaPublicaService.rastrearPedido(slug, numeroPedido, email));
+    }
+
+    /**
      * GET /api/v1/tienda/{slug}/catalogo
      * Retorna el catálogo exclusivo de productos activos y stock de variantes para
      * el tenant por slug.

@@ -1,6 +1,7 @@
 package com.saas.crm.controller.admin;
 
 import com.saas.crm.domain.entity.Usuario;
+import com.saas.crm.dto.pedido.EnvioUpdateRequest;
 import com.saas.crm.dto.pedido.PedidoCreateRequest;
 import com.saas.crm.dto.pedido.PedidoDetailResponse;
 import com.saas.crm.dto.pedido.PedidoListResponse;
@@ -92,5 +93,23 @@ public class PedidoController {
         UUID resolvedTenantId = pedidoService.resolverTenantId(usuarioAuth, tenantId);
         PedidoDetailResponse cancelado = pedidoService.cancelarPedido(resolvedTenantId, id);
         return ResponseEntity.ok(cancelado);
+    }
+
+    /**
+     * Actualiza el estado y datos logísticos de despacho de un pedido.
+     *
+     * <p>PATCH {@code /api/v1/admin/pedidos/{id}/envio}</p>
+     */
+    @PatchMapping("/{id}/envio")
+    @PreAuthorize("hasAnyRole('ADMIN_EMPRESA', 'VENDEDOR', 'SUPER_ADMIN')")
+    public ResponseEntity<PedidoDetailResponse> actualizarEnvio(
+            @AuthenticationPrincipal Usuario usuarioAuth,
+            @PathVariable UUID id,
+            @RequestParam(required = false) UUID tenantId,
+            @RequestBody EnvioUpdateRequest request) {
+
+        UUID resolvedTenantId = pedidoService.resolverTenantId(usuarioAuth, tenantId);
+        PedidoDetailResponse actualizado = pedidoService.actualizarEnvio(resolvedTenantId, id, request);
+        return ResponseEntity.ok(actualizado);
     }
 }

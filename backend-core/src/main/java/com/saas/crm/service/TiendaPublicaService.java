@@ -22,6 +22,8 @@ public class TiendaPublicaService {
     private final SucursalRepository sucursalRepository;
     private final ProductoRepository productoRepository;
     private final StockSucursalRepository stockSucursalRepository;
+    private final PedidoRepository pedidoRepository;
+    private final EnvioRepository envioRepository;
 
     /**
      * Resuelve el tenant correspondiente a un subdominio o slug público.
@@ -175,5 +177,68 @@ public class TiendaPublicaService {
         }
 
         return productosDto;
+    }
+
+    /**
+     * Rastreo público y trazabilidad de orden para clientes de la tienda online.
+     *
+     * @param slug Subdominio o slug de la tienda
+     * @param numeroPedido Código o número de orden
+     * @param email Correo electrónico de validación (opcional)
+     * @return {@link RastreoPedidoPublicoResponse} con estado de preparación, courier y artículos
+     */
+    @Transactional(readOnly = true)
+    public RastreoPedidoPublicoResponse rastrearPedido(String slug, String numeroPedido, String email) {
+        if (numeroPedido == null || numeroPedido.isBlank()) {
+            throw new ResourceNotFoundException("No encontramos ninguna orden con ese código en esta tienda.");
+        }
+
+        Tenant tenant = resolverTenantPorSubdominio(slug);
+
+        Pedido pedido = pedidoRepository.findByTenantIdAndNumeroPedidoIgnoreCase(tenant.getId(), numeroPedido.trim())
+                .orElseThrow(() -> new ResourceNotFoundException("No encontramos ninguna orden con ese código en esta tienda."));
+
+        if (email != null && !email.isBlank()) {
+            String emailLimpio = email.trim().toLowerCase();
+            String compradorEmail = pedido.getEmailComprador() != null ? pedido.getEmailComprador().trim().toLowerCase() : "";
+            String clienteEmail = (pedido.getCliente() != null && pedido.getCliente().getEmail() != null)
+                    ? pedido.getCliente().getEmail().trim().toLowerCase() : "";
+
+            if (!emailLimpio.equals(compradorEmail) && !emailLimpio.equals(clienteEmail)) {
+                throw new ResourceNotFoundException("No encontramos ninguna orden con ese código en esta tienda.");
+            }
+        }
+
+        Envio envio = envioRepository.findByTenantIdAndPedidoId(tenant.getId(), pedido.getId()).orElse(null);
+
+        List<RastreoItemResponse> items = pedido.getDetalles().stream().map(d -> new RastreoItemResponse(
+                d.getProducto() != null ? d.getProducto().getNombre() : "Producto",
+                d.getVariante() != null ? d.getVariante().getNombreVariante() : null,
+                d.getCantidad(),
+                d.getSubtotal()
+        )).toList();
+
+        String sucursalNombre = pedido.getSucursal() != null
+                ? pedido.getSucursal().getNombre()
+                : (pedido.getSucursalOrigen() != null ? pedido.getSucursalOrigen().getNombre() : null);
+
+        String modalidad = envio != null && envio.getModalidad() != null ? envio.getModalidad() : "RETIRO_SUCURSAL";
+        String estadoEnvio = envio != null && envio.getEstadoEnvio() != null ? envio.getEstadoEnvio() : "PENDIENTE";
+        String guiaTracking = envio != null ? envio.getGuiaTracking() : null;
+        String transportista = envio != null ? envio.getTransportista() : null;
+
+        return new RastreoPedidoPublicoResponse(
+                pedido.getNumeroPedido(),
+                pedido.getEstado(),
+                pedido.getCreatedAt(),
+                modalidad,
+                estadoEnvio,
+                guiaTracking,
+                transportista,
+                sucursalNombre,
+                items,
+                pedido.getTotal(),
+                tenant.getMoneda() != null ? tenant.getMoneda() : "BOB"
+        );
     }
 }
