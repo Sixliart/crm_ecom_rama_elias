@@ -53,6 +53,12 @@ public class VarianteProducto {
     @Column(name = "precio", nullable = false, precision = 12, scale = 2)
     private BigDecimal precio = BigDecimal.ZERO;
 
+    @Column(name = "costo", nullable = false, precision = 12, scale = 2)
+    private BigDecimal costo = BigDecimal.ZERO;
+
+    @Column(name = "proveedor_referencia", length = 120)
+    private String proveedorReferencia;
+
     @Column(name = "activo", nullable = false)
     private Boolean activo = true;
 

@@ -5,6 +5,7 @@ import { PedidoService } from '../../../../core/services/pedido.service';
 import { InventarioService } from '../../../../core/services/inventario.service';
 import { ClienteCrmService } from '../../../../core/services/cliente-crm.service';
 import { AuthService } from '../../../../core/services/auth.service';
+import { TenantConfigService } from '../../../../core/services/tenant-config.service';
 import { TenantBrandingService, TenantCurrencyPipe } from '../../../../core/services/tenant-branding.service';
 import { PedidoList, PedidoDetail, PedidoCreateRequest } from '../../../../core/models/pedido.models';
 import { Sucursal, Producto } from '../../../../core/models/inventario.models';
@@ -41,6 +42,7 @@ export class PedidosListComponent implements OnInit {
   private readonly inventarioService = inject(InventarioService);
   private readonly clienteCrmService = inject(ClienteCrmService);
   private readonly authService = inject(AuthService);
+  private readonly tenantConfigService = inject(TenantConfigService, { optional: true });
   protected readonly brandingService = inject(TenantBrandingService);
 
   // Rol del usuario: Solo ROLE_ADMIN_EMPRESA y ROLE_SUPER_ADMIN pueden anular pedidos
@@ -565,4 +567,466 @@ export class PedidosListComponent implements OnInit {
     if (!nombre || !nombre.trim()) return 'C';
     return nombre.trim()[0].toUpperCase();
   }
+
+  // ─── Impresión de Comprobantes (Ticket 80mm & Nota de Venta A4) ────────────
+
+  imprimirTicket80mm(pedido: PedidoDetail): void {
+    const printWindow = window.open('', '_blank', 'width=420,height=700');
+    if (!printWindow) {
+      alert('Por favor permita las ventanas emergentes (pop-ups) en su navegador para imprimir el ticket térmico.');
+      return;
+    }
+    const html = this.generarHtmlTicket80mm(pedido);
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => {
+      printWindow.print();
+    }, 250);
+  }
+
+  imprimirNotaVentaA4(pedido: PedidoDetail): void {
+    const printWindow = window.open('', '_blank', 'width=900,height=800');
+    if (!printWindow) {
+      alert('Por favor permita las ventanas emergentes (pop-ups) en su navegador para imprimir la nota de venta.');
+      return;
+    }
+    const html = this.generarHtmlNotaVentaA4(pedido);
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => {
+      printWindow.print();
+    }, 250);
+  }
+
+  private generarHtmlTicket80mm(pedido: PedidoDetail): string {
+    const nombreComercial = this.tenantConfigService?.configuracion()?.nombreComercial 
+      || this.authService.currentUser()?.nombreTenant 
+      || 'COMERCIO SAAS';
+    const logoUrl = this.tenantConfigService?.configuracion()?.logoUrl;
+    const fechaHora = pedido.createdAt 
+      ? new Date(pedido.createdAt).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })
+      : new Date().toLocaleString('es-ES');
+
+    const esAnulado = pedido.estado === 'CANCELADO' || pedido.estado === 'CANCELADO_EXPIRADO';
+    const selloAnulado = esAnulado
+      ? `<div style="border: 2px dashed #dc2626; background-color: #fef2f2; border-radius: 4px; padding: 6px; margin: 8px 0; text-align: center; color: #dc2626; font-weight: bold; font-size: 14px; letter-spacing: 1px;">
+           ⚠ DOCUMENTO ANULADO ⚠
+         </div>`
+      : '';
+
+    let itemsHtml = '';
+    for (const item of (pedido.detalles || [])) {
+      itemsHtml += `
+        <tr>
+          <td colspan="4" style="font-weight: bold; padding-top: 5px;">
+            ${this.escapeHtml(item.productoNombre)} ${item.varianteNombre ? `(${this.escapeHtml(item.varianteNombre)})` : ''}
+          </td>
+        </tr>
+        <tr style="border-bottom: 1px dotted #ccc;">
+          <td style="width: 15%;">${item.cantidad}</td>
+          <td style="width: 25%; font-family: monospace; font-size: 10px;">${this.escapeHtml(item.sku || '—')}</td>
+          <td style="width: 30%; text-align: right;">${this.brandingService.formatearMoneda(item.precioUnitario)}</td>
+          <td style="width: 30%; text-align: right; font-weight: bold;">${this.brandingService.formatearMoneda(item.subtotal)}</td>
+        </tr>
+      `;
+    }
+
+    return `
+      <!DOCTYPE html>
+      <html lang="es">
+      <head>
+        <meta charset="UTF-8">
+        <title>Ticket - ${this.escapeHtml(pedido.numeroPedido)}</title>
+        <style>
+          @page {
+            size: 80mm auto;
+            margin: 0;
+          }
+          * { box-sizing: border-box; }
+          body {
+            font-family: 'Courier New', Courier, monospace, -apple-system, sans-serif;
+            font-size: 11px;
+            color: #000;
+            background: #fff;
+            margin: 0;
+            padding: 4mm;
+            width: 80mm;
+            line-height: 1.35;
+          }
+          .text-center { text-align: center; }
+          .text-right { text-align: right; }
+          .bold { font-weight: bold; }
+          .divider { border-top: 1px dashed #000; margin: 6px 0; }
+          .double-divider { border-top: 2px dashed #000; margin: 6px 0; }
+          table { width: 100%; border-collapse: collapse; font-size: 11px; }
+          th, td { padding: 2px 0; text-align: left; }
+          .logo { max-height: 48px; max-width: 140px; margin: 0 auto 4px; display: block; }
+          @media print {
+            body { margin: 0; padding: 4mm; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="text-center">
+          ${logoUrl ? `<img src="${logoUrl}" class="logo" alt="Logo" />` : ''}
+          <div class="bold" style="font-size: 14px; text-transform: uppercase;">${this.escapeHtml(nombreComercial)}</div>
+          <div>Almacén: ${this.escapeHtml(pedido.sucursalNombre || 'Casa Matriz')}</div>
+          <div>Atendido por: ${this.escapeHtml(pedido.vendedorNombre || 'Mostrador')}</div>
+          <div class="bold" style="font-size: 13px; margin-top: 4px;">ORDEN: ${this.escapeHtml(pedido.numeroPedido)}</div>
+          <div style="font-size: 10px; color: #333;">${fechaHora}</div>
+        </div>
+
+        ${selloAnulado}
+
+        <div class="divider"></div>
+
+        <div>
+          <div><span class="bold">Cliente:</span> ${this.escapeHtml(pedido.clienteNombre || 'Venta Rápida / Mostrador')}</div>
+          ${pedido.clienteCiNit ? `<div><span class="bold">CI / NIT:</span> ${this.escapeHtml(pedido.clienteCiNit)}</div>` : ''}
+          ${pedido.clienteTelefono ? `<div><span class="bold">Teléfono:</span> ${this.escapeHtml(pedido.clienteTelefono)}</div>` : ''}
+        </div>
+
+        <div class="divider"></div>
+
+        <table>
+          <thead>
+            <tr style="border-bottom: 1px solid #000; font-size: 10px;">
+              <th style="width: 15%;">Cant</th>
+              <th style="width: 25%;">SKU</th>
+              <th style="width: 30%; text-align: right;">P.Unit</th>
+              <th style="width: 30%; text-align: right;">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${itemsHtml}
+          </tbody>
+        </table>
+
+        <div class="double-divider"></div>
+
+        <table style="width: 100%;">
+          <tr>
+            <td class="bold" style="font-size: 13px;">TOTAL A PAGAR:</td>
+            <td class="text-right bold" style="font-size: 14px;">${this.brandingService.formatearMoneda(pedido.total)}</td>
+          </tr>
+          <tr>
+            <td style="font-size: 10px;">Método de Pago:</td>
+            <td class="text-right bold" style="font-size: 10px;">${this.escapeHtml(pedido.metodoPago || 'EFECTIVO')}</td>
+          </tr>
+          <tr>
+            <td style="font-size: 10px;">Estado:</td>
+            <td class="text-right bold" style="font-size: 10px;">${this.escapeHtml(pedido.estado || 'COMPLETADO')}</td>
+          </tr>
+        </table>
+
+        <div class="divider"></div>
+
+        <div class="text-center" style="margin-top: 8px; font-size: 10px;">
+          <div class="bold">¡GRACIAS POR SU COMPRA!</div>
+          <div style="color: #444; margin-top: 2px;">Comprobante de Entrega de Mercadería</div>
+          <div style="font-family: monospace; font-size: 9px; margin-top: 4px; color: #666;">* No válido como crédito fiscal *</div>
+        </div>
+      </body>
+      </html>
+    `;
+  }
+
+  private generarHtmlNotaVentaA4(pedido: PedidoDetail): string {
+    const nombreComercial = this.tenantConfigService?.configuracion()?.nombreComercial 
+      || this.authService.currentUser()?.nombreTenant 
+      || 'Comercio SaaS';
+    const logoUrl = this.tenantConfigService?.configuracion()?.logoUrl;
+    const subdominio = this.tenantConfigService?.configuracion()?.subdominio;
+    const fechaHora = pedido.createdAt 
+      ? new Date(pedido.createdAt).toLocaleString('es-ES', { dateStyle: 'full', timeStyle: 'short' })
+      : new Date().toLocaleString('es-ES');
+
+    const esAnulado = pedido.estado === 'CANCELADO' || pedido.estado === 'CANCELADO_EXPIRADO';
+    const selloAnulado = esAnulado
+      ? `<div style="border: 3px solid #dc2626; background-color: #fef2f2; border-radius: 8px; padding: 10px; margin: 12px 0 20px 0; text-align: center; color: #dc2626; font-weight: 800; font-size: 18px; letter-spacing: 2px; text-transform: uppercase;">
+           ⚠ DOCUMENTO ANULADO ⚠
+         </div>`
+      : '';
+
+    let rowsHtml = '';
+    let index = 1;
+    for (const item of (pedido.detalles || [])) {
+      rowsHtml += `
+        <tr style="border-bottom: 1px solid #e2e8f0; ${index % 2 === 0 ? 'background-color: #f8fafc;' : ''}">
+          <td style="padding: 10px 12px; text-align: center; color: #64748b;">${index++}</td>
+          <td style="padding: 10px 12px;">
+            <div style="font-weight: 600; color: #0f172a;">${this.escapeHtml(item.productoNombre)}</div>
+            ${item.varianteNombre ? `<div style="font-size: 11px; color: #64748b;">Variante: ${this.escapeHtml(item.varianteNombre)}</div>` : ''}
+          </td>
+          <td style="padding: 10px 12px; font-family: monospace; font-size: 11px; color: #475569;">${this.escapeHtml(item.sku || '—')}</td>
+          <td style="padding: 10px 12px; text-align: center; font-weight: 600; color: #0f172a;">${item.cantidad}</td>
+          <td style="padding: 10px 12px; text-align: right; color: #334155;">${this.brandingService.formatearMoneda(item.precioUnitario)}</td>
+          <td style="padding: 10px 12px; text-align: right; font-weight: 700; color: #0f172a;">${this.brandingService.formatearMoneda(item.subtotal)}</td>
+        </tr>
+      `;
+    }
+
+    return `
+      <!DOCTYPE html>
+      <html lang="es">
+      <head>
+        <meta charset="UTF-8">
+        <title>Nota de Venta - ${this.escapeHtml(pedido.numeroPedido)}</title>
+        <style>
+          @page {
+            size: A4 portrait;
+            margin: 0;
+          }
+          * { box-sizing: border-box; }
+          body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #1e293b;
+            background: #fff;
+            margin: 0;
+            padding: 12mm;
+            font-size: 12px;
+            line-height: 1.5;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+          .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 2px solid #2563eb;
+            padding-bottom: 16px;
+            margin-bottom: 20px;
+          }
+          .brand { display: flex; align-items: center; gap: 12px; }
+          .logo { max-height: 56px; max-width: 160px; object-fit: contain; }
+          .company-name { font-size: 20px; font-weight: 800; color: #0f172a; letter-spacing: -0.5px; }
+          .voucher-card {
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 10px 16px;
+            text-align: right;
+            min-width: 200px;
+          }
+          .voucher-title { font-size: 14px; font-weight: 700; color: #1e40af; text-transform: uppercase; }
+          .order-num { font-size: 18px; font-weight: 800; color: #0f172a; font-family: monospace; }
+          .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+          }
+          .info-block {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 12px 14px;
+            background: #fafafa;
+          }
+          .info-block-title {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #64748b;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 4px;
+          }
+          .info-row { display: flex; justify-content: space-between; margin-bottom: 3px; }
+          .info-label { color: #64748b; font-size: 11px; }
+          .info-val { font-weight: 600; color: #0f172a; font-size: 11px; }
+          table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+          th {
+            background-color: #f1f5f9;
+            color: #475569;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 10px 12px;
+            border-bottom: 2px solid #cbd5e1;
+          }
+          .total-box {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 40px;
+          }
+          .total-card {
+            width: 280px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #f8fafc;
+            overflow: hidden;
+          }
+          .total-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 14px;
+            font-size: 12px;
+          }
+          .grand-total {
+            background-color: #1e3a8a;
+            color: #fff;
+            padding: 10px 14px;
+            font-size: 16px;
+            font-weight: 800;
+            display: flex;
+            justify-content: space-between;
+          }
+          .signatures {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-top: 50px;
+            text-align: center;
+          }
+          .sig-line {
+            border-top: 1px solid #94a3b8;
+            padding-top: 6px;
+            font-size: 11px;
+            color: #475569;
+            font-weight: 600;
+          }
+          .footer-note {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 10px;
+            color: #94a3b8;
+            border-top: 1px dashed #e2e8f0;
+            padding-top: 10px;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div class="brand">
+            ${logoUrl ? `<img src="${logoUrl}" class="logo" alt="Logo" />` : ''}
+            <div>
+              <div class="company-name">${this.escapeHtml(nombreComercial)}</div>
+              <div style="color: #64748b; font-size: 11px;">Punto de Venta &amp; Distribución</div>
+              ${subdominio ? `<div style="color: #3b82f6; font-size: 11px; font-weight: 500;">${this.escapeHtml(subdominio)}.saas.com</div>` : ''}
+            </div>
+          </div>
+          <div class="voucher-card">
+            <div class="voucher-title">Nota de Venta</div>
+            <div class="order-num">${this.escapeHtml(pedido.numeroPedido)}</div>
+            <div style="font-size: 11px; color: #475569; margin-top: 4px;">Estado: <strong>${this.escapeHtml(pedido.estado || 'COMPLETADO')}</strong></div>
+          </div>
+        </div>
+
+        ${selloAnulado}
+
+        <div class="info-grid">
+          <!-- Datos del Cliente -->
+          <div class="info-block">
+            <div class="info-block-title">Información del Cliente</div>
+            <div class="info-row">
+              <span class="info-label">Razón Social / Nombre:</span>
+              <span class="info-val">${this.escapeHtml(pedido.clienteNombre || 'Cliente Mostrador / Venta Rápida')}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">NIT / CI:</span>
+              <span class="info-val">${this.escapeHtml(pedido.clienteCiNit || 'S/N')}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Teléfono:</span>
+              <span class="info-val">${this.escapeHtml(pedido.clienteTelefono || '—')}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Correo Electrónico:</span>
+              <span class="info-val">${this.escapeHtml(pedido.clienteEmail || '—')}</span>
+            </div>
+          </div>
+
+          <!-- Datos de la Venta -->
+          <div class="info-block">
+            <div class="info-block-title">Detalles de la Operación</div>
+            <div class="info-row">
+              <span class="info-label">Fecha y Hora de Emisión:</span>
+              <span class="info-val">${fechaHora}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Almacén / Sucursal:</span>
+              <span class="info-val">${this.escapeHtml(pedido.sucursalNombre || 'Casa Matriz')}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Atendido por (Vendedor):</span>
+              <span class="info-val">${this.escapeHtml(pedido.vendedorNombre || 'Mostrador')}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Modalidad de Pago:</span>
+              <span class="info-val">${this.escapeHtml(pedido.metodoPago || 'EFECTIVO')}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabla de Productos -->
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 5%; text-align: center;">#</th>
+              <th style="width: 45%;">Descripción del Producto</th>
+              <th style="width: 15%;">SKU</th>
+              <th style="width: 10%; text-align: center;">Cant.</th>
+              <th style="width: 12%; text-align: right;">P. Unitario</th>
+              <th style="width: 13%; text-align: right;">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+
+        <!-- Resumen y Totales -->
+        <div class="total-box">
+          <div class="total-card">
+            <div class="total-row" style="color: #64748b;">
+              <span>Subtotal Productos:</span>
+              <span style="font-weight: 600; color: #0f172a;">${this.brandingService.formatearMoneda(pedido.total)}</span>
+            </div>
+            <div class="total-row" style="color: #64748b; border-bottom: 1px solid #e2e8f0;">
+              <span>Descuento / Ajustes:</span>
+              <span style="font-weight: 600; color: #0f172a;">${this.brandingService.formatearMoneda(0)}</span>
+            </div>
+            <div class="grand-total">
+              <span>TOTAL A PAGAR:</span>
+              <span>${this.brandingService.formatearMoneda(pedido.total)}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Firmas de conformidad -->
+        <div class="signatures">
+          <div>
+            <div class="sig-line">Entregado Conforme (Almacén)</div>
+            <div style="font-size: 10px; color: #94a3b8; margin-top: 2px;">Firma y Sello Despacho</div>
+          </div>
+          <div>
+            <div class="sig-line">Recibido Conforme (Cliente)</div>
+            <div style="font-size: 10px; color: #94a3b8; margin-top: 2px;">Firma y Aclaración de Firma</div>
+          </div>
+        </div>
+
+        <div class="footer-note">
+          Este documento constituye un comprobante interno de venta y entrega de mercadería emitido a través del sistema CRM &amp; E-commerce SaaS.
+        </div>
+      </body>
+      </html>
+    `;
+  }
+
+  private escapeHtml(text?: string | null): string {
+    if (!text) return '';
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
 }
+

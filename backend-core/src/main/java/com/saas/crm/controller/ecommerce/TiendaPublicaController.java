@@ -3,7 +3,7 @@ package com.saas.crm.controller.ecommerce;
 import com.saas.crm.domain.entity.Tenant;
 import com.saas.crm.domain.entity.Usuario;
 import com.saas.crm.dto.ecommerce.*;
-import com.saas.crm.exception.BadRequestException;
+
 import com.saas.crm.service.CarritoService;
 import com.saas.crm.service.CheckoutService;
 import com.saas.crm.service.TiendaPublicaService;
@@ -32,7 +32,8 @@ public class TiendaPublicaController {
 
     /**
      * GET /api/v1/tienda/{slug}/info
-     * Retorna datos de marca, logotipo, colores corporativos y moneda del tenant por slug.
+     * Retorna datos de marca, logotipo, colores corporativos y moneda del tenant
+     * por slug.
      */
     @GetMapping("/{slug}/info")
     public ResponseEntity<TenantPublicInfoResponse> obtenerInfoTenant(@PathVariable String slug) {
@@ -42,7 +43,8 @@ public class TiendaPublicaController {
 
     /**
      * GET /api/v1/tienda/{slug}/catalogo
-     * Retorna el catálogo exclusivo de productos activos y stock de variantes para el tenant por slug.
+     * Retorna el catálogo exclusivo de productos activos y stock de variantes para
+     * el tenant por slug.
      */
     @GetMapping("/{slug}/catalogo")
     public ResponseEntity<java.util.List<CatalogoProductoResponse>> obtenerCatalogoPorSlug(
@@ -64,7 +66,8 @@ public class TiendaPublicaController {
 
     /**
      * GET /api/v1/tienda/catalogo/{subdominio}
-     * Retorna información del comercio y su catálogo público con stock según sucursal (compatibilidad retroactiva).
+     * Retorna información del comercio y su catálogo público con stock según
+     * sucursal (compatibilidad retroactiva).
      */
     @GetMapping("/catalogo/{subdominio}")
     public ResponseEntity<TiendaPublicaInfoResponse> obtenerCatalogo(
@@ -76,9 +79,10 @@ public class TiendaPublicaController {
 
     /**
      * GET /api/v1/tienda/carrito o GET /api/v1/tienda/{slug}/carrito
-     * Obtiene los ítems y totales del carrito del cliente o invitado para el tenant indicado.
+     * Obtiene los ítems y totales del carrito del cliente o invitado para el tenant
+     * indicado.
      */
-    @GetMapping({"/carrito", "/{slug}/carrito"})
+    @GetMapping({ "/carrito", "/{slug}/carrito" })
     public ResponseEntity<CarritoResponse> obtenerCarrito(
             @PathVariable(name = "slug", required = false) String slug,
             @RequestHeader(value = "X-Session-Token", required = false) String sessionTokenHeader,
@@ -98,7 +102,7 @@ public class TiendaPublicaController {
      * POST /api/v1/tienda/carrito/items o POST /api/v1/tienda/{slug}/carrito/items
      * Agrega un ítem o incrementa cantidad en la cesta de compra del tenant.
      */
-    @PostMapping({"/carrito/items", "/{slug}/carrito/items"})
+    @PostMapping({ "/carrito/items", "/{slug}/carrito/items" })
     public ResponseEntity<CarritoResponse> agregarItem(
             @PathVariable(name = "slug", required = false) String slug,
             @RequestHeader(value = "X-Session-Token", required = false) String sessionTokenHeader,
@@ -116,10 +120,11 @@ public class TiendaPublicaController {
     }
 
     /**
-     * PUT /api/v1/tienda/carrito/items/{itemId} o PUT /api/v1/tienda/{slug}/carrito/items/{itemId}
+     * PUT /api/v1/tienda/carrito/items/{itemId} o PUT
+     * /api/v1/tienda/{slug}/carrito/items/{itemId}
      * Actualiza la cantidad de un ítem en la cesta.
      */
-    @PutMapping({"/carrito/items/{itemId}", "/{slug}/carrito/items/{itemId}"})
+    @PutMapping({ "/carrito/items/{itemId}", "/{slug}/carrito/items/{itemId}" })
     public ResponseEntity<CarritoResponse> actualizarCantidad(
             @PathVariable(name = "slug", required = false) String slug,
             @RequestHeader(value = "X-Session-Token", required = false) String sessionTokenHeader,
@@ -134,14 +139,16 @@ public class TiendaPublicaController {
         String token = resolveSessionToken(sessionTokenHeader, sessionTokenParam);
         Tenant tenant = resolveTenant(slug, subdominioHeader, subdominioParam, usuarioAuth);
 
-        return ResponseEntity.ok(carritoService.actualizarCantidad(tenant.getId(), token, itemId, request.cantidad(), sucursalId));
+        return ResponseEntity
+                .ok(carritoService.actualizarCantidad(tenant.getId(), token, itemId, request.cantidad(), sucursalId));
     }
 
     /**
-     * DELETE /api/v1/tienda/carrito/items/{itemId} o DELETE /api/v1/tienda/{slug}/carrito/items/{itemId}
+     * DELETE /api/v1/tienda/carrito/items/{itemId} o DELETE
+     * /api/v1/tienda/{slug}/carrito/items/{itemId}
      * Elimina un ítem específico de la cesta.
      */
-    @DeleteMapping({"/carrito/items/{itemId}", "/{slug}/carrito/items/{itemId}"})
+    @DeleteMapping({ "/carrito/items/{itemId}", "/{slug}/carrito/items/{itemId}" })
     public ResponseEntity<CarritoResponse> eliminarItem(
             @PathVariable(name = "slug", required = false) String slug,
             @RequestHeader(value = "X-Session-Token", required = false) String sessionTokenHeader,
@@ -160,9 +167,10 @@ public class TiendaPublicaController {
 
     /**
      * POST /api/v1/tienda/checkout o POST /api/v1/tienda/{slug}/checkout
-     * Realiza la reserva concurrente de inventario y genera el pedido PENDIENTE_PAGO.
+     * Realiza la reserva concurrente de inventario y genera el pedido
+     * PENDIENTE_PAGO.
      */
-    @PostMapping({"/checkout", "/{slug}/checkout"})
+    @PostMapping({ "/checkout", "/{slug}/checkout" })
     public ResponseEntity<CheckoutResponse> realizarCheckout(
             @PathVariable(name = "slug", required = false) String slug,
             @RequestHeader(value = "X-Session-Token", required = false) String sessionTokenHeader,
@@ -189,9 +197,10 @@ public class TiendaPublicaController {
 
     /**
      * POST /api/v1/tienda/checkout/{pedidoId}/simular-pago
-     * Simulación inmediata de pago QR/Tarjeta para testeo interactivo del ciclo completo.
+     * Simulación inmediata de pago QR/Tarjeta para testeo interactivo del ciclo
+     * completo.
      */
-    @PostMapping({"/checkout/{pedidoId}/simular-pago", "/{slug}/checkout/{pedidoId}/simular-pago"})
+    @PostMapping({ "/checkout/{pedidoId}/simular-pago", "/{slug}/checkout/{pedidoId}/simular-pago" })
     public ResponseEntity<CheckoutResponse> simularPago(
             @PathVariable(name = "slug", required = false) String slug,
             @PathVariable UUID pedidoId,

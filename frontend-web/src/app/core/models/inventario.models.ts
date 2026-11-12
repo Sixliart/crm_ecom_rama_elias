@@ -77,12 +77,17 @@ export interface VarianteProducto {
   sku: string;
   nombreVariante: string;
   precio: number;
+  costo?: number;
+  proveedorReferencia?: string;
   activo: boolean;
   createdAt: string; // ISO-8601
   updatedAt: string; // ISO-8601
   /** Desglose de existencias por sucursal (cargado bajo demanda). */
   stocks?: StockSucursal[];
 }
+
+/** Alias para compatibilidad de nomenclatura */
+export type Variante = VarianteProducto;
 
 /**
  * Payload para una variante dentro de ProductoCreateRequest.
@@ -91,6 +96,8 @@ export interface VarianteCreateRequest {
   sku: string;
   nombreVariante: string;
   precio: number;
+  costo?: number | null;
+  proveedorReferencia?: string | null;
   /** Unidades físicas iniciales (opcional). */
   stockInicial?: number;
   /** Sucursal donde registrar el stock inicial (requerido si stockInicial > 0). */
@@ -105,6 +112,8 @@ export interface VarianteAdicionalRequest {
   sku: string;
   nombreVariante: string;
   precio: number;
+  costo?: number | null;
+  proveedorReferencia?: string | null;
   stockInicial?: number;
   sucursalId?: number;
 }
@@ -116,6 +125,8 @@ export interface VarianteAdicionalRequest {
 export interface VarianteUpdateRequest {
   nombreVariante: string;
   precio: number;
+  costo?: number | null;
+  proveedorReferencia?: string | null;
   activo: boolean;
 }
 
@@ -180,4 +191,90 @@ export interface StockSucursal {
 export interface AjusteStockRequest {
   nuevoStockFisico: number;
   stockMinimo: number;
+}
+
+// ─── Kardex & Movimientos de Inventario ──────────────────────────────────────
+
+export type TipoMovimientoInventario =
+  | 'ENTRADA_MANUAL'
+  | 'SALIDA_MANUAL'
+  | 'VENTA'
+  | 'ANULACION_VENTA'
+  | 'TRANSFERENCIA_SALIDA'
+  | 'TRANSFERENCIA_ENTRADA';
+
+/**
+ * Representa una fila del historial de movimientos de inventario (Kardex).
+ * Mapea MovimientoInventarioResponse de Java.
+ */
+export interface MovimientoInventario {
+  id: string;
+  sucursalId: number;
+  sucursalNombre: string;
+  productoNombre: string;
+  varianteNombre: string;
+  sku: string;
+  tipoMovimiento: TipoMovimientoInventario;
+  cantidad: number;
+  stockAnterior: number;
+  stockNuevo: number;
+  referenciaDocumento: string | null;
+  motivo: string | null;
+  usuarioNombre: string | null;
+  fechaHora: string; // ISO-8601
+}
+
+/**
+ * Paginación devuelta por Spring Data Page<MovimientoInventarioResponse>.
+ */
+export interface KardexPageResponse {
+  content: MovimientoInventario[];
+  totalElements: number;
+  totalPages: number;
+  size: number;
+  number: number;
+  first: boolean;
+  last: boolean;
+  empty: boolean;
+}
+
+/**
+ * Ítem individual en una solicitud de transferencia multi-producto.
+ */
+export interface TransferenciaItemRequest {
+  varianteProductoId: string;
+  cantidad: number;
+}
+
+/**
+ * Payload para transferir uno o múltiples productos en lote entre sucursales.
+ */
+export interface TransferenciaLoteRequest {
+  sucursalOrigenId: number;
+  sucursalDestinoId: number;
+  motivo?: string;
+  items: TransferenciaItemRequest[];
+}
+
+/**
+ * Payload para POST /api/v1/admin/inventario/transferencias.
+ */
+export interface TransferenciaStockRequest {
+  sucursalOrigenId: number;
+  sucursalDestinoId: number;
+  varianteProductoId?: string;
+  cantidad?: number;
+  motivo?: string;
+  items?: TransferenciaItemRequest[];
+}
+
+/**
+ * Respuesta de POST /api/v1/admin/inventario/transferencias.
+ */
+export interface TransferenciaStockResponse {
+  referenciaDocumento: string;
+  mensaje: string;
+  salida?: MovimientoInventario;
+  entrada?: MovimientoInventario;
+  movimientos?: MovimientoInventario[];
 }

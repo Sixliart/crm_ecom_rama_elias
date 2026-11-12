@@ -43,6 +43,10 @@ class PedidoServiceTest {
     private StockSucursalRepository stockSucursalRepository;
     @Mock
     private TenantRepository tenantRepository;
+    @Mock
+    private PagoRepository pagoRepository;
+    @Mock
+    private KardexService kardexService;
 
     @InjectMocks
     private PedidoService pedidoService;
@@ -123,6 +127,7 @@ class PedidoServiceTest {
         variante.setId(varianteId);
         variante.setNombreVariante("Zapatillas Negras 42");
         variante.setPrecio(new BigDecimal("150.00"));
+        variante.setActivo(true);
 
         when(varianteProductoRepository.findByIdAndTenantId(eq(varianteId), eq(tenantId)))
                 .thenReturn(Optional.of(variante));
@@ -133,7 +138,7 @@ class PedidoServiceTest {
         stock.setStockFisico(2);
         stock.setStockReservado(1); // disponible = 2 - 1 = 1
 
-        when(stockSucursalRepository.findBySucursalIdAndVarianteProductoIdAndTenantId(eq(1), eq(varianteId), eq(tenantId)))
+        when(stockSucursalRepository.findBySucursalAndVarianteForUpdate(eq(1), eq(varianteId), eq(tenantId)))
                 .thenReturn(Optional.of(stock));
 
         PedidoCreateRequest request = new PedidoCreateRequest(
@@ -148,7 +153,7 @@ class PedidoServiceTest {
     }
 
     @Test
-    @DisplayName("crearPedido emite pedido exitosamente y descuenta stock físico")
+    @DisplayName("crearPedido emite pedido exitosamente, descuenta stock físico, congela costo snapshot y registra pago POS")
     void crearPedido_exitoso_descuentaStockYPersiste() {
         UUID varianteId = UUID.randomUUID();
         UUID pedidoId = UUID.randomUUID();
@@ -161,12 +166,15 @@ class PedidoServiceTest {
         Producto prod = new Producto();
         prod.setId(UUID.randomUUID());
         prod.setNombre("Laptop Pro");
+        prod.setActivo(true);
 
         VarianteProducto variante = new VarianteProducto();
         variante.setId(varianteId);
         variante.setProducto(prod);
         variante.setNombreVariante("16GB RAM");
         variante.setPrecio(new BigDecimal("1200.00"));
+        variante.setCosto(new BigDecimal("750.00"));
+        variante.setActivo(true);
 
         when(varianteProductoRepository.findByIdAndTenantId(eq(varianteId), eq(tenantId)))
                 .thenReturn(Optional.of(variante));
@@ -177,7 +185,7 @@ class PedidoServiceTest {
         stock.setStockFisico(10);
         stock.setStockReservado(0); // disponible = 10
 
-        when(stockSucursalRepository.findBySucursalIdAndVarianteProductoIdAndTenantId(eq(1), eq(varianteId), eq(tenantId)))
+        when(stockSucursalRepository.findBySucursalAndVarianteForUpdate(eq(1), eq(varianteId), eq(tenantId)))
                 .thenReturn(Optional.of(stock));
         when(pedidoRepository.countByTenantId(tenantId)).thenReturn(5L);
         when(pedidoRepository.existsByTenantIdAndNumeroPedido(eq(tenantId), anyString())).thenReturn(false);
@@ -210,6 +218,27 @@ class PedidoServiceTest {
         assertThat(stock.getStockFisico()).isEqualTo(8);
         verify(stockSucursalRepository).save(stock);
         verify(pedidoRepository).save(any(Pedido.class));
+
+        // Se registra el Pago asociado en estado APROBADO
+        verify(pagoRepository).save(argThat(pago ->
+                "APROBADO".equals(pago.getEstado())
+                        && "POS-PED-2026-006".equals(pago.getTransaccionId())
+                        && new BigDecimal("2400.00").compareTo(pago.getMonto()) == 0
+        ));
+
+        // Se registra el movimiento de VENTA en Kardex
+        verify(kardexService).registrarMovimiento(
+                eq(tenant),
+                eq(sucursalActiva),
+                eq(variante),
+                eq(usuarioVendedor),
+                eq("VENTA"),
+                eq(2),
+                eq(10),
+                eq(8),
+                eq("PED-2026-006"),
+                contains("Venta en mostrador")
+        );
     }
 
     @Test
@@ -225,7 +254,7 @@ class PedidoServiceTest {
     }
 
     @Test
-    @DisplayName("cancelarPedido lanza BadRequestException si el pedido ya está CANCELADO")
+    @DisplayName("cancelarPedido lanza BadRequestException si el pedido ya está CANCELADO o CANCELADO_EXPIRADO")
     void cancelarPedido_yaCancelado_lanzaBadRequestException() {
         UUID pedidoId = UUID.randomUUID();
         Pedido pedido = new Pedido();
@@ -238,13 +267,18 @@ class PedidoServiceTest {
 
         assertThatThrownBy(() -> pedidoService.cancelarPedido(tenantId, pedidoId))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessage("El pedido ya se encuentra cancelado.");
+                .hasMessage("El pedido ya se encuentra cancelado o expirado.");
+
+        pedido.setEstado("CANCELADO_EXPIRADO");
+        assertThatThrownBy(() -> pedidoService.cancelarPedido(tenantId, pedidoId))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("El pedido ya se encuentra cancelado o expirado.");
 
         verify(pedidoRepository, never()).save(any(Pedido.class));
     }
 
     @Test
-    @DisplayName("cancelarPedido exitoso revierte stock físico y clv acumulado")
+    @DisplayName("cancelarPedido exitoso revierte stock físico, clv acumulado y anula pagos de orden COMPLETADO")
     void cancelarPedido_exitoso_revierteStockYClv() {
         UUID pedidoId = UUID.randomUUID();
         UUID varianteId = UUID.randomUUID();
@@ -282,12 +316,19 @@ class PedidoServiceTest {
         detalle.setPrecioUnitario(new BigDecimal("250.00"));
         detalle.setSubtotal(new BigDecimal("500.00"));
 
+        Pago pagoAprobado = new Pago();
+        pagoAprobado.setId(UUID.randomUUID());
+        pagoAprobado.setPedido(pedido);
+        pagoAprobado.setEstado("APROBADO");
+        pagoAprobado.setMonto(new BigDecimal("500.00"));
+
         when(pedidoRepository.findByIdAndTenantId(eq(pedidoId), eq(tenantId)))
                 .thenReturn(Optional.of(pedido));
         when(pedidoDetalleRepository.findByPedidoIdWithRelations(eq(pedidoId)))
                 .thenReturn(List.of(detalle));
-        when(stockSucursalRepository.findBySucursalIdAndVarianteProductoIdAndTenantId(eq(1), eq(varianteId), eq(tenantId)))
+        when(stockSucursalRepository.findBySucursalAndVarianteForUpdate(eq(1), eq(varianteId), eq(tenantId)))
                 .thenReturn(Optional.of(stock));
+        when(pagoRepository.findByPedidoId(pedidoId)).thenReturn(List.of(pagoAprobado));
         when(pedidoRepository.save(any(Pedido.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         PedidoDetailResponse response = pedidoService.cancelarPedido(tenantId, pedidoId);
@@ -304,7 +345,85 @@ class PedidoServiceTest {
         assertThat(cliente.getClvAcumulado()).isEqualByComparingTo(new BigDecimal("1000.00"));
         verify(clienteRepository).save(cliente);
 
+        // Pago pasa a ANULADO
+        assertThat(pagoAprobado.getEstado()).isEqualTo("ANULADO");
+        verify(pagoRepository).save(pagoAprobado);
+
+        // Se registra el movimiento de ANULACION_VENTA en Kardex
+        verify(kardexService).registrarMovimiento(
+                eq(tenant),
+                eq(sucursalActiva),
+                eq(variante),
+                any(),
+                eq("ANULACION_VENTA"),
+                eq(2),
+                eq(5),
+                eq(7),
+                eq("PED-2026-010"),
+                contains("Anulación de pedido")
+        );
+
         verify(pedidoRepository).save(pedido);
+    }
+
+    @Test
+    @DisplayName("cancelarPedido con orden PENDIENTE_PAGO libera stock reservado y rechaza pagos pendientes")
+    void cancelarPedido_pendientePago_liberaReservaYRechazaPago() {
+        UUID pedidoId = UUID.randomUUID();
+        UUID varianteId = UUID.randomUUID();
+
+        VarianteProducto variante = new VarianteProducto();
+        variante.setId(varianteId);
+        variante.setNombreVariante("Variante Reserva");
+
+        StockSucursal stock = new StockSucursal();
+        stock.setSucursal(sucursalActiva);
+        stock.setVarianteProducto(variante);
+        stock.setStockFisico(10);
+        stock.setStockReservado(3);
+
+        Pedido pedido = new Pedido();
+        pedido.setId(pedidoId);
+        pedido.setTenant(tenant);
+        pedido.setSucursal(sucursalActiva);
+        pedido.setNumeroPedido("WEB-2026-0099");
+        pedido.setTotal(new BigDecimal("300.00"));
+        pedido.setEstado("PENDIENTE_PAGO");
+
+        PedidoDetalle detalle = new PedidoDetalle();
+        detalle.setId(2L);
+        detalle.setPedido(pedido);
+        detalle.setVariante(variante);
+        detalle.setCantidad(3);
+        detalle.setSubtotal(new BigDecimal("300.00"));
+
+        Pago pagoPendiente = new Pago();
+        pagoPendiente.setId(UUID.randomUUID());
+        pagoPendiente.setPedido(pedido);
+        pagoPendiente.setEstado("PENDIENTE");
+
+        when(pedidoRepository.findByIdAndTenantId(eq(pedidoId), eq(tenantId)))
+                .thenReturn(Optional.of(pedido));
+        when(pedidoDetalleRepository.findByPedidoIdWithRelations(eq(pedidoId)))
+                .thenReturn(List.of(detalle));
+        when(stockSucursalRepository.findBySucursalAndVarianteForUpdate(eq(1), eq(varianteId), eq(tenantId)))
+                .thenReturn(Optional.of(stock));
+        when(pagoRepository.findByPedidoId(pedidoId)).thenReturn(List.of(pagoPendiente));
+        when(pedidoRepository.save(any(Pedido.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        PedidoDetailResponse response = pedidoService.cancelarPedido(tenantId, pedidoId);
+
+        assertThat(response).isNotNull();
+        assertThat(response.estado()).isEqualTo("CANCELADO");
+
+        // Stock reservado liberado de 3 a 0
+        assertThat(stock.getStockReservado()).isEqualTo(0);
+        assertThat(stock.getStockFisico()).isEqualTo(10);
+        verify(stockSucursalRepository).save(stock);
+
+        // Pago pasa a RECHAZADO
+        assertThat(pagoPendiente.getEstado()).isEqualTo("RECHAZADO");
+        verify(pagoRepository).save(pagoPendiente);
     }
 
     @Test

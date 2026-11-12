@@ -195,7 +195,7 @@ public class CatalogoController {
             @Valid @RequestBody AjusteStockRequest request) {
 
         UUID tenantId = usuarioAuth.getTenant().getId();
-        StockResponse stock = catalogoService.ajustarStock(tenantId, varianteId, sucursalId, request);
-        return ResponseEntity.ok(stock);
+        StockResponse stockActualizado = catalogoService.ajustarStock(tenantId, varianteId, sucursalId, request, usuarioAuth);
+        return ResponseEntity.ok(stockActualizado);
     }
 }

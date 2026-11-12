@@ -7,11 +7,13 @@ import java.math.BigDecimal;
 /**
  * Payload para crear una variante de producto dentro de un {@link ProductoCreateRequest}.
  *
- * @param sku               Código de referencia único dentro del tenant (requerido, máx. 60 caracteres).
- * @param nombreVariante    Nombre descriptivo de la variante (requerido, máx. 100 caracteres).
- * @param precio            Precio de venta; debe ser &ge; 0 (requerido).
- * @param stockInicial      Unidades físicas iniciales de stock (opcional; si se provee, se crea el registro de stock).
- * @param sucursalIdInicial ID de la sucursal donde inicializar el stock (requerido si {@code stockInicial} &gt; 0).
+ * @param sku                 Código de referencia único dentro del tenant (requerido, máx. 60 caracteres).
+ * @param nombreVariante      Nombre descriptivo de la variante (requerido, máx. 100 caracteres).
+ * @param precio              Precio de venta; debe ser &ge; 0 (requerido).
+ * @param costo               Costo de adquisición de la variante; debe ser &ge; 0 (opcional, default 0.00).
+ * @param proveedorReferencia Código o referencia del proveedor (opcional, máx. 120 caracteres).
+ * @param stockInicial        Unidades físicas iniciales de stock (opcional; si se provee, se crea el registro de stock).
+ * @param sucursalIdInicial   ID de la sucursal donde inicializar el stock (requerido si {@code stockInicial} &gt; 0).
  */
 public record VarianteCreateRequest(
 
@@ -27,13 +29,34 @@ public record VarianteCreateRequest(
         @DecimalMin(value = "0.00", message = "El precio debe ser mayor o igual a 0.")
         BigDecimal precio,
 
+        @DecimalMin(value = "0.0", message = "El costo debe ser mayor o igual a 0.")
+        BigDecimal costo,
+
+        @Size(max = 120, message = "La referencia de proveedor no puede superar los 120 caracteres.")
+        String proveedorReferencia,
+
         Integer stockInicial,
 
         Integer sucursalIdInicial,
-        
+
         Integer sucursalId
 ) {
+    public VarianteCreateRequest(
+            String sku,
+            String nombreVariante,
+            BigDecimal precio,
+            Integer stockInicial,
+            Integer sucursalIdInicial,
+            Integer sucursalId
+    ) {
+        this(sku, nombreVariante, precio, BigDecimal.ZERO, null, stockInicial, sucursalIdInicial, sucursalId);
+    }
+
     public Integer getSucursalEfectiva() {
         return sucursalId != null ? sucursalId : sucursalIdInicial;
+    }
+
+    public BigDecimal getCostoEfectivo() {
+        return costo != null ? costo : BigDecimal.ZERO;
     }
 }

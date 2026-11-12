@@ -1,12 +1,10 @@
 package com.saas.crm.controller.admin;
 
-import com.saas.crm.domain.entity.Tenant;
 import com.saas.crm.domain.entity.Usuario;
 import com.saas.crm.dto.rol.PermisoResponse;
 import com.saas.crm.dto.rol.RolCreateRequest;
 import com.saas.crm.dto.rol.RolResponse;
 import com.saas.crm.repository.PermisoRepository;
-import com.saas.crm.repository.TenantRepository;
 import com.saas.crm.service.RolService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +14,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 @RestController
@@ -26,7 +23,6 @@ import java.util.stream.Collectors;
 public class RolController {
 
     private final RolService rolService;
-    private final TenantRepository tenantRepository;
     private final PermisoRepository permisoRepository;
 
     @GetMapping
@@ -37,7 +33,8 @@ public class RolController {
     @GetMapping("/permisos")
     public List<PermisoResponse> listarPermisosDisponibles() {
         return permisoRepository.findAll().stream()
-                .map(p -> new PermisoResponse(p.getId(), p.getCodigo(), p.getNombre(), p.getDescripcion(), p.getModulo(), p.getAccion()))
+                .map(p -> new PermisoResponse(p.getId(), p.getCodigo(), p.getNombre(), p.getDescripcion(),
+                        p.getModulo(), p.getAccion()))
                 .collect(Collectors.toList());
     }
 

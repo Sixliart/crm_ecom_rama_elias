@@ -2,6 +2,7 @@ package com.saas.crm.service;
 
 import com.saas.crm.domain.entity.*;
 import com.saas.crm.dto.ecommerce.*;
+import com.saas.crm.exception.BadRequestException;
 import com.saas.crm.exception.ResourceNotFoundException;
 import com.saas.crm.repository.*;
 import lombok.RequiredArgsConstructor;
@@ -11,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -33,15 +33,18 @@ public class TiendaPublicaService {
                     .orElseGet(() -> tenantRepository.findAll().stream()
                             .filter(t -> Boolean.TRUE.equals(t.getActivo()))
                             .findFirst()
-                            .orElseThrow(() -> new ResourceNotFoundException("No existe ninguna tienda activa registrada.")));
+                            .orElseThrow(() -> new ResourceNotFoundException(
+                                    "No existe ninguna tienda activa registrada.")));
         }
 
         return tenantRepository.findBySubdominioIgnoreCase(subdominio.trim())
-                .orElseThrow(() -> new ResourceNotFoundException("Tienda con subdominio '" + subdominio + "' no encontrada."));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Tienda con subdominio '" + subdominio + "' no encontrada."));
     }
 
     /**
-     * Retorna la información de marca y configuración visual pública de la tienda por slug.
+     * Retorna la información de marca y configuración visual pública de la tienda
+     * por slug.
      */
     @Transactional(readOnly = true)
     public TenantPublicInfoResponse obtenerInfoTenant(String slug) {
@@ -53,8 +56,7 @@ public class TiendaPublicaService {
                 tenant.getLogoUrl(),
                 tenant.getColorPrimario() != null ? tenant.getColorPrimario() : "#2563eb",
                 tenant.getColorSecundario() != null ? tenant.getColorSecundario() : "#0f172a",
-                tenant.getMoneda() != null ? tenant.getMoneda() : "BOB"
-        );
+                tenant.getMoneda() != null ? tenant.getMoneda() : "BOB");
     }
 
     /**
@@ -71,7 +73,8 @@ public class TiendaPublicaService {
     }
 
     /**
-     * Retorna únicamente los productos activos, variantes y stock disponible del tenant resuelto por slug.
+     * Retorna únicamente los productos activos, variantes y stock disponible del
+     * tenant resuelto por slug.
      */
     @Transactional(readOnly = true)
     public List<CatalogoProductoResponse> obtenerCatalogoProductos(String slug, Integer sucursalId) {
@@ -81,7 +84,8 @@ public class TiendaPublicaService {
 
     /**
      * Obtiene la información comercial pública de la tienda, sus sucursales activas
-     * y el catálogo completo de productos con stock en tiempo real según la sucursal seleccionada.
+     * y el catálogo completo de productos con stock en tiempo real según la
+     * sucursal seleccionada.
      */
     @Transactional(readOnly = true)
     public TiendaPublicaInfoResponse obtenerCatalogoPublico(String subdominio, Integer sucursalId) {
@@ -101,13 +105,18 @@ public class TiendaPublicaService {
                 tenant.getMoneda() != null ? tenant.getMoneda() : "BOB",
                 tenant.getColorPrimario() != null ? tenant.getColorPrimario() : "#2563eb",
                 sucursalesDto,
-                productosDto
-        );
+                productosDto);
     }
 
     private List<CatalogoProductoResponse> mapearCatalogoProductos(Tenant tenant, Integer sucursalId) {
         Integer effectiveSucursalId = sucursalId;
-        if (effectiveSucursalId == null) {
+        if (effectiveSucursalId != null) {
+            Sucursal sucursal = sucursalRepository.findByIdAndTenantId(effectiveSucursalId, tenant.getId())
+                    .orElseThrow(() -> new BadRequestException("La sucursal seleccionada no existe o no pertenece a este comercio."));
+            if (!Boolean.TRUE.equals(sucursal.getActivo())) {
+                throw new BadRequestException("La sucursal seleccionada se encuentra inactiva.");
+            }
+        } else {
             List<Sucursal> sucursales = sucursalRepository.findByTenantIdOrderByNombreAsc(tenant.getId())
                     .stream()
                     .filter(s -> Boolean.TRUE.equals(s.getActivo()))
@@ -117,10 +126,11 @@ public class TiendaPublicaService {
             }
         }
 
-        // Productos activos
+        // Productos activos y cuya categoría no esté inactiva
         List<Producto> productos = productoRepository.findByTenantIdOrderByCreatedAtDesc(tenant.getId())
                 .stream()
                 .filter(p -> Boolean.TRUE.equals(p.getActivo()))
+                .filter(p -> p.getCategoria() == null || Boolean.TRUE.equals(p.getCategoria().getActivo()))
                 .toList();
 
         List<CatalogoProductoResponse> productosDto = new ArrayList<>();
@@ -149,8 +159,7 @@ public class TiendaPublicaService {
                             var.getNombreVariante(),
                             var.getPrecio(),
                             disponible,
-                            disponible > 0
-                    ));
+                            disponible > 0));
                 }
             }
 
@@ -161,8 +170,7 @@ public class TiendaPublicaService {
                         prod.getNombre(),
                         prod.getDescripcion(),
                         catNombre,
-                        variantesDto
-                ));
+                        variantesDto));
             }
         }
 

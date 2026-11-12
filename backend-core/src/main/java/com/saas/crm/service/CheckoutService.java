@@ -26,23 +26,26 @@ public class CheckoutService {
     private final StockSucursalRepository stockSucursalRepository;
     private final SucursalRepository sucursalRepository;
     private final PedidoRepository pedidoRepository;
-    private final PedidoDetalleRepository pedidoDetalleRepository;
     private final PagoRepository pagoRepository;
     private final EnvioRepository envioRepository;
     private final ClienteRepository clienteRepository;
     private final TenantRepository tenantRepository;
     private final CarritoService carritoService;
+    private final KardexService kardexService;
 
     /**
-     * Procesa la reserva de inventario atómica y crea la orden en estado PENDIENTE_PAGO.
+     * Procesa la reserva de inventario atómica y crea la orden en estado
+     * PENDIENTE_PAGO.
      */
     @Transactional
-    public CheckoutResponse procesarCheckout(UUID tenantId, String sessionToken, Usuario usuarioAuth, CheckoutRequest request) {
+    public CheckoutResponse procesarCheckout(UUID tenantId, String sessionToken, Usuario usuarioAuth,
+            CheckoutRequest request) {
         log.info("Iniciando checkout transaccional para tenant {} y session {}", tenantId, sessionToken);
 
         // 1. Validar sucursal activa
         Sucursal sucursal = sucursalRepository.findByIdAndTenantId(request.sucursalId(), tenantId)
-                .orElseThrow(() -> new BadRequestException("La sucursal seleccionada no existe o no pertenece a este comercio."));
+                .orElseThrow(() -> new BadRequestException(
+                        "La sucursal seleccionada no existe o no pertenece a este comercio."));
 
         if (!Boolean.TRUE.equals(sucursal.getActivo())) {
             throw new BadRequestException("La sucursal seleccionada se encuentra inactiva.");
@@ -64,13 +67,14 @@ public class CheckoutService {
             throw new BadRequestException("La cesta de compra está vacía.");
         }
 
-        // 3. Validar stock disponible para todos los ítems antes de reservar
+        // 3. Validar stock disponible para todos los ítems antes de reservar con bloqueo pesimista
         for (CarritoItem item : items) {
             VarianteProducto var = item.getVarianteProducto();
             StockSucursal stock = stockSucursalRepository
-                    .findBySucursalIdAndVarianteProductoId(sucursal.getId(), var.getId())
+                    .findBySucursalAndVarianteForUpdate(sucursal.getId(), var.getId(), tenantId)
                     .orElseThrow(() -> new BadRequestException(
-                            "Sin disponibilidad de inventario para '" + var.getNombreVariante() + "' en " + sucursal.getNombre()));
+                            "Sin disponibilidad de inventario para '" + var.getNombreVariante() + "' en "
+                                    + sucursal.getNombre()));
 
             if (stock.getStockDisponible() < item.getCantidad()) {
                 throw new BadRequestException("Stock insuficiente para '" + var.getNombreVariante() +
@@ -82,7 +86,7 @@ public class CheckoutService {
         for (CarritoItem item : items) {
             VarianteProducto var = item.getVarianteProducto();
             StockSucursal stock = stockSucursalRepository
-                    .findBySucursalIdAndVarianteProductoId(sucursal.getId(), var.getId())
+                    .findBySucursalAndVarianteForUpdate(sucursal.getId(), var.getId(), tenantId)
                     .orElseThrow();
             stock.reservar(item.getCantidad());
             stockSucursalRepository.save(stock);
@@ -90,13 +94,17 @@ public class CheckoutService {
 
         // 5. Crear o vincular Cliente
         String emailClean = (request.emailCliente() != null && !request.emailCliente().isBlank())
-                ? request.emailCliente().trim().toLowerCase() : null;
+                ? request.emailCliente().trim().toLowerCase()
+                : null;
         String ciNitClean = (request.ciNitCliente() != null && !request.ciNitCliente().isBlank())
-                ? request.ciNitCliente().trim() : null;
+                ? request.ciNitCliente().trim()
+                : null;
         String nombreClean = (request.nombreCliente() != null && !request.nombreCliente().isBlank())
-                ? request.nombreCliente().trim() : "Comprador Web";
+                ? request.nombreCliente().trim()
+                : "Comprador Web";
         String telefonoClean = (request.telefonoCliente() != null && !request.telefonoCliente().isBlank())
-                ? request.telefonoCliente().trim() : null;
+                ? request.telefonoCliente().trim()
+                : null;
 
         Cliente cliente = null;
         if (emailClean != null) {
@@ -129,7 +137,8 @@ public class CheckoutService {
 
         // 7. Costo de envío según modalidad
         BigDecimal costoEnvio = BigDecimal.ZERO;
-        String modalidad = request.modalidadEnvio() != null ? request.modalidadEnvio().toUpperCase().trim() : "RETIRO_SUCURSAL";
+        String modalidad = request.modalidadEnvio() != null ? request.modalidadEnvio().toUpperCase().trim()
+                : "RETIRO_SUCURSAL";
         if ("DELIVERY_DOMICILIO".equals(modalidad)) {
             costoEnvio = new BigDecimal("15.00");
         }
@@ -157,7 +166,8 @@ public class CheckoutService {
 
         BigDecimal subtotalProductos = BigDecimal.ZERO;
         for (CarritoItem item : items) {
-            BigDecimal precio = item.getPrecioUnitario() != null ? item.getPrecioUnitario() : item.getVarianteProducto().getPrecio();
+            BigDecimal precio = item.getPrecioUnitario() != null ? item.getPrecioUnitario()
+                    : item.getVarianteProducto().getPrecio();
             BigDecimal lineaSubtotal = precio.multiply(BigDecimal.valueOf(item.getCantidad()));
             subtotalProductos = subtotalProductos.add(lineaSubtotal);
 
@@ -168,6 +178,9 @@ public class CheckoutService {
             detalle.setCantidad(item.getCantidad());
             detalle.setPrecioUnitario(precio);
             detalle.setSubtotal(lineaSubtotal);
+            detalle.setCostoUnitarioSnapshot(item.getVarianteProducto().getCosto() != null
+                    ? item.getVarianteProducto().getCosto()
+                    : BigDecimal.ZERO);
             pedido.getDetalles().add(detalle);
         }
 
@@ -217,13 +230,13 @@ public class CheckoutService {
                 qrPayload,
                 pedido.getEstado(),
                 guiaTracking,
-                pedido.getMetodoPago()
-        );
+                pedido.getMetodoPago());
     }
 
     /**
      * Simula la aprobación inmediata del pago (QR o Tarjeta).
-     * Pasa el pago a APROBADO, consolida definitivamente la venta deduciendo el stock_fisico
+     * Pasa el pago a APROBADO, consolida definitivamente la venta deduciendo el
+     * stock_fisico
      * y el stock_reservado, y cambia el pedido a 'COMPLETADO'.
      */
     @Transactional
@@ -233,7 +246,6 @@ public class CheckoutService {
 
         if ("COMPLETADO".equalsIgnoreCase(pedido.getEstado())) {
             log.info("El pedido {} ya se encuentra completado.", pedido.getNumeroPedido());
-            Pago pago = pagoRepository.findFirstByPedidoIdOrderByCreatedAtDesc(pedido.getId()).orElse(null);
             Envio envio = envioRepository.findByPedidoId(pedido.getId()).orElse(null);
             return new CheckoutResponse(
                     pedido.getId(),
@@ -243,12 +255,13 @@ public class CheckoutService {
                     null,
                     pedido.getEstado(),
                     envio != null ? envio.getGuiaTracking() : null,
-                    pedido.getMetodoPago()
-            );
+                    pedido.getMetodoPago());
         }
 
-        if ("CANCELADO_EXPIRADO".equalsIgnoreCase(pedido.getEstado()) || "CANCELADO".equalsIgnoreCase(pedido.getEstado())) {
-            throw new BadRequestException("El tiempo de reserva de este pedido ha expirado. Debe generar una nueva orden.");
+        if ("CANCELADO_EXPIRADO".equalsIgnoreCase(pedido.getEstado())
+                || "CANCELADO".equalsIgnoreCase(pedido.getEstado())) {
+            throw new BadRequestException(
+                    "El tiempo de reserva de este pedido ha expirado. Debe generar una nueva orden.");
         }
 
         // 1. Aprobar pago
@@ -266,15 +279,31 @@ public class CheckoutService {
         pago.setTransaccionId("APPR-" + UUID.randomUUID().toString().substring(0, 10).toUpperCase());
         pagoRepository.save(pago);
 
-        // 2. Consolidar stock en la sucursal del pedido
+        // 2. Consolidar stock en la sucursal del pedido con bloqueo pesimista
         Integer sucursalId = pedido.getSucursal() != null ? pedido.getSucursal().getId() : null;
         if (sucursalId != null) {
             for (PedidoDetalle detalle : pedido.getDetalles()) {
                 if (detalle.getVariante() != null) {
-                    stockSucursalRepository.findBySucursalIdAndVarianteProductoId(sucursalId, detalle.getVariante().getId())
+                    stockSucursalRepository
+                            .findBySucursalAndVarianteForUpdate(sucursalId, detalle.getVariante().getId(), pedido.getTenant().getId())
                             .ifPresent(stock -> {
+                                int stockAnterior = stock.getStockFisico();
                                 stock.consolidarVenta(detalle.getCantidad());
                                 stockSucursalRepository.save(stock);
+                                int stockNuevo = stock.getStockFisico();
+
+                                kardexService.registrarMovimiento(
+                                        pedido.getTenant(),
+                                        stock.getSucursal(),
+                                        detalle.getVariante(),
+                                        pedido.getVendedor(),
+                                        "VENTA",
+                                        detalle.getCantidad(),
+                                        stockAnterior,
+                                        stockNuevo,
+                                        pedido.getNumeroPedido(),
+                                        "Venta e-commerce confirmada - Pedido " + pedido.getNumeroPedido()
+                                );
                             });
                 }
             }
@@ -308,7 +337,6 @@ public class CheckoutService {
                 null,
                 pedido.getEstado(),
                 envio != null ? envio.getGuiaTracking() : null,
-                pedido.getMetodoPago()
-        );
+                pedido.getMetodoPago());
     }
 }

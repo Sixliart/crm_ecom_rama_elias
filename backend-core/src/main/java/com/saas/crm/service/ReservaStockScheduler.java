@@ -1,9 +1,8 @@
 package com.saas.crm.service;
 
-import com.saas.crm.domain.entity.Pago;
 import com.saas.crm.domain.entity.Pedido;
 import com.saas.crm.domain.entity.PedidoDetalle;
-import com.saas.crm.domain.entity.StockSucursal;
+
 import com.saas.crm.repository.PagoRepository;
 import com.saas.crm.repository.PedidoRepository;
 import com.saas.crm.repository.StockSucursalRepository;
@@ -18,7 +17,8 @@ import java.util.List;
 
 /**
  * Tarea programada que ejecuta cada 2 minutos para detectar pedidos con reserva
- * de stock expirada (> 15 minutos en estado PENDIENTE_PAGO) y liberar atómicamente
+ * de stock expirada (> 15 minutos en estado PENDIENTE_PAGO) y liberar
+ * atómicamente
  * el inventario reservado en StockSucursal.
  */
 @Component
@@ -40,7 +40,8 @@ public class ReservaStockScheduler {
             return;
         }
 
-        log.info("Iniciando liberación de stock para {} pedidos vencidos con reserva expirada.", pedidosExpirados.size());
+        log.info("Iniciando liberación de stock para {} pedidos vencidos con reserva expirada.",
+                pedidosExpirados.size());
 
         for (Pedido pedido : pedidosExpirados) {
             try {
@@ -49,12 +50,14 @@ public class ReservaStockScheduler {
                 if (sucursalId != null) {
                     for (PedidoDetalle detalle : pedido.getDetalles()) {
                         if (detalle.getVariante() != null) {
-                            stockSucursalRepository.findBySucursalIdAndVarianteProductoId(sucursalId, detalle.getVariante().getId())
+                            stockSucursalRepository
+                                    .findBySucursalAndVarianteForUpdate(sucursalId, detalle.getVariante().getId(), pedido.getTenant().getId())
                                     .ifPresent(stock -> {
                                         stock.liberar(detalle.getCantidad());
                                         stockSucursalRepository.save(stock);
                                         log.debug("Liberadas {} unidades de variante {} en sucursal {}",
-                                                detalle.getCantidad(), detalle.getVariante().getNombreVariante(), sucursalId);
+                                                detalle.getCantidad(), detalle.getVariante().getNombreVariante(),
+                                                sucursalId);
                                     });
                         }
                     }

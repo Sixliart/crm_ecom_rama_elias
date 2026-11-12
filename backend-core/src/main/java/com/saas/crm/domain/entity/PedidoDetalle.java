@@ -39,6 +39,9 @@ public class PedidoDetalle {
     @Column(name = "precio_unitario", nullable = false, precision = 12, scale = 2)
     private BigDecimal precioUnitario = BigDecimal.ZERO;
 
+    @Column(name = "costo_unitario_snapshot", nullable = false, precision = 12, scale = 2)
+    private BigDecimal costoUnitarioSnapshot = BigDecimal.ZERO;
+
     @Column(name = "subtotal", nullable = false, precision = 12, scale = 2)
     private BigDecimal subtotal = BigDecimal.ZERO;
 }
