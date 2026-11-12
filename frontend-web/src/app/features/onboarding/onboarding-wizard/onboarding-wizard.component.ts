@@ -5,7 +5,7 @@ import { CommonModule } from '@angular/common';
 import {
   ReactiveFormsModule, FormBuilder, Validators, AbstractControl, ValidatorFn
 } from '@angular/forms';
-import { RouterLink, Router } from '@angular/router';
+import { RouterLink, Router, ActivatedRoute } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { OnboardingService } from '../../../core/services/onboarding.service';
 import { PlanSaaS } from '../../../core/models/tenant.models';
@@ -31,6 +31,7 @@ export class OnboardingWizardComponent implements OnInit, OnDestroy {
   // ──────────────────────────────────────────────
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   protected readonly onboardingService = inject(OnboardingService);
 
   // ──────────────────────────────────────────────
@@ -76,6 +77,7 @@ export class OnboardingWizardComponent implements OnInit, OnDestroy {
     adminNombreCompleto: ['', [Validators.required, Validators.minLength(3)]],
     adminEmail: ['', [Validators.required, Validators.email]],
     adminPassword: ['', [Validators.required, Validators.minLength(8)]],
+    planSaaSId: [null as number | null],
   });
 
   // ──────────────────────────────────────────────
@@ -108,13 +110,26 @@ export class OnboardingWizardComponent implements OnInit, OnDestroy {
   avanzarPaso1(): void {
     this.paso1Form.markAllAsTouched();
     if (this.paso1Form.valid) {
-      this.pasoActual.set(2);
+      if (this.planSeleccionado()) {
+        this.pasoActual.set(3);
+        if (this.metodoPago() === 'QR') {
+          this.generarSesionQR();
+        }
+      } else {
+        this.pasoActual.set(2);
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }
 
+  cambiarPlan(): void {
+    this.pasoActual.set(2);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   seleccionarPlan(plan: PlanSaaS): void {
     this.planSeleccionado.set(plan);
+    this.paso1Form.patchValue({ planSaaSId: plan.id });
     this.pasoActual.set(3);
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (this.metodoPago() === 'QR') {
@@ -342,10 +357,23 @@ export class OnboardingWizardComponent implements OnInit, OnDestroy {
       next: (planes) => {
         this.planes.set(planes);
         this.planesLoading.set(false);
+        this._verificarPlanDesdeRuta(planes);
       },
       error: () => {
         this.planesLoading.set(false);
       }
     });
+  }
+
+  private _verificarPlanDesdeRuta(planes: PlanSaaS[]): void {
+    const planIdParam = this.route.snapshot.queryParamMap.get('planId');
+    if (planIdParam) {
+      const planId = Number(planIdParam);
+      const planEncontrado = planes.find(p => p.id === planId);
+      if (planEncontrado) {
+        this.planSeleccionado.set(planEncontrado);
+        this.paso1Form.patchValue({ planSaaSId: planEncontrado.id });
+      }
+    }
   }
 }

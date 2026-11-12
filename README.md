@@ -8,7 +8,7 @@ Plataforma empresarial de comercio unificado y gestión de relaciones con client
 
 - **Backend Core (Transaccional):** Java 21 LTS, Spring Boot 3.3.3, Spring Security 6 (Autenticación JWT Stateless y RBAC dinámico), Spring Data JPA / Hibernate 6, Flyway Migrations.
 - **Microservicio de Analítica (BI & Reportes):** Python 3.12, FastAPI, Uvicorn, Pandas, SQLAlchemy (conexión optimizada en modo lectura multi-tenant).
-- **Frontend Web (Backoffice):** Angular 18 (Arquitectura Standalone, Signals para gestión reactiva de estado, Reactive Forms, Guards e Interceptores HTTP funcionales), Tailwind CSS.
+- **Frontend Web (Portal Comercial & Backoffice):** Angular 18 (Arquitectura Standalone, Signals para gestión reactiva de estado, Reactive Forms, Guards e Interceptores HTTP funcionales), Tailwind CSS. Incorpora la nueva Landing Page comercial pública (`/`) con carga dinámica de planes de suscripción desde PostgreSQL e integración fluida con el wizard de onboarding (`?planId=`).
 - **Base de Datos:** PostgreSQL 16 con soporte nativo para aislamiento multitenant y claves primarias UUID (`gen_random_uuid()`).
 - **Cliente Móvil (En Roadmap):** Flutter (para clientes finales de eCommerce).
 - **Arquitectura:** Monorepo modular desacoplado.
@@ -32,7 +32,9 @@ Asegúrate de tener instaladas las siguientes herramientas en tu máquina local 
 
 El sistema opera bajo una arquitectura distribuida de tres capas coordinadas. Los servicios deben levantarse en terminales independientes siguiendo este orden:
 
+```text
 FastAPI (:8000) ◄──(X-Tenant-ID)── Spring Boot (:8080) ◄──(JWT)── Angular (:4200)
+```
 
 ### 1. Base de Datos (PostgreSQL)
 
@@ -40,12 +42,15 @@ Accede a PostgreSQL y asegúrate de que la base de datos central esté creada:
 
 ```sql
 CREATE DATABASE crm_ecommerce_saas;
+```
 
-Credenciales de desarrollo: Se configuran en backend-core/src/main/resources/application.properties (user: postgres / pass: admin123). Las tablas, relaciones foráneas, índices analíticos y datos iniciales son gestionados y versionados automáticamente por Flyway desde la versión V1 hasta la V15.
+> **Credenciales de desarrollo:** Se configuran en `backend-core/src/main/resources/application.properties` (`user: postgres` / `pass: admin123`). Las tablas, relaciones foráneas, índices analíticos y datos iniciales son gestionados y versionados automáticamente por Flyway desde la versión V1 hasta la V15.
 
-2. Microservicio de Analítica (FastAPI — Puerto 8000)
+### 2. Microservicio de Analítica (FastAPI — Puerto 8000)
+
 Abre la Terminal 1 en la raíz del proyecto para preparar el entorno virtual y levantar el microservicio analítico:
 
+```bash
 cd analytics-service
 # Crear entorno virtual si es la primera vez
 python -m venv venv
@@ -53,57 +58,70 @@ python -m venv venv
 .\venv\Scripts\pip.exe install -r requirements.txt
 # Iniciar servidor Uvicorn
 .\venv\Scripts\uvicorn.exe main:app --host 127.0.0.1 --port 8000 --reload
+```
 
-Diagnóstico OpenAPI / Swagger: http://127.0.0.1:8000/docs
+- **Diagnóstico OpenAPI / Swagger:** `http://127.0.0.1:8000/docs`
+- **Health Check:** `http://127.0.0.1:8000/health`
 
-Health Check: http://127.0.0.1:8000/health
+### 3. Backend Core (Spring Boot — Puerto 8080)
 
-3. Backend Core (Spring Boot — Puerto 8080)
 Abre la Terminal 2 en la carpeta del backend transaccional:
 
+```bash
 cd backend-core
 mvn clean compile
 mvn spring-boot:run
+```
 
-El servidor compilará las entidades, ejecutará las migraciones Flyway pendientes y quedará a la escucha en http://localhost:8080
+El servidor compilará las entidades, ejecutará las migraciones Flyway pendientes y quedará a la escucha en `http://localhost:8080`.
 
-4. Frontend Web (Angular 18 — Puerto 4200)
-Abre la Terminal 3 en la carpeta del cliente administrativo:
+### 4. Frontend Web (Angular 18 — Puerto 4200)
 
+Abre la Terminal 3 en la carpeta del cliente web:
+
+```bash
 cd frontend-web
 npm install
 npm start
+```
 
+La aplicación compilará en modo observador (*hot reload*) y estará disponible en `http://localhost:4200`.
 
-La aplicación compilará en modo observador (hot reload) y estará disponible en http://localhost:4200.
+---
 
-🔑 Credenciales Iniciales de Acceso
-A. Administrador Global de la Plataforma (ROLE_SUPER_ADMIN)
-URL de Acceso: http://localhost:4200/login
+## 🌐 Acceso a las Aplicaciones
 
-Correo: superadmin@saas.com
+1. **Landing Page Comercial y Precios:** [`http://localhost:4200/`](http://localhost:4200/)  
+   Punto de entrada principal de la plataforma. Presentación corporativa, propuesta de valor, módulos B2B y catálogo de planes de suscripción consumidos dinámicamente desde PostgreSQL. Cada plan cuenta con botón de acción directa hacia el onboarding con el plan preseleccionado.
+2. **Registro / Suscripción Autoservicio:** [`http://localhost:4200/registro`](http://localhost:4200/registro)  
+   Wizard interactivo para la incorporación inmediata de nuevos inquilinos (`tenant`). Permite registrar la empresa, crear el usuario administrador, preseleccionar el plan automáticamente mediante parámetro URL (`?planId=`) y simular el pago (código QR o tarjeta) con activación instantánea.
+3. **Acceso Corporativo / Login:** [`http://localhost:4200/login`](http://localhost:4200/login)  
+   Formulario de autenticación con estética Dark Slate y validación reactiva de credenciales. Punto de acceso tanto para el Administrador Global (`ROLE_SUPER_ADMIN`) como para el personal interno de cada inquilino registrado (`ROLE_ADMIN_EMPRESA`, `ROLE_VENDEDOR`).
+4. **Tienda Pública eCommerce:** [`http://localhost:4200/tienda/{slug_empresa}`](http://localhost:4200/tienda/nutrielite)  
+   Catálogo digital y pasarela de compra pública multi-tenant sin requerir inicio de sesión administrativo. Aplica identidad visual personalizada por empresa (ejemplos: `nutrielite`, `acmecorp`) con reserva concurrente de stock por 15 minutos y checkout multimodal.
 
-Contraseña: admin123
+---
 
-Alcance: Gestión de planes de membresía SaaS, aprovisionamiento de tenants y bitácora global.
+## 🔑 Credenciales Iniciales de Acceso
 
-B. Inquilino de Prueba / Operativo (ROLE_ADMIN_EMPRESA)
-Empresa / Tenant: NutriElite (nutrielite)
+### A. Administrador Global de la Plataforma (`ROLE_SUPER_ADMIN`)
+- **URL de Acceso:** [`http://localhost:4200/login`](http://localhost:4200/login)
+- **Correo:** `superadmin@saas.com`
+- **Contraseña:** `admin123`
+- **Alcance:** Gestión global de planes de membresía SaaS, aprovisionamiento y auditoría de inquilinos (`tenants`), y bitácora de trazabilidad.
 
-Correo: roger@gmail.com
+### B. Inquilino de Prueba / Operativo (`ROLE_ADMIN_EMPRESA`)
+- **Empresa / Tenant:** NutriElite (`nutrielite`)
+- **URL de Acceso:** [`http://localhost:4200/login`](http://localhost:4200/login)
+- **Correo:** `roger@gmail.com`
+- **Contraseña:** `password123` (o las credenciales configuradas en su registro)
+- **Alcance:** Catálogo multi-sucursal, CRM comercial (leads y oportunidades Kanban), control de stock, gestión transaccional de ventas y panel analítico de KPIs.
 
-Contraseña: password123 (o las credenciales configuradas en su registro)
+---
 
-Alcance: Catálogo multi-sucursal, CRM de prospectos, control de stock, módulo transaccional de ventas y panel de analítica comercial.
+## 🏛️ Estructura del Monorepo
 
-🌐 Acceso a las Aplicaciones
-Panel Administrativo (Backoffice):** `http://localhost:4200/login`
-  * Credenciales de prueba: `superadmin@saas.com` / `admin123`
-Catálogo Público de Empresa (eCommerce):** `http://localhost:4200/tienda/{slug_empresa}`
-  *Reemplazar `{slug_empresa}` por el subdominio o identificador de la empresa registrada.*
-
-🏛️ Estructura del Monorepo
-
+```text
 crm_ecommerce_saas/
 ├── analytics-service/            # Microservicio analítico en FastAPI (BI y Reportes)
 │   ├── routers/                  # Endpoints analíticos (KPIs, Ventas, CRM Funnel, CLV)
@@ -125,15 +143,19 @@ crm_ecommerce_saas/
 │   └── src/main/resources/
 │       ├── db/migration/         # Migraciones SQL versionadas de Flyway (V1 a V15)
 │       └── application.properties# Configuración de conexión local y URL de microservicios
-├── frontend-web/                 # Panel SPA corporativo desarrollado en Angular 18
+├── frontend-web/                 # Portal SPA corporativo desarrollado en Angular 18
 │   ├── src/app/
-│   │   ├── core/                 # Servicios globales (Auth, CRM, Pedidos, Reportes), Guards y Pipes
+│   │   ├── core/                 # Servicios globales (Auth, CRM, Pedidos, Onboarding), Guards e Interceptores
 │   │   ├── features/
-│   │   │   ├── admin/            # Vistas administrativas (Usuarios, Roles, Pedidos, Reportes)
-│   │   │   ├── auth/             # Módulo y formulario de autenticación
+│   │   │   ├── admin/            # Vistas administrativas (Usuarios, Roles, Pedidos, Reportes, Config)
+│   │   │   ├── auth/             # Módulo de autenticación (Login Dark Slate)
 │   │   │   ├── crm/              # Gestión comercial de prospectos y pipeline Kanban
 │   │   │   ├── dashboard/        # Layout base administrativo y tarjetas de consumo de plan
-│   │   │   └── tenants/          # Gestión de empresas, subdominios y planes
+│   │   │   ├── inventario/       # Catálogo de productos, control de stock y sucursales
+│   │   │   ├── landing/          # Landing Page comercial pública con catálogo dinámico de planes
+│   │   │   ├── onboarding/       # Wizard guiado de suscripción autoservicio y simulación de pago QR
+│   │   │   ├── tenants/          # Gestión de empresas, subdominios y planes SaaS
+│   │   │   └── tienda/           # Catálogo público eCommerce y checkout multimodal
 │   │   └── shared/               # Componentes transversales, modales y tokens de estilo
 │   └── tailwind.config.js        # Tokens de diseño y paleta corporativa
 └── README.md                     # Documentación técnica centralizada y guía de despliegue

@@ -8,8 +8,9 @@ import { permisoGuard } from './core/guards/permiso.guard';
 export const routes: Routes = [
     {
         path: '',
-        redirectTo: 'login',
-        pathMatch: 'full'
+        loadComponent: () =>
+            import('./features/landing/landing-page/landing-page.component')
+                .then(m => m.LandingPageComponent),
     },
     {
         path: 'login',

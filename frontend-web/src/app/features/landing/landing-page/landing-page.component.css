@@ -1,0 +1,25 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background-color: #020617; /* slate-950 */
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@keyframes pulse-subtle {
+  0%, 100% {
+    opacity: 0.15;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.25;
+    transform: scale(1.05);
+  }
+}
+
+.animate-glow {
+  animation: pulse-subtle 8s ease-in-out infinite;
+}
+
