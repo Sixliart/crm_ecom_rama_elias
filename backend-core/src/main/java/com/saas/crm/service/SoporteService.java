@@ -4,6 +4,7 @@ import com.saas.crm.domain.entity.*;
 import com.saas.crm.dto.soporte.*;
 import com.saas.crm.exception.ResourceNotFoundException;
 import com.saas.crm.repository.*;
+import com.saas.crm.security.audit.Auditable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -64,6 +65,7 @@ public class SoporteService {
     /**
      * Registro público de un ticket desde el portal de e-commerce o consulta de rastreo.
      */
+    @Auditable(modulo = "SOPORTE", accion = "CREAR_TICKET", descripcion = "Creación de ticket de soporte público")
     @Transactional
     public TicketSoporteResponse crearTicketPublico(String slug, TicketPublicoCreateRequest request) {
         log.info("Creando ticket público en tienda '{}' para pedido '{}'", slug, request.numeroPedido());
@@ -116,6 +118,7 @@ public class SoporteService {
     /**
      * Registro administrativo de un ticket de soporte (desde backoffice o detalle de pedido).
      */
+    @Auditable(modulo = "SOPORTE", accion = "CREAR_TICKET", descripcion = "Creación de ticket de soporte administrativo")
     @Transactional
     public TicketSoporteResponse crearTicketAdmin(UUID tenantId, Usuario usuarioAuth, TicketAdminCreateRequest request) {
         log.info("Creando ticket administrativo para tenant {}", tenantId);
@@ -171,6 +174,7 @@ public class SoporteService {
     /**
      * Actualiza estado, prioridad, agente asignado y resolución de un ticket existente.
      */
+    @Auditable(modulo = "SOPORTE", accion = "ACTUALIZAR_TICKET", descripcion = "Gestión y actualización de ticket de soporte")
     @Transactional
     public TicketSoporteResponse actualizarTicket(UUID tenantId, UUID ticketId, TicketUpdateRequest request) {
         log.info("Actualizando ticket {} para tenant {}", ticketId, tenantId);

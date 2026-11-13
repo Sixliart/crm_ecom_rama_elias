@@ -9,6 +9,7 @@ import com.saas.crm.dto.crm.InteraccionResponse;
 import com.saas.crm.repository.InteraccionCRMRepository;
 import com.saas.crm.repository.LeadRepository;
 import com.saas.crm.repository.UsuarioRepository;
+import com.saas.crm.security.audit.Auditable;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -47,6 +48,7 @@ public class InteraccionCRMService {
      * @throws ResponseStatusException 404 si el lead no existe o no pertenece al tenant
      * @throws ResponseStatusException 400 si el usuario ejecutivo es inválido para el tenant
      */
+    @Auditable(modulo = "CRM", accion = "REGISTRAR_INTERACCION", descripcion = "Registro de interacción comercial CRM")
     @Transactional
     public InteraccionResponse registrarInteraccionLead(
             UUID tenantId,

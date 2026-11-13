@@ -16,6 +16,7 @@ import com.saas.crm.repository.InteraccionCRMRepository;
 import com.saas.crm.repository.LeadRepository;
 import com.saas.crm.repository.TenantRepository;
 import com.saas.crm.repository.UsuarioRepository;
+import com.saas.crm.security.audit.Auditable;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -63,6 +64,7 @@ public class LeadService {
      * @param request  datos del nuevo lead
      * @return {@link LeadResponse} con los datos persistidos
      */
+    @Auditable(modulo = "CRM", accion = "CREAR_LEAD", descripcion = "Creación de prospecto comercial")
     @Transactional
     public LeadResponse crearLead(UUID tenantId, LeadCreateRequest request) {
 
@@ -144,6 +146,7 @@ public class LeadService {
      * @param request          nuevos valores de score y notas
      * @return {@link LeadResponse} actualizado
      */
+    @Auditable(modulo = "CRM", accion = "CALIFICAR_LEAD", descripcion = "Calificación comercial de prospecto")
     @Transactional
     public LeadResponse calificarLead(UUID tenantId, Usuario usuarioEjecutivo, UUID leadId,
             LeadCalificarRequest request) {
@@ -225,6 +228,7 @@ public class LeadService {
      * @param request  datos mínimos para crear el cliente
      * @return {@link LeadResponse} con el lead en estado {@code CONVERTIDO}
      */
+    @Auditable(modulo = "CRM", accion = "CONVERTIR_A_CLIENTE", descripcion = "Conversión de prospecto a cliente")
     @Transactional
     public LeadResponse convertirACliente(UUID tenantId, UUID leadId, LeadConvertirRequest request) {
 
@@ -291,6 +295,7 @@ public class LeadService {
      * @param vendedorId UUID del nuevo vendedor (nullable)
      * @return {@link LeadResponse} actualizado
      */
+    @Auditable(modulo = "CRM", accion = "ASIGNAR_LEAD", descripcion = "Asignación de vendedor a prospecto")
     @Transactional
     public LeadResponse asignarVendedor(UUID tenantId, UUID leadId, UUID vendedorId) {
 

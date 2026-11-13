@@ -4,6 +4,7 @@ import com.saas.crm.domain.entity.*;
 import com.saas.crm.dto.inventario.*;
 import com.saas.crm.exception.BadRequestException;
 import com.saas.crm.repository.*;
+import com.saas.crm.security.audit.Auditable;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -75,6 +76,7 @@ public class CatalogoService {
      * @throws ResponseStatusException 400 si se supera el límite de productos del plan
      * @throws ResponseStatusException 409 si algún SKU ya existe en el tenant
      */
+    @Auditable(modulo = "CATALOGO", accion = "CREAR_PRODUCTO", descripcion = "Creación de nuevo producto en catálogo")
     @Transactional
     public ProductoResponse crearProducto(UUID tenantId, ProductoCreateRequest request) {
 
@@ -192,6 +194,7 @@ public class CatalogoService {
      * @throws ResponseStatusException 404 si el producto no existe en el tenant
      * @throws ResponseStatusException 404 si la categoría no existe en el tenant
      */
+    @Auditable(modulo = "CATALOGO", accion = "ACTUALIZAR_PRODUCTO", descripcion = "Actualización de producto")
     @Transactional
     public ProductoResponse actualizarProducto(UUID tenantId, UUID productoId, ProductoUpdateRequest request) {
 
@@ -228,6 +231,7 @@ public class CatalogoService {
      * @return {@link ProductoResponse} con el nuevo estado
      * @throws ResponseStatusException 404 si el producto no existe en el tenant
      */
+    @Auditable(modulo = "CATALOGO", accion = "TOGGLE_PRODUCTO", descripcion = "Cambio de estado de producto")
     @Transactional
     public ProductoResponse toggleActivoProducto(UUID tenantId, UUID productoId) {
 
@@ -255,6 +259,7 @@ public class CatalogoService {
      * @throws ResponseStatusException 409 si el SKU ya está registrado en el tenant
      * @throws ResponseStatusException 404 si la sucursal no existe en el tenant
      */
+    @Auditable(modulo = "CATALOGO", accion = "CREAR_VARIANTE", descripcion = "Creación de variante de producto")
     @Transactional
     public VarianteResponse agregarVariante(UUID tenantId, UUID productoId, VarianteAdicionalRequest req) {
 
@@ -348,6 +353,7 @@ public class CatalogoService {
      * @return {@link VarianteResponse} con la variante actualizada
      * @throws ResponseStatusException 404 si la variante no existe, no pertenece al tenant o no corresponde al producto
      */
+    @Auditable(modulo = "CATALOGO", accion = "ACTUALIZAR_VARIANTE", descripcion = "Actualización de variante de producto")
     @Transactional
     public VarianteResponse actualizarVariante(UUID tenantId, UUID productoId, UUID varianteId, VarianteUpdateRequest request) {
 
@@ -403,6 +409,7 @@ public class CatalogoService {
      * Ajusta el stock físico y el stock mínimo de una variante en una sucursal
      * concreta y registra el movimiento correspondiente en el Kardex.
      */
+    @Auditable(modulo = "INVENTARIO", accion = "AJUSTAR_STOCK", descripcion = "Ajuste de stock en inventario")
     @Transactional
     public StockResponse ajustarStock(UUID tenantId, UUID varianteId, Integer sucursalId, AjusteStockRequest req, Usuario usuario) {
 

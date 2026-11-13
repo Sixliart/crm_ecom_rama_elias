@@ -11,6 +11,7 @@ import com.saas.crm.repository.PermisoRepository;
 import com.saas.crm.repository.RolPermisoRepository;
 import com.saas.crm.repository.RolRepository;
 import com.saas.crm.repository.TenantRepository;
+import com.saas.crm.security.audit.Auditable;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -70,6 +71,7 @@ public class RolService {
                 .collect(Collectors.toList());
     }
 
+    @Auditable(modulo = "ROLES", accion = "CREAR_ROL", descripcion = "Creación de rol")
     @Transactional
     public RolResponse crearRol(UUID tenantId, RolCreateRequest request) {
         // No permitir usar nombres reservados del sistema
@@ -129,6 +131,7 @@ public class RolService {
         return mapToResponse(rol);
     }
 
+    @Auditable(modulo = "ROLES", accion = "ACTUALIZAR_ROL", descripcion = "Actualización de rol y permisos")
     @Transactional
     public RolResponse actualizarRol(Integer rolId, UUID tenantId, RolCreateRequest request) {
         Rol rol = rolRepository.findById(rolId)
@@ -177,6 +180,7 @@ public class RolService {
         return mapToResponse(rol);
     }
 
+    @Auditable(modulo = "ROLES", accion = "ELIMINAR_ROL", descripcion = "Eliminación de rol")
     @Transactional
     public void eliminarRol(Integer rolId, UUID tenantId) {
         Rol rol = rolRepository.findById(rolId)

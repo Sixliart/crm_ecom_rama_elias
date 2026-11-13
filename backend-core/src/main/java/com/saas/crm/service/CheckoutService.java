@@ -5,6 +5,7 @@ import com.saas.crm.dto.ecommerce.*;
 import com.saas.crm.exception.BadRequestException;
 import com.saas.crm.exception.ResourceNotFoundException;
 import com.saas.crm.repository.*;
+import com.saas.crm.security.audit.Auditable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -37,6 +38,7 @@ public class CheckoutService {
      * Procesa la reserva de inventario atómica y crea la orden en estado
      * PENDIENTE_PAGO.
      */
+    @Auditable(modulo = "PEDIDOS", accion = "CHECKOUT_ECOMMERCE", descripcion = "Checkout ecommerce en línea")
     @Transactional
     public CheckoutResponse procesarCheckout(UUID tenantId, String sessionToken, Usuario usuarioAuth,
             CheckoutRequest request) {
@@ -239,6 +241,7 @@ public class CheckoutService {
      * stock_fisico
      * y el stock_reservado, y cambia el pedido a 'COMPLETADO'.
      */
+    @Auditable(modulo = "PEDIDOS", accion = "CONFIRMAR_PAGO", descripcion = "Confirmación de pago de pedido")
     @Transactional
     public CheckoutResponse confirmarPagoSimulado(UUID pedidoId) {
         Pedido pedido = pedidoRepository.findById(pedidoId)

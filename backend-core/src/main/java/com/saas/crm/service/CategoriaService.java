@@ -6,6 +6,7 @@ import com.saas.crm.dto.inventario.CategoriaCreateRequest;
 import com.saas.crm.dto.inventario.CategoriaResponse;
 import com.saas.crm.repository.CategoriaRepository;
 import com.saas.crm.repository.TenantRepository;
+import com.saas.crm.security.audit.Auditable;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -55,6 +56,7 @@ public class CategoriaService {
      * @param request  payload con nombre, descripción y padre opcional
      * @return {@link CategoriaResponse} con la categoría persistida
      */
+    @Auditable(modulo = "CATALOGO", accion = "GESTION_CATEGORIA", descripcion = "Registro de nueva categoría")
     @Transactional
     public CategoriaResponse registrarCategoria(UUID tenantId, CategoriaCreateRequest request) {
         Tenant tenant = tenantRepository.findById(tenantId)
@@ -89,6 +91,7 @@ public class CategoriaService {
      * @param request  payload con los nuevos datos
      * @return {@link CategoriaResponse} actualizada
      */
+    @Auditable(modulo = "CATALOGO", accion = "GESTION_CATEGORIA", descripcion = "Actualización de categoría")
     @Transactional
     public CategoriaResponse actualizarCategoria(UUID tenantId, Integer id, com.saas.crm.dto.inventario.CategoriaUpdateRequest request) {
         Categoria categoria = categoriaRepository.findByIdAndTenantId(id, tenantId)
@@ -121,6 +124,7 @@ public class CategoriaService {
      * @param id       ID de la categoría
      * @return {@link CategoriaResponse} con el nuevo estado
      */
+    @Auditable(modulo = "CATALOGO", accion = "GESTION_CATEGORIA", descripcion = "Cambio de estado activo de categoría")
     @Transactional
     public CategoriaResponse toggleActivoCategoria(UUID tenantId, Integer id) {
         Categoria categoria = categoriaRepository.findByIdAndTenantId(id, tenantId)
