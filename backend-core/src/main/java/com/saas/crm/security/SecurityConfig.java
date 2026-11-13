@@ -53,6 +53,8 @@ public class SecurityConfig {
                                 .hasAnyRole("ADMIN_EMPRESA", "VENDEDOR", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/admin/inventario", "/api/v1/admin/inventario/**")
                                 .hasAnyRole("ADMIN_EMPRESA", "VENDEDOR", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/admin/soporte", "/api/v1/admin/soporte/**")
+                                .hasAnyRole("ADMIN_EMPRESA", "VENDEDOR", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN_EMPRESA", "SUPER_ADMIN")
                         .anyRequest().authenticated())
 

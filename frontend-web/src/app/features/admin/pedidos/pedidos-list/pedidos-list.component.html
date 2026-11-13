@@ -1066,6 +1066,18 @@
                 </svg>
                 <span>Nota de Venta (PDF)</span>
               </button>
+
+              <!-- Botón Secundario: Crear Ticket / Reclamo -->
+              <button
+                type="button"
+                id="btn-crear-ticket-pedido"
+                (click)="abrirModalTicket(ord)"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 hover:border-amber-300 shadow-sm transition cursor-pointer">
+                <svg class="h-3.5 w-3.5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                </svg>
+                <span>Crear Ticket / Reclamo</span>
+              </button>
             }
 
             <button 
@@ -1075,6 +1087,182 @@
               Cerrar
             </button>
           </div>
+        </div>
+
+      </div>
+
+    </div>
+  }
+
+  <!-- ── MODAL: CREAR TICKET / RECLAMO DESDE DETALLE DE PEDIDO ── -->
+  @if (isTicketModalOpen()) {
+    <div 
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4"
+      (click)="cerrarModalTicket()">
+      
+      <div 
+        class="relative w-full max-w-lg rounded-2xl bg-white shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[90vh]"
+        (click)="$event.stopPropagation()">
+
+        <!-- Cabecera -->
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="p-2 rounded-xl bg-amber-50 text-amber-600 border border-amber-100">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-slate-900 tracking-tight">
+                Crear Ticket de Reclamo / Incidencia
+              </h3>
+              <p class="text-xs text-slate-500">Orden {{ pedidoSeleccionado()?.numeroPedido }}</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            (click)="cerrarModalTicket()"
+            class="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Cuerpo -->
+        <div class="p-6 space-y-4 overflow-y-auto text-xs">
+          
+          @if (ticketError()) {
+            <div class="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-rose-700 flex items-center gap-2.5">
+              <svg class="h-4 w-4 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+              </svg>
+              <span>{{ ticketError() }}</span>
+            </div>
+          }
+
+          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 flex items-center justify-between text-xs">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Orden Seleccionada</span>
+              <span class="font-mono font-bold text-slate-900 text-sm">{{ pedidoSeleccionado()?.numeroPedido }}</span>
+            </div>
+            <div class="text-right">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Total</span>
+              <span class="font-bold text-blue-700">{{ pedidoSeleccionado()?.total | tenantCurrency }}</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                Contacto / Comprador *
+              </label>
+              <input
+                type="text"
+                [ngModel]="ticketNombreContacto()"
+                (ngModelChange)="ticketNombreContacto.set($event)"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs"
+              />
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                Prioridad
+              </label>
+              <select
+                [ngModel]="ticketPrioridad()"
+                (ngModelChange)="ticketPrioridad.set($event)"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer">
+                <option value="BAJA">Baja</option>
+                <option value="MEDIA">Media</option>
+                <option value="ALTA">Alta</option>
+                <option value="URGENTE">Urgente</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                Correo Electrónico
+              </label>
+              <input
+                type="email"
+                [ngModel]="ticketEmailContacto()"
+                (ngModelChange)="ticketEmailContacto.set($event)"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs"
+              />
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                Teléfono / WhatsApp
+              </label>
+              <input
+                type="text"
+                [ngModel]="ticketTelefonoContacto()"
+                (ngModelChange)="ticketTelefonoContacto.set($event)"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+              Asunto / Motivo *
+            </label>
+            <input
+              type="text"
+              [ngModel]="ticketAsunto()"
+              (ngModelChange)="ticketAsunto.set($event)"
+              placeholder="Ej: Retraso en entrega, daño de embalaje o solicitud de cambio"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs"
+            />
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+              Descripción del Problema *
+            </label>
+            <textarea
+              rows="4"
+              [ngModel]="ticketDescripcion()"
+              (ngModelChange)="ticketDescripcion.set($event)"
+              placeholder="Describe detalladamente el reclamo presentado por el cliente..."
+              class="w-full rounded-xl border border-slate-300 bg-white p-3 text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs"
+            ></textarea>
+          </div>
+
+        </div>
+
+        <!-- Footer con respiración -->
+        <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/80 flex items-center justify-end gap-3 shrink-0">
+          <button
+            type="button"
+            (click)="cerrarModalTicket()"
+            [disabled]="guardandoTicket()"
+            class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+            Cancelar
+          </button>
+          <button
+            type="button"
+            (click)="guardarTicketDesdePedido()"
+            [disabled]="guardandoTicket()"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 active:bg-blue-800 transition disabled:opacity-50 cursor-pointer">
+            @if (guardandoTicket()) {
+              <svg class="animate-spin h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+              </svg>
+              <span>Creando Ticket...</span>
+            } @else {
+              <svg class="h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+              <span>Generar Ticket</span>
+            }
+          </button>
         </div>
 
       </div>

@@ -3,13 +3,16 @@ package com.saas.crm.controller.ecommerce;
 import com.saas.crm.domain.entity.Tenant;
 import com.saas.crm.domain.entity.Usuario;
 import com.saas.crm.dto.ecommerce.*;
-
+import com.saas.crm.dto.soporte.TicketPublicoCreateRequest;
+import com.saas.crm.dto.soporte.TicketSoporteResponse;
 import com.saas.crm.service.CarritoService;
 import com.saas.crm.service.CheckoutService;
+import com.saas.crm.service.SoporteService;
 import com.saas.crm.service.TiendaPublicaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -29,6 +32,7 @@ public class TiendaPublicaController {
     private final TiendaPublicaService tiendaPublicaService;
     private final CarritoService carritoService;
     private final CheckoutService checkoutService;
+    private final SoporteService soporteService;
 
     /**
      * GET /api/v1/tienda/{slug}/info
@@ -52,6 +56,18 @@ public class TiendaPublicaController {
             @RequestParam(name = "email", required = false) String email) {
         log.info("Consulta pública de rastreo en tienda '{}' para orden '{}'", slug, numeroPedido);
         return ResponseEntity.ok(tiendaPublicaService.rastrearPedido(slug, numeroPedido, email));
+    }
+
+    /**
+     * POST /api/v1/tienda/{slug}/soporte/tickets
+     * Registra un ticket o reclamo público asociado a un pedido de la tienda.
+     */
+    @PostMapping("/{slug}/soporte/tickets")
+    public ResponseEntity<TicketSoporteResponse> crearTicketPublico(
+            @PathVariable String slug,
+            @Valid @RequestBody TicketPublicoCreateRequest request) {
+        log.info("Creación pública de ticket en tienda '{}' para orden '{}'", slug, request.numeroPedido());
+        return ResponseEntity.status(HttpStatus.CREATED).body(soporteService.crearTicketPublico(slug, request));
     }
 
     /**
