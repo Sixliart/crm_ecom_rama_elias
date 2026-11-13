@@ -7,7 +7,9 @@ import { ClienteCrmService } from '../../../../core/services/cliente-crm.service
 import { AuthService } from '../../../../core/services/auth.service';
 import { TenantConfigService } from '../../../../core/services/tenant-config.service';
 import { TenantBrandingService, TenantCurrencyPipe } from '../../../../core/services/tenant-branding.service';
+import { SoporteService } from '../../../../core/services/soporte.service';
 import { PedidoList, PedidoDetail, PedidoCreateRequest } from '../../../../core/models/pedido.models';
+import { TicketAdminCreateRequest } from '../../../../core/models/soporte.models';
 import { Sucursal, Producto } from '../../../../core/models/inventario.models';
 import { ClienteCRM } from '../../../../core/models/crm.models';
 
@@ -44,6 +46,19 @@ export class PedidosListComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly tenantConfigService = inject(TenantConfigService, { optional: true });
   protected readonly brandingService = inject(TenantBrandingService);
+  private readonly soporteService = inject(SoporteService);
+
+  // Modal de Incidencia / Ticket Postventa desde el Pedido
+  readonly isTicketModalOpen = signal<boolean>(false);
+  readonly guardandoTicket = signal<boolean>(false);
+  readonly ticketError = signal<string | null>(null);
+
+  readonly ticketNombreContacto = signal<string>('');
+  readonly ticketEmailContacto = signal<string>('');
+  readonly ticketTelefonoContacto = signal<string>('');
+  readonly ticketAsunto = signal<string>('');
+  readonly ticketDescripcion = signal<string>('');
+  readonly ticketPrioridad = signal<string>('MEDIA');
 
   // Rol del usuario: Solo ROLE_ADMIN_EMPRESA y ROLE_SUPER_ADMIN pueden anular pedidos
   readonly esAdminEmpresa = computed<boolean>(() => {
@@ -1092,6 +1107,71 @@ export class PedidosListComponent implements OnInit {
       </body>
       </html>
     `;
+  }
+
+  abrirModalTicket(pedido: PedidoDetail): void {
+    const nombre = pedido.nombreComprador || pedido.clienteNombre || 'Cliente';
+    const email = pedido.emailComprador || '';
+    const telefono = pedido.telefonoComprador || '';
+    this.ticketNombreContacto.set(nombre);
+    this.ticketEmailContacto.set(email);
+    this.ticketTelefonoContacto.set(telefono);
+    this.ticketAsunto.set(`Incidencia en Pedido ${pedido.numeroPedido}`);
+    this.ticketDescripcion.set('');
+    this.ticketPrioridad.set('MEDIA');
+    this.ticketError.set(null);
+    this.isTicketModalOpen.set(true);
+  }
+
+  cerrarModalTicket(): void {
+    this.isTicketModalOpen.set(false);
+    this.ticketError.set(null);
+  }
+
+  guardarTicketDesdePedido(): void {
+    const ord = this.pedidoSeleccionado();
+    if (!ord) return;
+
+    if (!this.ticketNombreContacto().trim()) {
+      this.ticketError.set('El nombre de contacto es obligatorio.');
+      return;
+    }
+    if (!this.ticketAsunto().trim()) {
+      this.ticketError.set('El asunto del reclamo es obligatorio.');
+      return;
+    }
+    if (!this.ticketDescripcion().trim()) {
+      this.ticketError.set('La descripción del problema es obligatoria.');
+      return;
+    }
+
+    this.guardandoTicket.set(true);
+    this.ticketError.set(null);
+
+    const payload: TicketAdminCreateRequest = {
+      pedidoId: ord.id,
+      clienteId: ord.clienteId || null,
+      nombreContacto: this.ticketNombreContacto().trim(),
+      emailContacto: this.ticketEmailContacto().trim() || null,
+      telefonoContacto: this.ticketTelefonoContacto().trim() || null,
+      asunto: this.ticketAsunto().trim(),
+      descripcion: this.ticketDescripcion().trim(),
+      prioridad: this.ticketPrioridad(),
+      canalOrigen: 'ADMIN_PEDIDO'
+    };
+
+    this.soporteService.crearTicketAdmin(payload).subscribe({
+      next: (creado) => {
+        this.guardandoTicket.set(false);
+        this.cerrarModalTicket();
+        this.mensajeConfirmacion.set(`¡Ticket de soporte ${creado.numeroTicket} creado con éxito para la orden ${ord.numeroPedido}!`);
+        setTimeout(() => this.mensajeConfirmacion.set(null), 6000);
+      },
+      error: (err) => {
+        this.guardandoTicket.set(false);
+        this.ticketError.set(err.error?.detail || err.error?.message || 'Error al crear el ticket de soporte.');
+      }
+    });
   }
 
   private escapeHtml(text?: string | null): string {

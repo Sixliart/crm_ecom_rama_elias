@@ -122,6 +122,14 @@ export const routes: Routes = [
                     ),
             },
             {
+                // /admin/soporte — Módulo de Soporte Postventa & Tickets
+                path: 'soporte',
+                loadComponent: () =>
+                    import('./features/admin/soporte/soporte-list/soporte-list.component').then(
+                        m => m.SoporteListComponent
+                    ),
+            },
+            {
                 // /admin/usuarios — Gestión de Equipo Comercial / Vendedores
                 path: 'usuarios',
                 loadComponent: () =>
