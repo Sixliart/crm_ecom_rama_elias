@@ -8,6 +8,7 @@ import com.saas.crm.dto.inventario.SucursalResponse;
 import com.saas.crm.exception.BadRequestException;
 import com.saas.crm.repository.SucursalRepository;
 import com.saas.crm.repository.TenantRepository;
+import com.saas.crm.security.audit.Auditable;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -55,6 +56,7 @@ public class SucursalService {
      * @param request  payload con los datos de la sucursal
      * @return {@link SucursalResponse} con la sucursal persistida
      */
+    @Auditable(modulo = "INVENTARIO", accion = "GESTION_SUCURSAL", descripcion = "Registro de nueva sucursal")
     @Transactional
     public SucursalResponse registrarSucursal(UUID tenantId, SucursalCreateRequest request) {
         Tenant tenant = tenantRepository.findById(tenantId)
@@ -102,6 +104,7 @@ public class SucursalService {
      * @param request  payload con los nuevos datos
      * @return {@link SucursalResponse} actualizada
      */
+    @Auditable(modulo = "INVENTARIO", accion = "GESTION_SUCURSAL", descripcion = "Actualización de sucursal")
     @Transactional
     public SucursalResponse actualizarSucursal(UUID tenantId, Integer id, com.saas.crm.dto.inventario.SucursalUpdateRequest request) {
         Sucursal sucursal = sucursalRepository.findByIdAndTenantId(id, tenantId)
@@ -123,6 +126,7 @@ public class SucursalService {
      * @param id       ID de la sucursal
      * @return {@link SucursalResponse} con el nuevo estado
      */
+    @Auditable(modulo = "INVENTARIO", accion = "GESTION_SUCURSAL", descripcion = "Cambio de estado activo de sucursal")
     @Transactional
     public SucursalResponse toggleActivoSucursal(UUID tenantId, Integer id) {
         Sucursal sucursal = sucursalRepository.findByIdAndTenantId(id, tenantId)

@@ -11,6 +11,7 @@ import com.saas.crm.repository.RolRepository;
 import com.saas.crm.repository.SucursalRepository;
 import com.saas.crm.repository.TenantRepository;
 import com.saas.crm.repository.UsuarioRepository;
+import com.saas.crm.security.audit.Auditable;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -45,6 +46,7 @@ public class UsuarioEmpresaService {
         return listarUsuariosPorTenant(tenantId);
     }
 
+    @Auditable(modulo = "USUARIOS", accion = "CREAR_USUARIO", descripcion = "Creación de nuevo usuario colaborador")
     @Transactional
     public UsuarioResponse crearVendedor(UUID tenantId, UsuarioCreateRequest request) {
         if (usuarioRepository.existsByEmail(request.email())) {
@@ -95,6 +97,7 @@ public class UsuarioEmpresaService {
         return mapToResponse(usuario);
     }
 
+    @Auditable(modulo = "USUARIOS", accion = "TOGGLE_ESTADO_USUARIO", descripcion = "Cambio de estado activo de usuario")
     @Transactional
     public UsuarioResponse cambiarEstadoActivo(UUID tenantId, UUID usuarioId, Usuario usuarioAuth) {
         if (usuarioId.equals(usuarioAuth.getId())) {

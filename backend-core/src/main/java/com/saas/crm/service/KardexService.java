@@ -8,6 +8,7 @@ import com.saas.crm.dto.inventario.TransferenciaStockRequest;
 import com.saas.crm.dto.inventario.TransferenciaStockResponse;
 import com.saas.crm.exception.BadRequestException;
 import com.saas.crm.repository.*;
+import com.saas.crm.security.audit.Auditable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -108,6 +109,7 @@ public class KardexService {
      * @param request     Payload con sucursales, variante(s), cantidad y motivo
      * @return {@link TransferenciaStockResponse} con los datos del traspaso y movimientos generados
      */
+    @Auditable(modulo = "INVENTARIO", accion = "TRANSFERENCIA_STOCK", descripcion = "Transferencia de stock entre sucursales")
     @Transactional
     public TransferenciaStockResponse transferirStock(
             UUID tenantId,
@@ -131,6 +133,7 @@ public class KardexService {
     /**
      * Sobrecarga para procesar directamente solicitudes en lote ({@link TransferenciaLoteRequest}).
      */
+    @Auditable(modulo = "INVENTARIO", accion = "TRANSFERENCIA_STOCK", descripcion = "Transferencia de stock entre sucursales")
     @Transactional
     public TransferenciaStockResponse transferirStock(
             UUID tenantId,

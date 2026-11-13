@@ -57,10 +57,13 @@ export class AuditLogListComponent implements OnInit {
     'TODOS',
     'AUTH',
     'USUARIOS',
+    'ROLES',
     'TENANT',
     'CRM',
-    'SEGURIDAD',
-    'CATALOGO'
+    'CATALOGO',
+    'INVENTARIO',
+    'PEDIDOS',
+    'SOPORTE'
   ];
 
   /** Logs filtrados localmente por texto y módulo */
@@ -227,16 +230,23 @@ export class AuditLogListComponent implements OnInit {
       case 'AUTH':
         return 'bg-blue-50 text-blue-700 ring-blue-600/20 border-blue-200';
       case 'USUARIOS':
-        return 'bg-purple-50 text-purple-700 ring-purple-600/20 border-purple-200';
+        return 'bg-indigo-50 text-indigo-700 ring-indigo-600/20 border-indigo-200';
+      case 'ROLES':
+        return 'bg-sky-50 text-sky-700 ring-sky-600/20 border-sky-200';
       case 'TENANT':
         return 'bg-emerald-50 text-emerald-700 ring-emerald-600/20 border-emerald-200';
       case 'CRM':
         return 'bg-amber-50 text-amber-800 ring-amber-600/20 border-amber-200';
+      case 'CATALOGO':
+        return 'bg-cyan-50 text-cyan-700 ring-cyan-600/20 border-cyan-200';
+      case 'INVENTARIO':
+        return 'bg-teal-50 text-teal-700 ring-teal-600/20 border-teal-200';
+      case 'PEDIDOS':
+        return 'bg-blue-50 text-blue-700 ring-blue-600/20 border-blue-200';
+      case 'SOPORTE':
+        return 'bg-rose-50 text-rose-700 ring-rose-600/20 border-rose-200';
       case 'SEGURIDAD':
         return 'bg-rose-50 text-rose-700 ring-rose-600/20 border-rose-200';
-      case 'CATALOGO':
-      case 'INVENTARIO':
-        return 'bg-cyan-50 text-cyan-700 ring-cyan-600/20 border-cyan-200';
       default:
         return 'bg-slate-100 text-slate-700 ring-slate-500/20 border-slate-200';
     }

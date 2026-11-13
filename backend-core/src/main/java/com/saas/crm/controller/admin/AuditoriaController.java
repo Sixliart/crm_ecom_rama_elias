@@ -23,7 +23,7 @@ import java.util.UUID;
  * Restringido a administradores de empresa y super administradores con protección Anti-IDOR.
  */
 @RestController
-@RequestMapping("/api/v1/admin/auditoria")
+@RequestMapping({"/api/v1/admin/auditoria", "/api/v1/admin/bitacora"})
 @PreAuthorize("hasAnyRole('ADMIN_EMPRESA', 'SUPER_ADMIN')")
 @RequiredArgsConstructor
 public class AuditoriaController {

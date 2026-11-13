@@ -4,6 +4,7 @@ import com.saas.crm.domain.entity.*;
 import com.saas.crm.dto.pedido.*;
 import com.saas.crm.exception.BadRequestException;
 import com.saas.crm.repository.*;
+import com.saas.crm.security.audit.Auditable;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -140,6 +141,7 @@ public class PedidoService {
      * @param request     Payload con la orden a emitir
      * @return {@link PedidoDetailResponse} con la orden y sus detalles
      */
+    @Auditable(modulo = "PEDIDOS", accion = "VENTA_MOSTRADOR", descripcion = "Registro de venta en mostrador")
     @Transactional
     public PedidoDetailResponse crearPedido(UUID tenantId, Usuario usuarioAuth, PedidoCreateRequest request) {
         log.info("Iniciando creación de pedido en tenant {} por usuario {}",
@@ -310,6 +312,7 @@ public class PedidoService {
      * @param pedidoId UUID del pedido a anular
      * @return {@link PedidoDetailResponse} actualizado con estado CANCELADO
      */
+    @Auditable(modulo = "PEDIDOS", accion = "ANULAR_PEDIDO", descripcion = "Anulación de pedido")
     @Transactional
     public PedidoDetailResponse cancelarPedido(UUID tenantId, UUID pedidoId) {
         log.info("Solicitando cancelación de pedido {} en tenant {}", pedidoId, tenantId);
@@ -428,6 +431,7 @@ public class PedidoService {
      *
      * <p>PATCH {@code /api/v1/admin/pedidos/{pedidoId}/envio}</p>
      */
+    @Auditable(modulo = "PEDIDOS", accion = "ACTUALIZAR_ENVIO", descripcion = "Actualización de despacho logístico de pedido")
     @Transactional
     public PedidoDetailResponse actualizarEnvio(UUID tenantId, UUID pedidoId, EnvioUpdateRequest request) {
         log.info("Actualizando despacho logístico para pedido {} en tenant {}", pedidoId, tenantId);
