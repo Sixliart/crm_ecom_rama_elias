@@ -1,5 +1,10 @@
 package com.saas.crm.service.ai;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -77,40 +82,48 @@ public class GeminiService {
         GeminiRequest request = new GeminiRequest();
 
         // Configurar el system prompt como primera instrucción
-        Content systemInstruction = new Content();
-        Part systemPart = new Part();
-        systemPart.text = systemPrompt;
-        systemInstruction.parts = List.of(systemPart);
-        request.systemInstruction = systemInstruction;
+        if (systemPrompt != null && !systemPrompt.isBlank()) {
+            Content systemInstruction = new Content();
+            Part systemPart = new Part();
+            systemPart.setText(systemPrompt);
+            systemInstruction.setParts(List.of(systemPart));
+            request.setSystemInstruction(systemInstruction);
+        }
 
         // Construir el contenido con historial + mensaje actual
         List<Content> contents = new java.util.ArrayList<>();
 
         // Agregar historial
-        for (Map<String, String> msg : historial) {
-            Content content = new Content();
-            Part part = new Part();
-            part.text = msg.get("contenido");
-            content.parts = List.of(part);
-            content.role = msg.get("rol"); // "user" o "model"
-            contents.add(content);
+        if (historial != null) {
+            for (Map<String, String> msg : historial) {
+                Content content = new Content();
+                Part part = new Part();
+                part.setText(msg.get("contenido"));
+                content.setParts(List.of(part));
+                String rol = msg.get("rol");
+                if ("assistant".equalsIgnoreCase(rol)) {
+                    rol = "model";
+                }
+                content.setRole(rol); // "user" o "model"
+                contents.add(content);
+            }
         }
 
         // Agregar mensaje actual del usuario
         Content userContent = new Content();
         Part userPart = new Part();
-        userPart.text = userMessage;
-        userContent.parts = List.of(userPart);
-        userContent.role = "user";
+        userPart.setText(userMessage);
+        userContent.setParts(List.of(userPart));
+        userContent.setRole("user");
         contents.add(userContent);
 
-        request.contents = contents;
+        request.setContents(contents);
 
         // Configuración de generación
         GenerationConfig config = new GenerationConfig();
-        config.temperature = 0.7;
-        config.maxOutputTokens = 1024;
-        request.generationConfig = config;
+        config.setTemperature(0.7);
+        config.setMaxOutputTokens(1024);
+        request.setGenerationConfig(config);
 
         return request;
     }
@@ -119,42 +132,69 @@ public class GeminiService {
      * Extrae el texto de la respuesta de Gemini.
      */
     private String extraerTextoRespuesta(GeminiResponse response) {
-        if (response.candidates != null && !response.candidates.isEmpty()) {
-            Candidate candidate = response.candidates.get(0);
-            if (candidate.content != null && candidate.content.parts != null && !candidate.content.parts.isEmpty()) {
-                return candidate.content.parts.get(0).text;
+        if (response.getCandidates() != null && !response.getCandidates().isEmpty()) {
+            Candidate candidate = response.getCandidates().get(0);
+            if (candidate.getContent() != null && candidate.getContent().getParts() != null && !candidate.getContent().getParts().isEmpty()) {
+                return candidate.getContent().getParts().get(0).getText();
             }
         }
         return "No se pudo generar una respuesta.";
     }
 
     // Clases internas para mapear la respuesta de Gemini
-    private static class GeminiRequest {
-        List<Content> contents;
-        Content systemInstruction;
-        GenerationConfig generationConfig;
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public static class GeminiRequest {
+        private List<Content> contents;
+        private Content systemInstruction;
+        private GenerationConfig generationConfig;
     }
 
-    private static class Content {
-        List<Part> parts;
-        String role; // "user" o "model"
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public static class Content {
+        private List<Part> parts;
+        private String role; // "user" o "model"
     }
 
-    private static class Part {
-        String text;
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public static class Part {
+        private String text;
     }
 
-    private static class GenerationConfig {
-        Double temperature = 0.7;
-        Integer maxOutputTokens = 1024;
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public static class GenerationConfig {
+        private Double temperature = 0.7;
+        private Integer maxOutputTokens = 1024;
     }
 
-    private static class GeminiResponse {
-        List<Candidate> candidates;
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class GeminiResponse {
+        private List<Candidate> candidates;
     }
 
-    private static class Candidate {
-        Content content;
-        String finishReason;
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class Candidate {
+        private Content content;
+        private String finishReason;
     }
 }

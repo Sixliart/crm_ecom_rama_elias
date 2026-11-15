@@ -17,37 +17,48 @@ public class TenantBySubdomainService {
     private final TenantRepository tenantRepository;
 
     /**
-     * Extrae el subdominio del header Host y obtiene el tenant correspondiente.
+     * Extrae el subdominio del header Host o recibe directamente el subdominio y obtiene el tenant correspondiente.
      *
      * <p>Ejemplos:
      * <ul>
      *   <li>mitienda.tudominio.com → mitienda</li>
-     *   <li>localhost:4200 → null (no aplica)</li>
-     *   <li>127.0.0.1:4200 → null (no aplica)</li>
+     *   <li>acmecorp → acmecorp</li>
+     *   <li>localhost:4200 → acmecorp (fallback en local)</li>
      * </ul>
      *
-     * @param host valor del header Host
+     * @param hostOrSubdomain valor del header Host o subdominio directo
      * @return tenant encontrado
      * @throws ResponseStatusException 404 si no existe o está inactivo
      */
-    public Tenant obtenerTenantDesdeSubdominio(String host) {
-        if (host == null || host.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Header Host es requerido");
+    public Tenant obtenerTenantDesdeSubdominio(String hostOrSubdomain) {
+        if (hostOrSubdomain == null || hostOrSubdomain.isBlank()) {
+            return resolverTenantPorDefecto();
         }
 
-        // Extraer subdominio (primera parte antes del primer punto)
-        String subdominio = extraerSubdominio(host);
+        String subdominio = extraerSubdominio(hostOrSubdomain);
+        if (subdominio == null) {
+            String limpio = hostOrSubdomain.split(":")[0].trim();
+            if (!limpio.equalsIgnoreCase("localhost") && !limpio.matches("\\d+\\.\\d+\\.\\d+\\.\\d+")) {
+                subdominio = limpio;
+            }
+        }
 
         if (subdominio == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "No se pudo extraer subdominio del host: " + host);
+            return resolverTenantPorDefecto();
         }
 
-        // Buscar tenant por subdominio
-        return tenantRepository.findBySubdominio(subdominio)
+        return tenantRepository.findBySubdominioIgnoreCase(subdominio)
                 .filter(Tenant::getActivo)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Tenant no encontrado o inactivo para subdominio: " + subdominio));
+                .orElseGet(this::resolverTenantPorDefecto);
+    }
+
+    private Tenant resolverTenantPorDefecto() {
+        return tenantRepository.findBySubdominioIgnoreCase("acmecorp")
+                .orElseGet(() -> tenantRepository.findAll().stream()
+                        .filter(t -> Boolean.TRUE.equals(t.getActivo()))
+                        .findFirst()
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                "No existe ninguna tienda activa registrada.")));
     }
 
     /**
@@ -61,7 +72,7 @@ public class TenantBySubdomainService {
         String hostSinPuerto = host.split(":")[0];
 
         // Si es localhost o IP, no tiene subdominio
-        if (hostSinPuerto.equals("localhost") || hostSinPuerto.matches("\\d+\\.\\d+\\.\\d+\\.\\d+")) {
+        if (hostSinPuerto.equalsIgnoreCase("localhost") || hostSinPuerto.matches("\\d+\\.\\d+\\.\\d+\\.\\d+")) {
             return null;
         }
 

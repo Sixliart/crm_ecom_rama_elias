@@ -13,20 +13,20 @@ interface Message {
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <!-- Botón flotante -->
+    <!-- Botón flotante minimizado (pequeño cuadradito con bordes redondeados) -->
     <button
-      *ngIf="!isOpen"
+      *ngIf="!isOpen()"
       (click)="toggleChat()"
-      class="fixed bottom-6 right-6 w-14 h-14 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-lg flex items-center justify-center transition-all duration-300 z-50"
+      class="fixed bottom-6 right-6 w-12 h-12 bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-lg flex items-center justify-center transition-all duration-300 z-50 hover:scale-105 active:scale-95"
       title="Abrir chat">
-      <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
       </svg>
     </button>
 
     <!-- Panel de chat -->
     <div
-      *ngIf="isOpen"
+      *ngIf="isOpen()"
       class="fixed bottom-6 right-6 w-96 h-[500px] bg-white rounded-2xl shadow-2xl flex flex-col z-50 transition-all duration-300">
       
       <!-- Header -->
@@ -42,9 +42,12 @@ interface Message {
             <p class="text-xs text-blue-100">Formal y amistoso</p>
           </div>
         </div>
-        <button (click)="toggleChat()" class="text-white hover:text-blue-100 transition-colors">
+        <button
+          (click)="toggleChat()"
+          class="text-white hover:text-blue-100 p-1.5 rounded-lg hover:bg-white/10 transition-colors flex items-center justify-center"
+          title="Minimizar">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M20 12H4" />
           </svg>
         </button>
       </div>
@@ -83,6 +86,7 @@ interface Message {
         <form (ngSubmit)="sendMessage()" class="flex gap-2">
           <input
             [(ngModel)]="userMessage"
+            name="userMessage"
             (keyup.enter)="sendMessage()"
             type="text"
             placeholder="Escribe tu mensaje..."

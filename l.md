@@ -7,9 +7,10 @@ $env:Path = [Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Env
 
 mvn -v                                                
 
-mvn clean compile
+
 
 cd backend-core
+mvn clean compile
 mvn spring-boot:run
 
 cd frontend-web

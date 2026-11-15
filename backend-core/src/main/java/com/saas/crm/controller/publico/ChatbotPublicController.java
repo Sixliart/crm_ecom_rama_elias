@@ -6,16 +6,19 @@ import com.saas.crm.service.chatbot.ChatbotService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 /**
  * Controlador público para el chatbot.
- * No requiere autenticación. Identifica el tenant por subdominio del header Host.
+ * No requiere autenticación. Identifica el tenant por subdominio del header Host,
+ * header X-Tenant-Subdomain o parámetro subdominio.
  */
 @RestController
 @RequestMapping("/api/v1/public/chatbot")
 @RequiredArgsConstructor
+@Slf4j
 public class ChatbotPublicController {
 
     private final ChatbotService chatbotService;
@@ -25,17 +28,17 @@ public class ChatbotPublicController {
      * Procesa un mensaje del cliente y genera una respuesta.
      *
      * @param request solicitud con mensaje y conversation_id opcional
-     * @param httpRequest request HTTP para obtener header Host
+     * @param httpRequest request HTTP para obtener headers
      * @return respuesta del chatbot con conversation_id
      */
     @PostMapping("/chat")
     public ResponseEntity<ChatResponse> chat(
+            @RequestHeader(value = "X-Tenant-Subdomain", required = false) String subdominioHeader,
+            @RequestParam(value = "subdominio", required = false) String subdominioParam,
             @Valid @RequestBody ChatRequest request,
             HttpServletRequest httpRequest) {
 
-        // Extraer subdominio del header Host
-        String host = httpRequest.getHeader("Host");
-        String subdominio = extraerSubdominio(host);
+        String subdominio = resolverSubdominio(subdominioHeader, subdominioParam, httpRequest);
 
         // Procesar mensaje
         ChatResponse response = chatbotService.procesarMensaje(subdominio, request, httpRequest);
@@ -44,22 +47,25 @@ public class ChatbotPublicController {
     }
 
     /**
-     * Extrae el subdominio del header Host.
+     * Resuelve el subdominio a partir del header personalizado, parámetro o Host.
      */
-    private String extraerSubdominio(String host) {
-        if (host == null || host.isBlank()) {
-            throw new IllegalArgumentException("Header Host es requerido");
+    private String resolverSubdominio(String subdominioHeader, String subdominioParam, HttpServletRequest request) {
+        if (subdominioHeader != null && !subdominioHeader.isBlank()) {
+            return subdominioHeader.trim();
+        }
+        if (subdominioParam != null && !subdominioParam.isBlank()) {
+            return subdominioParam.trim();
         }
 
-        // Eliminar puerto si existe
-        String hostSinPuerto = host.split(":")[0];
-
-        // Extraer primera parte antes del primer punto
-        String[] partes = hostSinPuerto.split("\\.");
-        if (partes.length >= 2) {
-            return partes[0];
+        String host = request.getHeader("Host");
+        if (host != null && !host.isBlank()) {
+            String hostSinPuerto = host.split(":")[0];
+            String[] partes = hostSinPuerto.split("\\.");
+            if (partes.length >= 2 && !hostSinPuerto.equalsIgnoreCase("localhost") && !hostSinPuerto.matches("\\d+\\.\\d+\\.\\d+\\.\\d+")) {
+                return partes[0];
+            }
         }
 
-        throw new IllegalArgumentException("No se pudo extraer subdominio del host: " + host);
+        return "acmecorp";
     }
 }

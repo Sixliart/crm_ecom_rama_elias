@@ -36,11 +36,13 @@ export interface FaqTenantCreateRequest {
   activo?: boolean;
 }
 
+const API_BASE = 'http://localhost:8080/api/v1/admin/chatbot';
+
 @Injectable({
   providedIn: 'root'
 })
 export class ChatbotAdminService {
-  private readonly apiUrl = '/api/v1/admin/chatbot';
+  private readonly apiUrl = API_BASE;
 
   constructor(private http: HttpClient) {}
 
