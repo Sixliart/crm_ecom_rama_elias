@@ -96,9 +96,9 @@ export class TenantBrandingService {
    * @param monto cantidad numérica a formatear
    * @return cadena con el símbolo de moneda y monto
    */
-  formatearMoneda(monto: number): string {
+  formatearMoneda(monto: number, monedaOverride?: string | null): string {
     const valor = typeof monto === 'number' && !isNaN(monto) ? monto : 0;
-    const curr = this.moneda();
+    const curr = monedaOverride ? monedaOverride.toUpperCase().trim() : this.moneda();
     switch (curr) {
       case 'USD':
         return `$ ${valor}`;
@@ -140,7 +140,8 @@ export class TenantBrandingService {
 }
 
 /**
- * Pipe standalone `tenantCurrency` que formatee cualquier valor numérico según la moneda activa del tenant.
+ * Pipe standalone `tenantCurrency` que formatee cualquier valor numérico según la moneda activa del tenant
+ * o la moneda especificada opcionalmente.
  * Marcado con `pure: false` para responder reactivamente ante cambios en la señal `moneda`.
  */
 @Pipe({
@@ -151,7 +152,7 @@ export class TenantBrandingService {
 export class TenantCurrencyPipe implements PipeTransform {
   private readonly brandingService = inject(TenantBrandingService);
 
-  transform(value: number | string | null | undefined): string {
+  transform(value: number | string | null | undefined, monedaOverride?: string | null): string {
     if (value === null || value === undefined || value === '') {
       return '';
     }
@@ -159,6 +160,6 @@ export class TenantCurrencyPipe implements PipeTransform {
     if (isNaN(monto)) {
       return '';
     }
-    return this.brandingService.formatearMoneda(monto);
+    return this.brandingService.formatearMoneda(monto, monedaOverride);
   }
 }

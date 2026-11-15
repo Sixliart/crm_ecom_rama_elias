@@ -11,6 +11,7 @@ import com.saas.crm.dto.crm.OportunidadResponse;
 import com.saas.crm.repository.ClienteRepository;
 import com.saas.crm.repository.OportunidadRepository;
 import com.saas.crm.repository.TenantRepository;
+import com.saas.crm.security.audit.Auditable;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -45,6 +46,7 @@ public class OportunidadService {
      * @param request  datos de la nueva oportunidad
      * @return {@link OportunidadResponse} con los datos persistidos
      */
+    @Auditable(modulo = "CRM", accion = "CREAR_OPORTUNIDAD", descripcion = "Creación de oportunidad comercial")
     @Transactional
     public OportunidadResponse crear(UUID tenantId, Usuario vendedor,
                                      OportunidadCreateRequest request) {
@@ -92,6 +94,7 @@ public class OportunidadService {
      * @param request  nueva etapa (CALIFICACION, PROPUESTA o NEGOCIACION)
      * @return {@link OportunidadResponse} actualizada
      */
+    @Auditable(modulo = "CRM", accion = "CAMBIAR_ETAPA_OPORTUNIDAD", descripcion = "Cambio de etapa de oportunidad")
     @Transactional
     public OportunidadResponse cambiarEtapa(UUID tenantId, UUID id,
                                              CambioEtapaRequest request) {
@@ -110,6 +113,7 @@ public class OportunidadService {
      * @param id       UUID de la oportunidad
      * @return {@link OportunidadResponse} actualizada
      */
+    @Auditable(modulo = "CRM", accion = "CAMBIAR_ETAPA_OPORTUNIDAD", descripcion = "Cierre de oportunidad como ganada")
     @Transactional
     public OportunidadResponse cerrarGanada(UUID tenantId, UUID id) {
         Oportunidad op = resolverOportunidadDelTenant(tenantId, id);
@@ -127,6 +131,7 @@ public class OportunidadService {
      * @param request  motivo de pérdida (requerido)
      * @return {@link OportunidadResponse} actualizada
      */
+    @Auditable(modulo = "CRM", accion = "CAMBIAR_ETAPA_OPORTUNIDAD", descripcion = "Cierre de oportunidad como perdida")
     @Transactional
     public OportunidadResponse cerrarPerdida(UUID tenantId, UUID id,
                                               CerrarPerdidaRequest request) {

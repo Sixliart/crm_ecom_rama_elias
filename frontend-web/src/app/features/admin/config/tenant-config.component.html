@@ -33,17 +33,23 @@
   <!-- ╔══════════════════════════════════════════════════════════════════╗
        ║                  NOTIFICACIONES / ALERTAS                     ║
        ╚══════════════════════════════════════════════════════════════════╝ -->
-  @if (successMessage()) {
-    <div class="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 shadow-sm animate-in fade-in" role="alert">
+  <!-- Alerta flotante/banner verde animado de confirmación -->
+  @if (mensajeExito()) {
+    <div class="fixed top-6 right-6 z-50 flex items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 px-5 py-4 text-sm text-emerald-800 shadow-xl shadow-emerald-500/10 animate-in slide-in-from-top-4 fade-in duration-300" role="alert">
       <div class="flex items-center gap-3">
-        <svg class="h-5 w-5 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-        <span class="font-medium">{{ successMessage() }}</span>
+        <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600 shadow-xs">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </span>
+        <div>
+          <p class="font-bold text-emerald-900">¡Configuración guardada exitosamente!</p>
+          <p class="text-xs text-emerald-700">{{ mensajeExito() }}</p>
+        </div>
       </div>
-      <button type="button" (click)="successMessage.set(null)" class="text-emerald-700 hover:text-emerald-900">
-        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+      <button type="button" (click)="mensajeExito.set(null)" class="text-emerald-700 hover:text-emerald-900 ml-4 p-1 rounded-lg hover:bg-emerald-100/50 transition">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
         </svg>
       </button>
     </div>
@@ -380,15 +386,15 @@
           <button
             id="btn-guardar-config"
             type="submit"
-            [disabled]="isSaving() || configForm.invalid"
-            class="inline-flex items-center gap-2 rounded-xl bg-brand-primary px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-500/20 transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary disabled:opacity-50"
+            [disabled]="isSaving() || configForm.pristine || configForm.invalid"
+            class="inline-flex items-center gap-2 rounded-xl bg-brand-primary px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-500/20 transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary disabled:opacity-50 disabled:cursor-not-allowed"
           >
             @if (isSaving()) {
               <svg class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
               </svg>
-              <span>Guardando...</span>
+              <span>Guardando cambios...</span>
             } @else {
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
@@ -416,8 +422,10 @@
             </span>
           </div>
 
-          <!-- Mockup Interactivo del Dashboard -->
-          <div class="rounded-xl overflow-hidden border border-slate-200 shadow-inner bg-slate-50">
+          <!-- Mockup Interactivo del Dashboard (Aislado con variables locales de preview) -->
+          <div class="rounded-xl overflow-hidden border border-slate-200 shadow-inner bg-slate-50"
+               [style.--brand-primary]="previewColorPrimario()"
+               [style.--brand-secondary]="previewColorSecundario()">
             
             <!-- Barra superior simulada con Logo y Colores en vivo -->
             <div class="flex items-center justify-between px-3 py-2 text-white transition-colors duration-200" [style.background-color]="previewColorSecundario()">
@@ -432,7 +440,7 @@
                 </span>
               </div>
               <span class="text-[10px] opacity-75 font-mono px-1.5 py-0.5 rounded bg-white/10">
-                {{ configForm.get('moneda')?.value || 'BOB' }}
+                {{ previewMoneda() }}
               </span>
             </div>
 
@@ -451,7 +459,7 @@
               <div class="rounded-lg bg-white p-3 border border-slate-200/80 shadow-xs">
                 <p class="text-[11px] font-semibold text-slate-500">Resumen Comercial</p>
                 <p class="text-lg font-bold text-slate-900 mt-0.5">
-                  {{ 45280 | tenantCurrency }}
+                  {{ 45280 | tenantCurrency:previewMoneda() }}
                 </p>
                 <div class="mt-2 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
                   <div class="h-full rounded-full transition-all duration-200" [style.background-color]="previewColorPrimario()" style="width: 70%"></div>

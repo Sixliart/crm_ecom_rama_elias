@@ -6,10 +6,12 @@ import com.saas.crm.domain.entity.Tenant;
 import com.saas.crm.domain.entity.Usuario;
 import com.saas.crm.dto.usuario.UsuarioCreateRequest;
 import com.saas.crm.dto.usuario.UsuarioResponse;
+import com.saas.crm.exception.ConflictException;
 import com.saas.crm.repository.RolRepository;
 import com.saas.crm.repository.SucursalRepository;
 import com.saas.crm.repository.TenantRepository;
 import com.saas.crm.repository.UsuarioRepository;
+import com.saas.crm.security.audit.Auditable;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -44,10 +46,11 @@ public class UsuarioEmpresaService {
         return listarUsuariosPorTenant(tenantId);
     }
 
+    @Auditable(modulo = "USUARIOS", accion = "CREAR_USUARIO", descripcion = "Creación de nuevo usuario colaborador")
     @Transactional
     public UsuarioResponse crearVendedor(UUID tenantId, UsuarioCreateRequest request) {
         if (usuarioRepository.existsByEmail(request.email())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El correo electrónico ya se encuentra registrado.");
+            throw new ConflictException("El correo electrónico ya se encuentra registrado.");
         }
 
         Tenant tenant = tenantRepository.findById(tenantId)
@@ -62,6 +65,10 @@ public class UsuarioEmpresaService {
         // Verificar que el rol pertenezca al tenant o sea global
         if (rol.getTenant() != null && !rol.getTenant().getId().equals(tenantId)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El rol seleccionado no pertenece a tu tenant.");
+        }
+
+        if (RolService.ROLES_EXCLUIDOS.contains(rol.getNombre())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No se permite asignar el rol '" + rol.getNombre() + "' a colaboradores de la empresa.");
         }
 
         // Validar y obtener la sucursal si se proporcionó
@@ -90,6 +97,7 @@ public class UsuarioEmpresaService {
         return mapToResponse(usuario);
     }
 
+    @Auditable(modulo = "USUARIOS", accion = "TOGGLE_ESTADO_USUARIO", descripcion = "Cambio de estado activo de usuario")
     @Transactional
     public UsuarioResponse cambiarEstadoActivo(UUID tenantId, UUID usuarioId, Usuario usuarioAuth) {
         if (usuarioId.equals(usuarioAuth.getId())) {
@@ -131,7 +139,7 @@ public class UsuarioEmpresaService {
 
         // Validar email único si cambió
         if (!usuario.getEmail().equals(request.email()) && usuarioRepository.existsByEmail(request.email())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El correo electrónico ya se encuentra registrado.");
+            throw new ConflictException("El correo electrónico ya se encuentra registrado.");
         }
 
         // Validar y obtener el rol
@@ -141,6 +149,10 @@ public class UsuarioEmpresaService {
         // Verificar que el rol pertenezca al tenant o sea global
         if (rol.getTenant() != null && !rol.getTenant().getId().equals(tenantId)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El rol seleccionado no pertenece a tu tenant.");
+        }
+
+        if (RolService.ROLES_EXCLUIDOS.contains(rol.getNombre())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No se permite asignar el rol '" + rol.getNombre() + "' a colaboradores de la empresa.");
         }
 
         // Validar y obtener la sucursal si se proporcionó

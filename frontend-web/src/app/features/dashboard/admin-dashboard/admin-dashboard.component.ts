@@ -7,12 +7,14 @@ import { TenantConfigService } from '../../../core/services/tenant-config.servic
 import { UsuarioPerfilService } from '../../../core/services/usuario-perfil.service';
 import { TenantBrandingService, TenantCurrencyPipe } from '../../../core/services/tenant-branding.service';
 import { TenantConsumo } from '../../../core/models/consumo.models';
+import { UpgradeModalComponent } from './upgrade-modal/upgrade-modal.component';
+import { UpgradePlanResponse } from '../../../core/models/tenant.models';
 
 /** Metadata de cada enlace de navegación lateral */
 interface NavItem {
   label: string;
   route: string;
-  icon: 'dashboard' | 'crm' | 'crm-leads' | 'pipeline' | 'catalog' | 'orders' | 'users' | 'settings' | 'audit' | 'roles';
+  icon: 'dashboard' | 'crm' | 'crm-leads' | 'pipeline' | 'catalog' | 'orders' | 'users' | 'settings' | 'audit' | 'roles' | 'analytics' | 'support';
   permisoRequerido?: string;  // Permiso requerido para ver este item
 }
 
@@ -21,6 +23,9 @@ interface NavItem {
 const NAV_SUPER_ADMIN: NavItem[] = [
   { label: 'Dashboard', route: '/admin/dashboard', icon: 'dashboard' },
   { label: 'Empresas SaaS', route: '/admin/tenants', icon: 'crm' },
+  { label: 'Ventas & Pedidos', route: '/admin/pedidos', icon: 'orders' },
+  { label: 'Soporte & Tickets', route: '/admin/soporte', icon: 'support' },
+  { label: 'Reportes & Analítica', route: '/admin/reportes', icon: 'analytics' },
   { label: 'Bitácora', route: '/admin/auditoria', icon: 'audit' },
 ];
 
@@ -29,6 +34,9 @@ const NAV_TENANT: NavItem[] = [
   { label: 'CRM & Prospectos', route: '/admin/crm/leads', icon: 'crm-leads', permisoRequerido: 'crm_leads.view' },
   { label: 'Pipeline de Ventas', route: '/admin/crm/oportunidades', icon: 'pipeline', permisoRequerido: 'pipeline.view' },
   { label: 'Catálogo & Stock', route: '/admin/catalogo', icon: 'catalog', permisoRequerido: 'catalog.view' },
+  { label: 'Ventas & Pedidos', route: '/admin/pedidos', icon: 'orders' },
+  { label: 'Soporte & Tickets', route: '/admin/soporte', icon: 'support' },
+  { label: 'Reportes & Analítica', route: '/admin/reportes', icon: 'analytics' },
   { label: 'Usuarios', route: '/admin/usuarios', icon: 'users', permisoRequerido: 'users.view' },
   { label: 'Roles y Permisos', route: '/admin/roles', icon: 'roles', permisoRequerido: 'roles.view' },
   { label: 'Bitácora', route: '/admin/auditoria', icon: 'audit', permisoRequerido: 'audit.view' },
@@ -38,7 +46,7 @@ const NAV_TENANT: NavItem[] = [
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, TenantCurrencyPipe],
+  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, TenantCurrencyPipe, UpgradeModalComponent],
   templateUrl: './admin-dashboard.component.html',
 })
 export class AdminDashboardComponent implements OnInit {
@@ -49,6 +57,7 @@ export class AdminDashboardComponent implements OnInit {
   protected readonly authService = inject(AuthService);
   protected readonly consumoService = inject(ConsumoService);
   protected readonly tenantConfigService = inject(TenantConfigService);
+  protected readonly tenantThemeService = inject(TenantConfigService);
   protected readonly usuarioPerfilService = inject(UsuarioPerfilService);
   protected readonly tenantBrandingService = inject(TenantBrandingService);
 
@@ -83,6 +92,22 @@ export class AdminDashboardComponent implements OnInit {
 
   /** Estado de consumo y cuotas para ROLE_ADMIN_EMPRESA */
   protected readonly consumo = signal<TenantConsumo | null>(null);
+
+  /** Control del modal de Upgrade de plan SaaS */
+  protected readonly isUpgradeModalOpen = signal<boolean>(false);
+
+  /** Toast reactivo temporal tras upgrade exitoso */
+  protected readonly upgradeSuccessToast = signal<string | null>(null);
+
+  /** Indica si algún recurso alcanzó el 100% de la cuota */
+  protected readonly haAlcanzadoCuota = computed<boolean>(() => {
+    const c = this.consumo();
+    if (!c) return false;
+    const usuarios = c.limiteUsuariosAlcanzado || (c.usuariosLimite > 0 && c.usuariosActuales >= c.usuariosLimite);
+    const productos = c.limiteProductosAlcanzado || (c.productosLimite > 0 && c.productosActuales >= c.productosLimite);
+    const almacenes = c.sucursalesLimite > 0 && c.sucursalesActuales >= c.sucursalesLimite;
+    return usuarios || productos || almacenes;
+  });
 
   // ──────────────────────────────────────────────────────
   // Computed signals derivados del rol
@@ -144,11 +169,12 @@ export class AdminDashboardComponent implements OnInit {
           });
         }
 
-        // Precarga y aplica la configuración de tema visual, logotipo y moneda de la empresa
+        // Precarga y aplica la configuración corporativa (tema visual, logotipo y moneda) para todos los colaboradores del tenant (ADMIN_EMPRESA y VENDEDOR)
         this.tenantConfigService.getConfiguracion().subscribe({
           next: (config) => {
+            this.tenantConfig.set(config);
             if (config.colorPrimario) {
-              this.tenantConfigService.aplicarTema(config.colorPrimario, config.colorSecundario);
+              this.tenantThemeService.aplicarTema(config.colorPrimario, config.colorSecundario);
             }
             if (config.moneda) {
               this.tenantBrandingService.setMoneda(config.moneda);
@@ -185,6 +211,33 @@ export class AdminDashboardComponent implements OnInit {
   /** Alterna el sidebar en móvil */
   protected toggleSidebar(): void {
     this.isSidebarOpen.update(open => !open);
+  }
+
+  /** Abre el modal de upgrade de plan */
+  protected abrirUpgradeModal(): void {
+    this.isUpgradeModalOpen.set(true);
+  }
+
+  /** Cierra el modal de upgrade */
+  protected cerrarUpgradeModal(): void {
+    this.isUpgradeModalOpen.set(false);
+  }
+
+  /** Callback tras upgrade confirmado exitosamente */
+  protected onUpgradeExitoso(resp: UpgradePlanResponse): void {
+    this.recargarConsumo();
+    this.upgradeSuccessToast.set(`¡Plan actualizado con éxito al Plan ${resp.nombrePlan}! Tus nuevas cuotas están activas.`);
+    setTimeout(() => {
+      this.upgradeSuccessToast.set(null);
+    }, 6000);
+  }
+
+  /** Refresca las métricas de consumo en tiempo real */
+  protected recargarConsumo(): void {
+    this.consumoService.getConsumoActual().subscribe({
+      next: (data) => this.consumo.set(data),
+      error: (err) => console.error('Error al refrescar consumo del tenant:', err),
+    });
   }
 
   /** Cierra sesión y redirige a /login */

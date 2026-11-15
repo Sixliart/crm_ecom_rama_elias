@@ -1,5 +1,6 @@
 package com.saas.crm.service;
 
+import com.saas.crm.domain.entity.PlanSaaS;
 import com.saas.crm.domain.entity.Sucursal;
 import com.saas.crm.domain.entity.Tenant;
 import com.saas.crm.dto.inventario.SucursalCreateRequest;
@@ -7,6 +8,7 @@ import com.saas.crm.dto.inventario.SucursalResponse;
 import com.saas.crm.exception.BadRequestException;
 import com.saas.crm.repository.SucursalRepository;
 import com.saas.crm.repository.TenantRepository;
+import com.saas.crm.security.audit.Auditable;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -54,22 +56,29 @@ public class SucursalService {
      * @param request  payload con los datos de la sucursal
      * @return {@link SucursalResponse} con la sucursal persistida
      */
+    @Auditable(modulo = "INVENTARIO", accion = "GESTION_SUCURSAL", descripcion = "Registro de nueva sucursal")
     @Transactional
     public SucursalResponse registrarSucursal(UUID tenantId, SucursalCreateRequest request) {
         Tenant tenant = tenantRepository.findById(tenantId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Tenant no encontrado."));
 
         // ── Candado SaaS: límite de sucursales según plan ──────────────────────
-        // Solo Business tiene multi-sucursal (-1 = ilimitado). Básico y Pro: máx 1.
-        boolean esBusiness = tenant.getPlanSaaS() != null
-                && "Business".equalsIgnoreCase(tenant.getPlanSaaS().getNombre());
+        PlanSaaS plan = tenant.getPlanSaaS();
+        int limiteSucursales = 1;
+        if (plan != null) {
+            if (plan.getLimiteSucursales() != null) {
+                limiteSucursales = plan.getLimiteSucursales();
+            } else if ("Business".equalsIgnoreCase(plan.getNombre())) {
+                limiteSucursales = -1;
+            }
+        }
 
-        if (!esBusiness) {
+        if (limiteSucursales != -1) {
             long sucursalesActivas = sucursalRepository.countByTenantIdAndActivoTrue(tenantId);
-            if (sucursalesActivas >= 1) {
+            if (sucursalesActivas >= limiteSucursales) {
                 throw new BadRequestException(
-                        "Tu plan actual solo permite 1 sucursal/punto de venta. " +
-                        "Actualiza a Plan Business para habilitar multi-almacén.");
+                        "Has alcanzado el límite de " + limiteSucursales + " almacenes/sucursales permitidas por tu plan actual. " +
+                        "Actualiza tu suscripción SaaS para habilitar más puntos de venta.");
             }
         }
         // ──────────────────────────────────────────────────────────────────────
@@ -95,6 +104,7 @@ public class SucursalService {
      * @param request  payload con los nuevos datos
      * @return {@link SucursalResponse} actualizada
      */
+    @Auditable(modulo = "INVENTARIO", accion = "GESTION_SUCURSAL", descripcion = "Actualización de sucursal")
     @Transactional
     public SucursalResponse actualizarSucursal(UUID tenantId, Integer id, com.saas.crm.dto.inventario.SucursalUpdateRequest request) {
         Sucursal sucursal = sucursalRepository.findByIdAndTenantId(id, tenantId)
@@ -116,6 +126,7 @@ public class SucursalService {
      * @param id       ID de la sucursal
      * @return {@link SucursalResponse} con el nuevo estado
      */
+    @Auditable(modulo = "INVENTARIO", accion = "GESTION_SUCURSAL", descripcion = "Cambio de estado activo de sucursal")
     @Transactional
     public SucursalResponse toggleActivoSucursal(UUID tenantId, Integer id) {
         Sucursal sucursal = sucursalRepository.findByIdAndTenantId(id, tenantId)

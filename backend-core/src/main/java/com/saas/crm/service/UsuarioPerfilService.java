@@ -7,6 +7,7 @@ import com.saas.crm.dto.usuario.UsuarioPerfilUpdateRequest;
 import com.saas.crm.exception.BadRequestException;
 import com.saas.crm.exception.ResourceNotFoundException;
 import com.saas.crm.repository.UsuarioRepository;
+import com.saas.crm.security.audit.Auditable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -95,6 +96,7 @@ public class UsuarioPerfilService {
      * @param usuarioId identificador del usuario
      * @param request   credenciales actual y nueva
      */
+    @Auditable(modulo = "AUTH", accion = "CAMBIO_PASSWORD", descripcion = "Cambio seguro de contraseña")
     @Transactional
     public void cambiarPassword(UUID usuarioId, CambiarPasswordRequest request) {
         cambiarPassword(usuarioId, request, null);

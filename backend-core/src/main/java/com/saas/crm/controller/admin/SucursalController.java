@@ -43,6 +43,7 @@ public class SucursalController {
      * @return HTTP 200 con la lista de {@link SucursalResponse}
      */
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN_EMPRESA', 'VENDEDOR', 'SUPER_ADMIN')")
     public ResponseEntity<List<SucursalResponse>> listarSucursales(
             @AuthenticationPrincipal Usuario usuarioAuth) {
 

@@ -33,4 +33,10 @@ public interface ClienteRepository extends JpaRepository<Cliente, UUID> {
      * @return {@code true} si el CI/NIT ya está registrado en ese tenant
      */
     boolean existsByTenantIdAndCiNit(UUID tenantId, String ciNit);
+
+    java.util.Optional<Cliente> findByTenantIdAndEmail(UUID tenantId, String email);
+
+    java.util.Optional<Cliente> findByTenantIdAndCiNit(UUID tenantId, String ciNit);
+
+    java.util.Optional<Cliente> findByIdAndTenantId(UUID id, UUID tenantId);
 }

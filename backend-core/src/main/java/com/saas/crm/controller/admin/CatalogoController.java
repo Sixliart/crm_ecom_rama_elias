@@ -45,6 +45,7 @@ public class CatalogoController {
      * @return HTTP 200 con la lista de {@link ProductoResponse} y sus variantes
      */
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN_EMPRESA', 'VENDEDOR', 'SUPER_ADMIN')")
     public ResponseEntity<List<ProductoResponse>> listarProductos(
             @AuthenticationPrincipal Usuario usuarioAuth) {
 
@@ -194,7 +195,7 @@ public class CatalogoController {
             @Valid @RequestBody AjusteStockRequest request) {
 
         UUID tenantId = usuarioAuth.getTenant().getId();
-        StockResponse stock = catalogoService.ajustarStock(tenantId, varianteId, sucursalId, request);
-        return ResponseEntity.ok(stock);
+        StockResponse stockActualizado = catalogoService.ajustarStock(tenantId, varianteId, sucursalId, request, usuarioAuth);
+        return ResponseEntity.ok(stockActualizado);
     }
 }

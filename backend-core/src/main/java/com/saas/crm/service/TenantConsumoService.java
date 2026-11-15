@@ -76,9 +76,16 @@ public class TenantConsumoService {
         int usuariosLimite  = plan != null ? safeLimit(plan.getLimiteUsuarios())  : 0;
         int productosLimite = plan != null ? safeLimit(plan.getLimiteProductos()) : 0;
 
-        // Sucursales: Business → -1 (ilimitado), otros planes → 1
+        // Sucursales: Límite configurado en el plan (Business = -1, Pro = 2, Básico = 1)
         boolean esBusiness    = plan != null && PLAN_BUSINESS.equalsIgnoreCase(plan.getNombre());
-        int sucursalesLimite  = esBusiness ? -1 : 1;
+        int sucursalesLimite  = 1;
+        if (plan != null) {
+            if (plan.getLimiteSucursales() != null) {
+                sucursalesLimite = plan.getLimiteSucursales();
+            } else {
+                sucursalesLimite = esBusiness ? -1 : 1;
+            }
+        }
 
         // 5. Consumo actual
         long usuariosActuales   = usuarioRepository.countByTenantIdAndActivoTrue(tenantId);

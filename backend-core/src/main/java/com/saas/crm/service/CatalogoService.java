@@ -4,11 +4,14 @@ import com.saas.crm.domain.entity.*;
 import com.saas.crm.dto.inventario.*;
 import com.saas.crm.exception.BadRequestException;
 import com.saas.crm.repository.*;
+import com.saas.crm.security.audit.Auditable;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.math.BigDecimal;
 
 import java.util.List;
 import java.util.UUID;
@@ -41,6 +44,7 @@ public class CatalogoService {
     private final CategoriaRepository categoriaRepository;
     private final SucursalRepository sucursalRepository;
     private final TenantRepository tenantRepository;
+    private final KardexService kardexService;
 
     // ─── Listar Productos ─────────────────────────────────────────────────────
 
@@ -72,6 +76,7 @@ public class CatalogoService {
      * @throws ResponseStatusException 400 si se supera el límite de productos del plan
      * @throws ResponseStatusException 409 si algún SKU ya existe en el tenant
      */
+    @Auditable(modulo = "CATALOGO", accion = "CREAR_PRODUCTO", descripcion = "Creación de nuevo producto en catálogo")
     @Transactional
     public ProductoResponse crearProducto(UUID tenantId, ProductoCreateRequest request) {
 
@@ -128,6 +133,8 @@ public class CatalogoService {
             variante.setSku(vReq.sku());
             variante.setNombreVariante(vReq.nombreVariante());
             variante.setPrecio(vReq.precio());
+            variante.setCosto(vReq.costo() != null ? vReq.costo() : BigDecimal.ZERO);
+            variante.setProveedorReferencia(vReq.proveedorReferencia());
             variante.setActivo(true);
             VarianteProducto varianteSaved = varianteProductoRepository.save(variante);
 
@@ -151,6 +158,19 @@ public class CatalogoService {
                 stock.setStockReservado(0);
                 stock.setStockMinimo(5);
                 stockSucursalRepository.save(stock);
+
+                kardexService.registrarMovimiento(
+                        tenant,
+                        sucursal,
+                        varianteSaved,
+                        null,
+                        "ENTRADA_MANUAL",
+                        vReq.stockInicial(),
+                        0,
+                        vReq.stockInicial(),
+                        "STOCK-INICIAL",
+                        "Carga inicial de stock al registrar variante"
+                );
             }
         }
 
@@ -174,6 +194,7 @@ public class CatalogoService {
      * @throws ResponseStatusException 404 si el producto no existe en el tenant
      * @throws ResponseStatusException 404 si la categoría no existe en el tenant
      */
+    @Auditable(modulo = "CATALOGO", accion = "ACTUALIZAR_PRODUCTO", descripcion = "Actualización de producto")
     @Transactional
     public ProductoResponse actualizarProducto(UUID tenantId, UUID productoId, ProductoUpdateRequest request) {
 
@@ -210,6 +231,7 @@ public class CatalogoService {
      * @return {@link ProductoResponse} con el nuevo estado
      * @throws ResponseStatusException 404 si el producto no existe en el tenant
      */
+    @Auditable(modulo = "CATALOGO", accion = "TOGGLE_PRODUCTO", descripcion = "Cambio de estado de producto")
     @Transactional
     public ProductoResponse toggleActivoProducto(UUID tenantId, UUID productoId) {
 
@@ -237,6 +259,7 @@ public class CatalogoService {
      * @throws ResponseStatusException 409 si el SKU ya está registrado en el tenant
      * @throws ResponseStatusException 404 si la sucursal no existe en el tenant
      */
+    @Auditable(modulo = "CATALOGO", accion = "CREAR_VARIANTE", descripcion = "Creación de variante de producto")
     @Transactional
     public VarianteResponse agregarVariante(UUID tenantId, UUID productoId, VarianteAdicionalRequest req) {
 
@@ -264,6 +287,8 @@ public class CatalogoService {
         variante.setSku(req.sku());
         variante.setNombreVariante(req.nombreVariante());
         variante.setPrecio(req.precio());
+        variante.setCosto(req.costo() != null ? req.costo() : BigDecimal.ZERO);
+        variante.setProveedorReferencia(req.proveedorReferencia());
         variante.setActivo(true);
         VarianteProducto varianteSaved = varianteProductoRepository.save(variante);
 
@@ -282,6 +307,19 @@ public class CatalogoService {
             stock.setStockReservado(0);
             stock.setStockMinimo(5);
             stockSucursalRepository.save(stock);
+
+            kardexService.registrarMovimiento(
+                    tenant,
+                    sucursal,
+                    varianteSaved,
+                    null,
+                    "ENTRADA_MANUAL",
+                    req.stockInicial(),
+                    0,
+                    req.stockInicial(),
+                    "STOCK-INICIAL",
+                    "Carga inicial de stock al registrar variante"
+            );
         }
 
         return toVarianteResponse(varianteSaved);
@@ -315,6 +353,7 @@ public class CatalogoService {
      * @return {@link VarianteResponse} con la variante actualizada
      * @throws ResponseStatusException 404 si la variante no existe, no pertenece al tenant o no corresponde al producto
      */
+    @Auditable(modulo = "CATALOGO", accion = "ACTUALIZAR_VARIANTE", descripcion = "Actualización de variante de producto")
     @Transactional
     public VarianteResponse actualizarVariante(UUID tenantId, UUID productoId, UUID varianteId, VarianteUpdateRequest request) {
 
@@ -335,6 +374,8 @@ public class CatalogoService {
         // 3. Actualizar campos comerciales (inmutabilidad estricta del SKU)
         variante.setNombreVariante(request.nombreVariante());
         variante.setPrecio(request.precio());
+        variante.setCosto(request.costo() != null ? request.costo() : BigDecimal.ZERO);
+        variante.setProveedorReferencia(request.proveedorReferencia() != null ? request.proveedorReferencia().trim() : null);
         variante.setActivo(request.activo());
 
         VarianteProducto updated = varianteProductoRepository.save(variante);
@@ -361,6 +402,16 @@ public class CatalogoService {
      */
     @Transactional
     public StockResponse ajustarStock(UUID tenantId, UUID varianteId, Integer sucursalId, AjusteStockRequest req) {
+        return ajustarStock(tenantId, varianteId, sucursalId, req, null);
+    }
+
+    /**
+     * Ajusta el stock físico y el stock mínimo de una variante en una sucursal
+     * concreta y registra el movimiento correspondiente en el Kardex.
+     */
+    @Auditable(modulo = "INVENTARIO", accion = "AJUSTAR_STOCK", descripcion = "Ajuste de stock en inventario")
+    @Transactional
+    public StockResponse ajustarStock(UUID tenantId, UUID varianteId, Integer sucursalId, AjusteStockRequest req, Usuario usuario) {
 
         // 1. Verificar que la variante existe en el tenant
         VarianteProducto variante = varianteProductoRepository.findById(varianteId)
@@ -379,10 +430,12 @@ public class CatalogoService {
         Tenant tenant = tenantRepository.findById(tenantId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Tenant no encontrado."));
 
-        // 4. Buscar o crear el registro de stock (upsert)
+        // 4. Buscar o crear el registro de stock (upsert con bloqueo pesimista)
         StockSucursal stockSucursal = stockSucursalRepository
-                .findBySucursalIdAndVarianteProductoIdAndTenantId(sucursalId, varianteId, tenantId)
+                .findBySucursalAndVarianteForUpdate(sucursalId, varianteId, tenantId)
                 .orElse(null);
+
+        int stockAnterior = (stockSucursal != null) ? stockSucursal.getStockFisico() : 0;
 
         if (stockSucursal == null) {
             // No existe aún: crear un nuevo registro
@@ -406,6 +459,25 @@ public class CatalogoService {
         stockSucursal.setStockFisico(req.nuevoStockFisico());
         stockSucursal.setStockMinimo(req.stockMinimo());
         StockSucursal saved = stockSucursalRepository.save(stockSucursal);
+
+        int delta = req.nuevoStockFisico() - stockAnterior;
+        if (delta != 0) {
+            String tipoMovimiento = delta > 0 ? "ENTRADA_MANUAL" : "SALIDA_MANUAL";
+            int cantidad = Math.abs(delta);
+            String motivo = "Ajuste manual de stock (" + (delta > 0 ? "+" : "") + delta + " un.)";
+            kardexService.registrarMovimiento(
+                    tenant,
+                    sucursal,
+                    variante,
+                    usuario,
+                    tipoMovimiento,
+                    cantidad,
+                    stockAnterior,
+                    req.nuevoStockFisico(),
+                    "AJUSTE-MANUAL",
+                    motivo
+            );
+        }
 
         return toStockResponse(saved);
     }
@@ -445,6 +517,8 @@ public class CatalogoService {
                 v.getSku(),
                 v.getNombreVariante(),
                 v.getPrecio(),
+                v.getCosto() != null ? v.getCosto() : BigDecimal.ZERO,
+                v.getProveedorReferencia(),
                 v.getActivo(),
                 stocks,
                 v.getCreatedAt(),

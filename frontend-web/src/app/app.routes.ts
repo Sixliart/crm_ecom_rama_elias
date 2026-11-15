@@ -8,8 +8,9 @@ import { permisoGuard } from './core/guards/permiso.guard';
 export const routes: Routes = [
     {
         path: '',
-        redirectTo: 'login',
-        pathMatch: 'full'
+        loadComponent: () =>
+            import('./features/landing/landing-page/landing-page.component')
+                .then(m => m.LandingPageComponent),
     },
     {
         path: 'login',
@@ -27,6 +28,37 @@ export const routes: Routes = [
         loadComponent: () =>
             import('./features/onboarding/pago-movil/pago-movil-demo.component')
                 .then(m => m.PagoMovilDemoComponent),
+    },
+    {
+        // Módulo 5: Tienda Virtual y Catálogo Público Multi-Tenant (sin AuthGuard)
+        path: 'tienda/:slug',
+        loadComponent: () =>
+            import('./features/tienda/catalogo-tienda/catalogo-tienda.component')
+                .then(m => m.TiendaCatalogoComponent || m.CatalogoTiendaComponent),
+    },
+    {
+        // Módulo E-Commerce: Rastreo y Trazabilidad Pública de Envíos (sin AuthGuard)
+        path: 'tienda/:slug/rastreo',
+        loadComponent: () =>
+            import('./features/ecommerce/rastreo-pedido/rastreo-pedido.component')
+                .then(m => m.RastreoPedidoComponent),
+    },
+    {
+        // Módulo 5: Checkout y Reserva Concurrente Multi-Tenant (sin AuthGuard)
+        path: 'tienda/:slug/checkout',
+        loadComponent: () =>
+            import('./features/tienda/checkout/checkout.component')
+                .then(m => m.TiendaCheckoutComponent || m.CheckoutComponent),
+    },
+    {
+        path: 'tienda/checkout',
+        redirectTo: 'tienda/acmecorp/checkout',
+        pathMatch: 'full',
+    },
+    {
+        path: 'tienda',
+        redirectTo: 'tienda/acmecorp',
+        pathMatch: 'full',
     },
     {
         // Layout administrativo: el AdminDashboardComponent actúa como shell
@@ -73,6 +105,31 @@ export const routes: Routes = [
                     ),
             },
             {
+                // /admin/catalogo — Catálogo & Stock
+                path: 'catalogo',
+                canActivate: [permisoGuard('catalog.view')],
+                loadComponent: () =>
+                    import('./features/inventario/catalogo-dashboard/catalogo-dashboard.component').then(
+                        m => m.CatalogoDashboardComponent
+                    ),
+            },
+            {
+                // /admin/pedidos — Módulo de Ventas & Pedidos
+                path: 'pedidos',
+                loadComponent: () =>
+                    import('./features/admin/pedidos/pedidos-list/pedidos-list.component').then(
+                        m => m.PedidosListComponent
+                    ),
+            },
+            {
+                // /admin/soporte — Módulo de Soporte Postventa & Tickets
+                path: 'soporte',
+                loadComponent: () =>
+                    import('./features/admin/soporte/soporte-list/soporte-list.component').then(
+                        m => m.SoporteListComponent
+                    ),
+            },
+            {
                 // /admin/usuarios — Gestión de Equipo Comercial / Vendedores
                 path: 'usuarios',
                 loadComponent: () =>
@@ -94,6 +151,14 @@ export const routes: Routes = [
                 loadComponent: () =>
                     import('./features/admin/auditoria/audit-log-list.component').then(
                         m => m.AuditLogListComponent
+                    ),
+            },
+            {
+                // /admin/reportes — Módulo 7 de Reportes y Analítica Comercial (FastAPI + Spring Boot)
+                path: 'reportes',
+                loadComponent: () =>
+                    import('./features/admin/reportes/reportes-dashboard/reportes-dashboard.component').then(
+                        m => m.ReportesDashboardComponent
                     ),
             },
             {

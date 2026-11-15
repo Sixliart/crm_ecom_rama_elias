@@ -17,6 +17,7 @@ import com.saas.crm.repository.PlanSaaSRepository;
 import com.saas.crm.repository.RolRepository;
 import com.saas.crm.repository.TenantRepository;
 import com.saas.crm.repository.UsuarioRepository;
+import com.saas.crm.security.audit.Auditable;
 import com.saas.crm.service.payment.PaymentGatewayService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.saas.crm.domain.entity.SesionPagoQR;
@@ -60,6 +61,7 @@ public class OnboardingService {
      * Registra una nueva empresa, su administrador inicial y persiste el cobro
      * de la suscripcion en una unica transaccion atomica.
      */
+    @Auditable(modulo = "AUTH", accion = "REGISTRO_TENANT", descripcion = "Registro de empresa SaaS y administrador inicial")
     @Transactional
     public OnboardingResponse registrarEmpresaYAdmin(OnboardingRequest request) {
         log.info("[Onboarding] Inicio registro | subdominio={} email={}", request.subdominio(), request.adminEmail());
@@ -294,6 +296,7 @@ public class OnboardingService {
     /**
      * Confirma el pago QR desde el celular del usuario de forma remota y atómica.
      */
+    @Auditable(modulo = "AUTH", accion = "REGISTRO_TENANT", descripcion = "Confirmación de registro de empresa vía pago QR")
     @Transactional
     public OnboardingResponse confirmarPagoQRMovil(UUID transaccionId) {
         log.info("[OnboardingQR] Confirmando pago QR remoto móvil | txId={}", transaccionId);

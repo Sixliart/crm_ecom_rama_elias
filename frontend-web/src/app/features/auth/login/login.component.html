@@ -1,66 +1,94 @@
-<!-- ════════════════════════════════════════════════════════
+<!-- ════════════════════════════════════════════════════════════════════
      Login Page — CRM eSaaS Multi-Tenant
-     Layout: full-screen centrado, con fondo con gradiente
-     ════════════════════════════════════════════════════════ -->
-<main class="min-h-screen bg-brand-background flex items-center justify-center p-4 relative overflow-hidden"
+     Estética: Dark Slate (slate-950 / slate-900) con acentos indigo-600
+     ════════════════════════════════════════════════════════════════════ -->
+<main
+  class="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-4 relative overflow-hidden selection:bg-indigo-500 selection:text-white"
   id="login-page">
 
-  <!-- ── Decoración de fondo (orbs) ── -->
+  <!-- ── Halos y luces ambientales de fondo (estilo Landing) ── -->
   <div aria-hidden="true"
-    class="absolute -top-32 -left-32 w-96 h-96 bg-brand-primary opacity-10 rounded-full blur-3xl pointer-events-none">
+    class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[650px] h-[360px] bg-indigo-600/15 rounded-full blur-[130px] pointer-events-none">
   </div>
   <div aria-hidden="true"
-    class="absolute -bottom-32 -right-32 w-96 h-96 bg-brand-accent opacity-10 rounded-full blur-3xl pointer-events-none">
+    class="absolute -top-32 -left-32 w-96 h-96 bg-emerald-500/10 rounded-full blur-[110px] pointer-events-none">
+  </div>
+  <div aria-hidden="true"
+    class="absolute -bottom-32 -right-32 w-96 h-96 bg-blue-600/10 rounded-full blur-[110px] pointer-events-none">
+  </div>
+
+  <!-- ── Barra superior: Enlace Volver al inicio ── -->
+  <div class="w-full max-w-md mb-4 flex items-center justify-between z-10">
+    <a routerLink="/"
+      class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition-colors group px-3 py-1.5 rounded-lg hover:bg-slate-900/80 border border-transparent hover:border-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+      <svg class="w-4 h-4 shrink-0 transition-transform group-hover:-translate-x-1 text-slate-400 group-hover:text-indigo-400"
+        fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+      </svg>
+      <span>Volver al inicio</span>
+    </a>
+    <span class="text-xs font-medium text-slate-500">Acceso corporativo</span>
   </div>
 
   <!-- ════════════════════════════════════════════
        Tarjeta de autenticación
        ════════════════════════════════════════════ -->
-  <div class="relative w-full max-w-md bg-brand-surface rounded-2xl shadow-2xl border border-slate-100 overflow-hidden"
+  <div
+    class="relative w-full max-w-md bg-slate-900/90 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-800 overflow-hidden z-10"
     role="region" aria-label="Formulario de inicio de sesión">
 
-    <!-- ── Franja superior de acento ── -->
-    <div class="h-1 w-full bg-gradient-to-r from-brand-primary via-brand-accent to-blue-400"></div>
+    <!-- ── Franja superior de acento gradiente ── -->
+    <div class="h-1.5 w-full bg-gradient-to-r from-indigo-600 via-indigo-500 to-blue-500"></div>
 
     <div class="p-8 sm:p-10">
 
-      <!-- ── Encabezado / Branding ── -->
+      <!-- ── Encabezado / Branding (Idéntico a LandingPageComponent) ── -->
       <header class="text-center mb-8">
-        <!-- Isotipo / badge -->
-        <div
-          class="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-brand-primary shadow-lg shadow-blue-200 mb-4">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24"
-            stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round"
-              d="M3 7a2 2 0 012-2h3.5a2 2 0 011.414.586l1.086 1.086A2 2 0 0012.414 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
-          </svg>
-        </div>
+        <a routerLink="/"
+          class="inline-flex items-center gap-3 group focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl p-1 mb-3">
+          <div
+            class="flex items-center justify-center w-12 h-12 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-blue-500 shadow-lg shadow-indigo-600/30 group-hover:scale-105 transition-transform duration-200">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 shrink-0 text-white" fill="none" viewBox="0 0 24 24"
+              stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <div class="flex flex-col text-left">
+            <div class="flex items-center gap-1.5">
+              <span class="text-2xl font-black tracking-tight text-white">CRM<span
+                  class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-blue-400">360</span></span>
+              <span
+                class="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 rounded">SaaS</span>
+            </div>
+            <span class="text-[10px] text-slate-400 font-medium tracking-wide">CRM + eCommerce B2B</span>
+          </div>
+        </a>
 
-        <h1 class="text-2xl font-bold text-brand-secondary tracking-tight">
-          CRM<span class="text-brand-primary">360</span>
+        <h1 class="text-xl font-bold text-white tracking-tight mt-1">
+          Iniciar Sesión
         </h1>
-        <p class="mt-1 text-sm text-slate-500 font-medium">
-          Plataforma SaaS B2B — Acceso corporativo
+        <p class="mt-1 text-sm text-slate-400 font-medium">
+          Ingresa a tu cuenta para gestionar tu plataforma
         </p>
       </header>
 
       <!-- ── Banner de error global ── -->
       @if (errorMessage()) {
       <div role="alert" aria-live="assertive" id="login-error-banner"
-        class="flex items-start gap-3 mb-6 px-4 py-3 bg-rose-50 border border-rose-200 rounded-lg animate-pulse-once">
+        class="flex items-start gap-3 mb-6 px-4 py-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-300 animate-pulse-once">
         <!-- Ícono de advertencia -->
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-rose-500 shrink-0 mt-0.5" fill="none"
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-rose-400 shrink-0 mt-0.5" fill="none"
           viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round"
             d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
         </svg>
-        <p class="text-sm text-rose-700 font-medium leading-snug">
+        <p class="text-sm font-medium leading-snug">
           {{ errorMessage() }}
         </p>
         <!-- Botón para cerrar el banner -->
         <button type="button" (click)="errorMessage.set(null)"
-          class="ml-auto text-rose-400 hover:text-rose-600 transition-colors" aria-label="Cerrar mensaje de error">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+          class="ml-auto text-rose-400 hover:text-rose-200 transition-colors" aria-label="Cerrar mensaje de error">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"
             stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
@@ -75,30 +103,30 @@
 
         <!-- ── Campo Email ── -->
         <div>
-          <label for="login-email" class="block text-sm font-semibold text-slate-700 mb-1.5">
+          <label for="login-email" class="block text-sm font-semibold text-slate-200 mb-1.5">
             Correo electrónico
           </label>
           <div class="relative">
             <!-- Ícono izquierdo -->
             <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4.5 h-4.5 text-slate-400" fill="none" viewBox="0 0 24 24"
-                stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0 text-slate-400" fill="none"
+                viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round"
                   d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
               </svg>
             </span>
             <input type="email" id="login-email" formControlName="email" autocomplete="email"
               placeholder="usuario@empresa.com" [class.ring-2]="emailCtrl.invalid && emailCtrl.touched"
-              [class.ring-rose-400]="emailCtrl.invalid && emailCtrl.touched"
-              [class.border-rose-300]="emailCtrl.invalid && emailCtrl.touched" class="w-full pl-10 pr-4 py-2.5 text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-lg
-                     placeholder:text-slate-400
-                     focus:outline-none focus:ring-2 focus:ring-brand-primary focus:border-brand-primary
+              [class.ring-rose-500]="emailCtrl.invalid && emailCtrl.touched"
+              [class.border-rose-500]="emailCtrl.invalid && emailCtrl.touched" class="w-full pl-10 pr-4 py-2.5 text-sm text-white bg-slate-950/80 border border-slate-800 rounded-xl
+                     placeholder:text-slate-500
+                     focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500
                      transition duration-200" />
           </div>
           <!-- Mensajes de error inline para email -->
           @if (emailCtrl.touched && emailCtrl.hasError('required')) {
-          <p class="mt-1.5 text-xs text-rose-500 flex items-center gap-1" role="alert">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+          <p class="mt-1.5 text-xs text-rose-400 flex items-center gap-1" role="alert">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 20 20">
               <path fill-rule="evenodd"
                 d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
                 clip-rule="evenodd" />
@@ -107,8 +135,8 @@
           </p>
           }
           @if (emailCtrl.touched && emailCtrl.hasError('email')) {
-          <p class="mt-1.5 text-xs text-rose-500 flex items-center gap-1" role="alert">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+          <p class="mt-1.5 text-xs text-rose-400 flex items-center gap-1" role="alert">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 20 20">
               <path fill-rule="evenodd"
                 d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
                 clip-rule="evenodd" />
@@ -121,10 +149,10 @@
         <!-- ── Campo Password ── -->
         <div>
           <div class="flex items-center justify-between mb-1.5">
-            <label for="login-password" class="block text-sm font-semibold text-slate-700">
+            <label for="login-password" class="block text-sm font-semibold text-slate-200">
               Contraseña
             </label>
-            <a href="#" class="text-xs text-brand-primary hover:text-blue-700 font-medium transition-colors"
+            <a href="#" class="text-xs text-indigo-400 hover:text-indigo-300 font-medium transition-colors"
               tabindex="0">
               ¿Olvidaste tu contraseña?
             </a>
@@ -133,8 +161,8 @@
           <div class="relative">
             <!-- Ícono izquierdo -->
             <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4.5 h-4.5 text-slate-400" fill="none" viewBox="0 0 24 24"
-                stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0 text-slate-400" fill="none"
+                viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round"
                   d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
               </svg>
@@ -142,25 +170,25 @@
             <input [type]="showPassword() ? 'text' : 'password'" id="login-password" formControlName="password"
               autocomplete="current-password" placeholder="Mínimo 6 caracteres"
               [class.ring-2]="passwordCtrl.invalid && passwordCtrl.touched"
-              [class.ring-rose-400]="passwordCtrl.invalid && passwordCtrl.touched"
-              [class.border-rose-300]="passwordCtrl.invalid && passwordCtrl.touched" class="w-full pl-10 pr-12 py-2.5 text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-lg
-                     placeholder:text-slate-400
-                     focus:outline-none focus:ring-2 focus:ring-brand-primary focus:border-brand-primary
+              [class.ring-rose-500]="passwordCtrl.invalid && passwordCtrl.touched"
+              [class.border-rose-500]="passwordCtrl.invalid && passwordCtrl.touched" class="w-full pl-10 pr-12 py-2.5 text-sm text-white bg-slate-950/80 border border-slate-800 rounded-xl
+                     placeholder:text-slate-500
+                     focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500
                      transition duration-200" />
             <!-- Toggle visibilidad contraseña -->
             <button type="button" (click)="togglePasswordVisibility()"
-              class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-brand-primary transition-colors"
+              class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-indigo-400 transition-colors"
               [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'" id="toggle-password-btn">
               @if (showPassword()) {
               <!-- Ojo tachado: ocultar -->
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24"
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
                 stroke="currentColor" stroke-width="1.8">
                 <path stroke-linecap="round" stroke-linejoin="round"
                   d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
               </svg>
               } @else {
               <!-- Ojo: mostrar -->
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24"
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
                 stroke="currentColor" stroke-width="1.8">
                 <path stroke-linecap="round" stroke-linejoin="round"
                   d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
@@ -172,8 +200,8 @@
 
           <!-- Mensajes de error inline para password -->
           @if (passwordCtrl.touched && passwordCtrl.hasError('required')) {
-          <p class="mt-1.5 text-xs text-rose-500 flex items-center gap-1" role="alert">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+          <p class="mt-1.5 text-xs text-rose-400 flex items-center gap-1" role="alert">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 20 20">
               <path fill-rule="evenodd"
                 d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
                 clip-rule="evenodd" />
@@ -182,8 +210,8 @@
           </p>
           }
           @if (passwordCtrl.touched && passwordCtrl.hasError('minlength')) {
-          <p class="mt-1.5 text-xs text-rose-500 flex items-center gap-1" role="alert">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+          <p class="mt-1.5 text-xs text-rose-400 flex items-center gap-1" role="alert">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 20 20">
               <path fill-rule="evenodd"
                 d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
                 clip-rule="evenodd" />
@@ -194,24 +222,25 @@
         </div>
 
         <!-- ── Botón de envío ── -->
-        <button type="submit" id="login-submit-btn" [disabled]="isLoading()" class="w-full flex items-center justify-center gap-2 h-11 px-4 mt-3
-                 bg-brand-primary hover:opacity-90 active:scale-[0.99]
-                 text-white text-sm font-medium rounded-lg
-                 shadow-sm shadow-blue-500/20
-                 focus:outline-none focus:ring-2 focus:ring-brand-primary focus:ring-offset-2
-                 transition-all duration-150
-                 disabled:opacity-60 disabled:cursor-not-allowed disabled:shadow-none" aria-live="polite">
+        <button type="submit" id="login-submit-btn" [disabled]="isLoading()" class="w-full flex items-center justify-center gap-2.5 h-11 px-4 mt-3
+                 bg-gradient-to-r from-indigo-600 via-indigo-500 to-blue-600 hover:from-indigo-500 hover:to-blue-500 active:scale-[0.99]
+                 text-white text-sm font-bold rounded-xl
+                 shadow-lg shadow-indigo-600/30 hover:shadow-indigo-600/40
+                 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-slate-900
+                 transition-all duration-200 hover:-translate-y-0.5
+                 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:shadow-none"
+          aria-live="polite">
           @if (isLoading()) {
-          <!-- Spinner accesible con dimensiones estrictas -->
-          <svg class="w-4 h-4 shrink-0 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+          <!-- Spinner accesible -->
+          <svg class="w-5 h-5 shrink-0 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
             aria-hidden="true">
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
           </svg>
           <span>Verificando credenciales...</span>
           } @else {
-          <!-- Ícono acotado y alineado -->
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
+          <!-- Ícono de inicio de sesión -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24"
             stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round"
               d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
@@ -221,11 +250,11 @@
         </button>
 
         <!-- Enlace al registro público (Onboarding Self-Service) -->
-        <div class="mt-4 pt-3 border-t border-slate-100 text-center">
-          <p class="text-xs text-slate-500">
+        <div class="mt-6 pt-4 border-t border-slate-800 text-center">
+          <p class="text-xs text-slate-400">
             ¿No tienes una cuenta?
             <a routerLink="/registro"
-              class="font-semibold text-blue-600 hover:text-blue-700 hover:underline transition-colors">
+              class="font-semibold text-indigo-400 hover:text-indigo-300 hover:underline transition-colors ml-1">
               Abre tu tienda aquí
             </a>
           </p>
@@ -237,10 +266,10 @@
     <!-- ── fin card body ── -->
 
     <!-- ── Pie de tarjeta ── -->
-    <footer class="px-8 sm:px-10 py-4 bg-slate-50 border-t border-slate-100 text-center">
-      <p class="text-xs text-slate-400">
-        &copy; 2026 CRM360 · Plataforma Multi-Tenant B2B ·
-        <a href="#" class="text-brand-primary hover:underline">Política de privacidad</a>
+    <footer class="px-8 sm:px-10 py-4 bg-slate-950/60 border-t border-slate-800/80 text-center">
+      <p class="text-xs text-slate-500">
+        &copy; 2026 CRM360 SaaS · Plataforma B2B ·
+        <a routerLink="/" class="text-indigo-400 hover:underline">Inicio</a>
       </p>
     </footer>
 
