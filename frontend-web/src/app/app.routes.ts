@@ -114,6 +114,21 @@ export const routes: Routes = [
                     ),
             },
             {
+                // /admin/chatbot/config — Configuración del chatbot
+                path: 'chatbot/config',
+                loadComponent: () =>
+                    import('./features/admin/chatbot/chatbot-config.component').then(
+                        m => m.ChatbotConfigComponent
+                    ),
+            },
+            {
+                // /admin/chatbot/faqs — Gestión de FAQs del chatbot
+                path: 'chatbot/faqs',
+                loadComponent: () =>
+                    import('./features/admin/chatbot/chatbot-faqs.component').then(
+                        m => m.ChatbotFaqsComponent
+                    ),
+            },            {
                 path: '',
                 redirectTo: 'dashboard',
                 pathMatch: 'full',
