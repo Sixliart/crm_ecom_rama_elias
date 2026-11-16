@@ -14,6 +14,7 @@ import { LeadService } from '../../../../core/services/lead.service';
 import { TenantService } from '../../../../core/services/tenant.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { InteraccionCrmService } from '../../../../core/services/interaccion-crm.service';
+import { PermisoCampoService } from '../../../../core/services/permiso-campo.service';
 import { UsuarioTenant } from '../../../../core/models/tenant.models';
 import {
   EstadoLead,
@@ -56,6 +57,7 @@ export class LeadListComponent implements OnInit {
   private readonly tenantService = inject(TenantService);
   protected readonly authService = inject(AuthService);
   private readonly interaccionService = inject(InteraccionCrmService);
+  public readonly permisoService = inject(PermisoCampoService);
   private readonly fb = inject(FormBuilder);
 
   // ─────────────────────────────────────────────────────
@@ -237,8 +239,18 @@ export class LeadListComponent implements OnInit {
     // 1. Resetear con valores por defecto; primero habilitar todos los controles
     //    para que reset() funcione correctamente aunque estuviese disabled.
     this.nuevoForm.get('vendedorId')?.enable();
+    this.nuevoForm.get('email')?.enable();
+    this.nuevoForm.get('telefono')?.enable();
     this.nuevoForm.reset({ nombre: '', email: '', telefono: '', vendedorId: null });
     this.nuevoError.set(null);
+
+    // Respetar permisos a nivel de campo para escritura
+    if (this.permisoService.esSoloLectura('cliente.email') || this.permisoService.esOculto('cliente.email')) {
+      this.nuevoForm.get('email')?.disable();
+    }
+    if (this.permisoService.esSoloLectura('cliente.telefono') || this.permisoService.esOculto('cliente.telefono')) {
+      this.nuevoForm.get('telefono')?.disable();
+    }
 
     // 2. Auto-asignación según rol del usuario en sesión
     const user = this.authService.currentUser();

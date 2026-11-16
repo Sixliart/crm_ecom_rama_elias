@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     DB_PORT: int = int(os.getenv("DB_PORT", "5432"))
     DB_NAME: str = os.getenv("DB_NAME", "crm_ecommerce_saas")
     DB_USER: str = os.getenv("DB_USER", "postgres")
-    DB_PASSWORD: str = os.getenv("DB_PASSWORD", "admin123")
+    DB_PASSWORD: str = os.getenv("DB_PASSWORD", "elias61209")
     
     @property
     def DATABASE_URL(self) -> str:

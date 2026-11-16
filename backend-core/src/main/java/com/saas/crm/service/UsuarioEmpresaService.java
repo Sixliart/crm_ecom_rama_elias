@@ -92,6 +92,13 @@ public class UsuarioEmpresaService {
         usuario.setTipoUsuario("INTERNO");
         usuario.setActivo(true);
         usuario.setCreatedAt(LocalDateTime.now());
+        if (request.salario() != null) {
+            usuario.setSalario(request.salario());
+        }
+
+        if (request.salario() != null) {
+            usuario.setSalario(request.salario());
+        }
 
         usuario = usuarioRepository.save(usuario);
         return mapToResponse(usuario);
@@ -176,6 +183,10 @@ public class UsuarioEmpresaService {
             usuario.setPasswordHash(passwordEncoder.encode(request.password()));
         }
 
+        if (request.salario() != null) {
+            usuario.setSalario(request.salario());
+        }
+
         usuario = usuarioRepository.save(usuario);
         return mapToResponse(usuario);
     }
@@ -217,7 +228,8 @@ public class UsuarioEmpresaService {
                 usuario.getActivo(),
                 usuario.getCreatedAt(),
                 usuario.getSucursal() != null ? usuario.getSucursal().getNombre() : null,
-                usuario.getSucursal() != null ? usuario.getSucursal().getId() : null
+                usuario.getSucursal() != null ? usuario.getSucursal().getId() : null,
+                usuario.getSalario()
         );
     }
 }

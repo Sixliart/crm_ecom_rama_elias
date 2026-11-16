@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RolService } from '../../../../core/services/rol.service';
 import { Rol, Permiso, RolCreateRequest, ModuloPermisos } from '../../../../core/models/rol.models';
+import { PermisoCampoService } from '../../../../core/services/permiso-campo.service';
+import { CampoProtegido, NivelPermisoCampo, PermisoCampoItem } from '../../../../core/models/permiso-campo.models';
 
 @Component({
     selector: 'app-rol-list',
@@ -12,7 +14,32 @@ import { Rol, Permiso, RolCreateRequest, ModuloPermisos } from '../../../../core
 })
 export class RolListComponent implements OnInit {
     private readonly rolService = inject(RolService);
+    readonly permisoCampoService = inject(PermisoCampoService);
     private readonly fb = inject(FormBuilder);
+
+    tabActiva = signal<'roles' | 'campos'>('roles');
+
+    // Estado para la matriz de permisos de campos
+    matrizCampos = signal<CampoProtegido[]>([]);
+    matrizRoles = signal<Rol[]>([]);
+    matrizAsignaciones = signal<Map<string, NivelPermisoCampo>>(new Map());
+    cambiosMatriz = signal<Map<string, NivelPermisoCampo>>(new Map());
+    isGuardandoMatriz = signal<boolean>(false);
+    mensajeExitoMatriz = signal<string | null>(null);
+    recursoFiltro = signal<string>('todos');
+
+    recursosDisponibles = computed(() => {
+        const set = new Set(this.matrizCampos().map(c => c.recurso));
+        return Array.from(set);
+    });
+
+    camposFiltrados = computed(() => {
+        const r = this.recursoFiltro();
+        if (r === 'todos') return this.matrizCampos();
+        return this.matrizCampos().filter(c => c.recurso === r);
+    });
+
+    tieneCambiosMatriz = computed(() => this.cambiosMatriz().size > 0);
 
     roles = signal<Rol[]>([]);
     permisos = signal<Permiso[]>([]);
@@ -76,6 +103,8 @@ export class RolListComponent implements OnInit {
                 console.error('Error al cargar permisos:', err);
             }
         });
+
+        this.cargarMatrizCampos();
     }
 
     agruparPermisosPorModulo(permisos: Permiso[]): ModuloPermisos[] {
@@ -292,5 +321,87 @@ export class RolListComponent implements OnInit {
     // Helper para determinar si un permiso está seleccionado
     isPermisoSeleccionado(codigo: string): boolean {
         return this.permisosSeleccionados().has(codigo);
+    }
+
+    // ─── Métodos para Matriz de Permisos de Campos ────────────────────────────
+
+    cargarMatrizCampos(): void {
+        this.permisoCampoService.getMatriz().subscribe({
+            next: (data) => {
+                this.matrizCampos.set(data.campos || []);
+                const rolesValidos = (data.roles || []).filter(
+                    r => r.nombre !== 'ROLE_SUPER_ADMIN' && r.nombre !== 'ROLE_CLIENTE'
+                );
+                this.matrizRoles.set(rolesValidos);
+
+                const mapa = new Map<string, NivelPermisoCampo>();
+                (data.permisos || []).forEach(p => {
+                    mapa.set(`${p.rolId}:${p.claveCampo}`, p.nivel);
+                });
+                this.matrizAsignaciones.set(mapa);
+                this.cambiosMatriz.set(new Map());
+            },
+            error: (err) => {
+                console.error('Error al cargar la matriz de campos:', err);
+            }
+        });
+    }
+
+    getNivelMatriz(rolId: number, claveCampo: string): NivelPermisoCampo {
+        const key = `${rolId}:${claveCampo}`;
+        if (this.cambiosMatriz().has(key)) {
+            return this.cambiosMatriz().get(key)!;
+        }
+        if (this.matrizAsignaciones().has(key)) {
+            return this.matrizAsignaciones().get(key)!;
+        }
+        const campo = this.matrizCampos().find(c => c.clave === claveCampo);
+        return campo?.sensible ? 'OCULTO' : 'EDICION';
+    }
+
+    cambiarNivelMatriz(rolId: number, claveCampo: string, nivel: NivelPermisoCampo): void {
+        const key = `${rolId}:${claveCampo}`;
+        this.cambiosMatriz.update(prev => {
+            const next = new Map(prev);
+            next.set(key, nivel);
+            return next;
+        });
+    }
+
+    guardarMatriz(): void {
+        const items: PermisoCampoItem[] = [];
+        this.matrizRoles().forEach(r => {
+            this.matrizCampos().forEach(c => {
+                const key = `${r.id}:${c.clave}`;
+                const nivel = this.cambiosMatriz().get(key) ||
+                    this.matrizAsignaciones().get(key) ||
+                    (c.sensible ? 'OCULTO' : 'EDICION');
+                items.push({ rolId: r.id, claveCampo: c.clave, nivel });
+            });
+        });
+
+        this.isGuardandoMatriz.set(true);
+        this.mensajeExitoMatriz.set(null);
+        this.permisoCampoService.guardarPermisos(items).subscribe({
+            next: (data) => {
+                this.isGuardandoMatriz.set(false);
+                this.mensajeExitoMatriz.set('Permisos a nivel de campo guardados y aplicados exitosamente.');
+                const mapa = new Map<string, NivelPermisoCampo>();
+                (data.permisos || []).forEach(p => {
+                    mapa.set(`${p.rolId}:${p.claveCampo}`, p.nivel);
+                });
+                this.matrizAsignaciones.set(mapa);
+                this.cambiosMatriz.set(new Map());
+                setTimeout(() => this.mensajeExitoMatriz.set(null), 4000);
+            },
+            error: (err) => {
+                this.isGuardandoMatriz.set(false);
+                alert('Error al guardar los permisos de campos: ' + (err.error?.detail || err.message));
+            }
+        });
+    }
+
+    descartarCambiosMatriz(): void {
+        this.cambiosMatriz.set(new Map());
     }
 }

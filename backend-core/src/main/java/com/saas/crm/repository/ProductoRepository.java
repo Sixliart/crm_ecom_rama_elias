@@ -42,4 +42,6 @@ public interface ProductoRepository extends JpaRepository<Producto, UUID> {
      * @return opcional con el producto si existe y pertenece al tenant
      */
     Optional<Producto> findByIdAndTenantId(UUID id, UUID tenantId);
+
+    long countByTenantId(UUID tenantId);
 }

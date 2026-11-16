@@ -1,5 +1,6 @@
 package com.saas.crm.domain.entity;
 
+import com.saas.crm.security.campo.CampoProtegido;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -7,6 +8,8 @@ import lombok.Setter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
+
+import java.math.BigDecimal;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -57,6 +60,10 @@ public class Usuario implements UserDetails {
     @Column(name = "cargo", length = 100)
     private String cargo;
 
+    @CampoProtegido("empleado.salario")
+    @Column(name = "salario", precision = 12, scale = 2)
+    private BigDecimal salario;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "sucursal_id", nullable = true)
     private Sucursal sucursal;
@@ -76,6 +83,9 @@ public class Usuario implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
+        if (rol == null || rol.getNombre() == null) {
+            return List.of();
+        }
         return List.of(new SimpleGrantedAuthority(rol.getNombre()));
     }
 

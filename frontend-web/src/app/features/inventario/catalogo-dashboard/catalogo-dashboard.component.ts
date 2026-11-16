@@ -35,17 +35,20 @@ interface CategoriaFlat {
 }
 
 import { TenantBrandingService, TenantCurrencyPipe } from '../../../core/services/tenant-branding.service';
+import { PermisoCampoService } from '../../../core/services/permiso-campo.service';
+import { CampoProtegidoDirective } from '../../../core/directives/campo-protegido.directive';
 
 @Component({
   selector: 'app-catalogo-dashboard',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, TenantCurrencyPipe],
+  imports: [CommonModule, ReactiveFormsModule, TenantCurrencyPipe, CampoProtegidoDirective],
   templateUrl: './catalogo-dashboard.component.html',
 })
 export class CatalogoDashboardComponent implements OnInit {
 
   // ── Dependencias ────────────────────────────────────────────────────────────
   private readonly svc = inject(InventarioService);
+  readonly permisoService = inject(PermisoCampoService);
   private readonly fb  = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);

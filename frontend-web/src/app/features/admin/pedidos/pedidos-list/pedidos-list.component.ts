@@ -33,14 +33,18 @@ export interface VarianteOpcion {
   stockDisponible: number;
 }
 
+import { PermisoCampoService } from '../../../../core/services/permiso-campo.service';
+import { CampoProtegidoDirective } from '../../../../core/directives/campo-protegido.directive';
+
 @Component({
   selector: 'app-pedidos-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, TenantCurrencyPipe],
+  imports: [CommonModule, FormsModule, TenantCurrencyPipe, CampoProtegidoDirective],
   templateUrl: './pedidos-list.component.html'
 })
 export class PedidosListComponent implements OnInit {
   private readonly pedidoService = inject(PedidoService);
+  public readonly permisoService = inject(PermisoCampoService);
   private readonly inventarioService = inject(InventarioService);
   private readonly clienteCrmService = inject(ClienteCrmService);
   private readonly authService = inject(AuthService);

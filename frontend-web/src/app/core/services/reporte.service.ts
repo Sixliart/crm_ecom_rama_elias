@@ -6,9 +6,13 @@ import {
   VentasRendimientoReporte,
   CrmFunnelReporte,
   ClvRankingReporte,
+  ReporteRespuesta,
+  ReporteConsultaParametros
 } from '../models/reporte.models';
 
 const API_BASE = 'http://localhost:8080/api/v1/admin/reportes';
+const API_ASISTENTE = 'http://localhost:8080/api/reportes';
+const API_DEMO = 'http://localhost:8080/api/v1/admin/demo-data';
 
 /**
  * Servicio Angular para el consumo del Módulo 7 de Reportes y Analítica Comercial.
@@ -90,5 +94,51 @@ export class ReporteService {
       params = params.set('tenantId', tenantId);
     }
     return this.http.get<ClvRankingReporte>(`${API_BASE}/clv`, { params });
+  }
+
+  /**
+   * Consulta el asistente analítico de reportes por lenguaje natural (texto o voz transcrita).
+   *
+   * POST /api/reportes/consultar
+   *
+   * @param texto Consulta en lenguaje natural (ej. "Ventas de los últimos 30 días")
+   */
+  consultarReporteAsistente(texto: string): Observable<ReporteRespuesta> {
+    return this.http.post<ReporteRespuesta>(`${API_ASISTENTE}/consultar`, { texto });
+  }
+
+  /**
+   * Exporta un reporte generado a formato PDF o Excel XLSX.
+   *
+   * POST /api/reportes/exportar?formato=pdf|xlsx
+   *
+   * @param parametros Parámetros estructurados devueltos en la consulta previa
+   * @param formato 'pdf' o 'xlsx'
+   */
+  exportarReporte(parametros: ReporteConsultaParametros, formato: 'pdf' | 'xlsx'): Observable<Blob> {
+    const params = new HttpParams().set('formato', formato);
+    return this.http.post(`${API_ASISTENTE}/exportar`, parametros, {
+      params,
+      responseType: 'blob'
+    });
+  }
+
+  /**
+   * Genera en lote ~5,000 registros demo en la base de datos para el tenant activo.
+   *
+   * POST /api/v1/admin/demo-data/generar?pedidos=5000
+   */
+  generarDatosDemo(pedidos: number = 5000): Observable<any> {
+    const params = new HttpParams().set('pedidos', pedidos.toString());
+    return this.http.post(`${API_DEMO}/generar`, {}, { params });
+  }
+
+  /**
+   * Elimina todos los registros de demostración generados previamente en el tenant.
+   *
+   * DELETE /api/v1/admin/demo-data/limpiar
+   */
+  limpiarDatosDemo(): Observable<any> {
+    return this.http.delete(`${API_DEMO}/limpiar`);
   }
 }

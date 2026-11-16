@@ -1,11 +1,13 @@
 package com.saas.crm.domain.entity;
 
+import com.saas.crm.security.campo.CampoProtegido;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -55,11 +57,16 @@ public class Cliente {
     @Column(name = "ci_nit", nullable = false, length = 50)
     private String ciNit;
 
+    @CampoProtegido("cliente.email")
     @Column(name = "email", length = 150)
     private String email;
 
+    @CampoProtegido("cliente.telefono")
     @Column(name = "telefono", length = 50)
     private String telefono;
+
+    @Column(name = "fecha_nacimiento")
+    private LocalDate fechaNacimiento;
 
     /** Customer Lifetime Value acumulado; se actualiza en cada compra. */
     @Column(name = "clv_acumulado", nullable = false, precision = 12, scale = 2)

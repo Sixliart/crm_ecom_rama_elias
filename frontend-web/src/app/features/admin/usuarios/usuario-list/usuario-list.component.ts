@@ -8,16 +8,20 @@ import { RolService } from '../../../../core/services/rol.service';
 import { SucursalService } from '../../../../core/services/sucursal.service';
 import { Rol } from '../../../../core/models/rol.models';
 import { Sucursal } from '../../../../core/models/sucursal.models';
+import { PermisoCampoService } from '../../../../core/services/permiso-campo.service';
+import { CampoProtegidoDirective } from '../../../../core/directives/campo-protegido.directive';
+import { TenantCurrencyPipe } from '../../../../core/services/tenant-branding.service';
 
 @Component({
     selector: 'app-usuario-list',
     standalone: true,
-    imports: [CommonModule, ReactiveFormsModule],
+    imports: [CommonModule, ReactiveFormsModule, CampoProtegidoDirective, TenantCurrencyPipe],
     templateUrl: './usuario-list.component.html',
 })
 export class UsuarioListComponent implements OnInit {
     private readonly usuarioEmpresaService = inject(UsuarioEmpresaService);
     public readonly authService = inject(AuthService);
+    public readonly permisoService = inject(PermisoCampoService);
     private readonly rolService = inject(RolService);
     private readonly sucursalService = inject(SucursalService);
     private readonly fb = inject(FormBuilder);
@@ -38,7 +42,8 @@ export class UsuarioListComponent implements OnInit {
         email: ['', [Validators.required, Validators.email]],
         password: ['', [Validators.minLength(6)]], // Opcional en edición
         rolId: [null, [Validators.required]],
-        sucursalId: [null] // Opcional
+        sucursalId: [null], // Opcional
+        salario: [null, [Validators.min(0)]]
     });
 
     ngOnInit(): void {
@@ -95,7 +100,8 @@ export class UsuarioListComponent implements OnInit {
             email: '',
             password: '',
             rolId: null,
-            sucursalId: null
+            sucursalId: null,
+            salario: null
         });
         this.usuarioForm.get('password')?.setValidators([Validators.required, Validators.minLength(6)]);
         this.usuarioForm.get('password')?.updateValueAndValidity();
@@ -120,7 +126,8 @@ export class UsuarioListComponent implements OnInit {
             nombreCompleto: usuario.nombreCompleto,
             email: usuario.email,
             rolId: usuario.rolId,
-            sucursalId: usuario.sucursalId
+            sucursalId: usuario.sucursalId,
+            salario: usuario.salario ?? null
         });
         
         // Contraseña opcional en edición
@@ -154,6 +161,11 @@ export class UsuarioListComponent implements OnInit {
         }
         if (req.rolId) {
             req.rolId = Number(req.rolId);
+        }
+        if (req.salario !== undefined && req.salario !== null && req.salario !== '') {
+            req.salario = Number(req.salario);
+        } else {
+            req.salario = null;
         }
 
         if (this.isEditMode()) {

@@ -146,8 +146,12 @@
 
             <!-- Contacto -->
             <td class="px-6 py-4">
-              <p class="text-sm text-slate-700">{{ lead.email }}</p>
-              <p class="text-xs text-slate-400">{{ lead.telefono }}</p>
+              @if (permisoService.puedeVer('cliente.email')) {
+                <p class="text-sm text-slate-700">{{ lead.email }}</p>
+              }
+              @if (permisoService.puedeVer('cliente.telefono')) {
+                <p class="text-xs text-slate-400">{{ lead.telefono }}</p>
+              }
             </td>
 
             <!-- Vendedor asignado -->
@@ -374,7 +378,7 @@
         </div>
 
         <!-- Email -->
-        <div>
+        <div *ngIf="permisoService.puedeVer('cliente.email')">
           <label for="nuevo-email" class="block text-sm font-medium text-slate-700 mb-1">
             Email
             <span class="ml-1 text-xs font-normal text-slate-400">(o teléfono, al menos uno)</span>
@@ -387,14 +391,14 @@
                   contactFieldInvalid('email') || hasNuevoError('email', 'email')
               }" class="block w-full rounded-lg border bg-white px-3 py-2 text-sm
                      text-slate-900 placeholder-slate-400 shadow-sm transition
-                     focus:outline-none focus:ring-2" />
+                     focus:outline-none focus:ring-2 disabled:bg-slate-100 disabled:text-slate-400 cursor-not-allowed" />
           @if (hasNuevoError('email', 'email')) {
           <p class="mt-1 text-xs text-red-600">Ingresa un correo electrónico válido.</p>
           }
         </div>
 
         <!-- Teléfono -->
-        <div>
+        <div *ngIf="permisoService.puedeVer('cliente.telefono')">
           <label for="nuevo-telefono" class="block text-sm font-medium text-slate-700 mb-1">
             Teléfono
             <span class="ml-1 text-xs font-normal text-slate-400">(o email, al menos uno)</span>
@@ -405,7 +409,7 @@
                 'border-red-500 focus:ring-red-500/30': contactFieldInvalid('telefono')
               }" class="block w-full rounded-lg border bg-white px-3 py-2 text-sm
                      text-slate-900 placeholder-slate-400 shadow-sm transition
-                     focus:outline-none focus:ring-2" />
+                     focus:outline-none focus:ring-2 disabled:bg-slate-100 disabled:text-slate-400 cursor-not-allowed" />
         </div>
 
         <!-- Error de validación de grupo: al menos un medio de contacto -->

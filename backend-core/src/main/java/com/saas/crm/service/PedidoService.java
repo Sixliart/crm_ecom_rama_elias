@@ -559,7 +559,8 @@ public class PedidoService {
                 p.getEmailComprador(),
                 p.getTelefonoComprador(),
                 p.getCiNitComprador(),
-                estadoEnvio
+                estadoEnvio,
+                p.getUtilidad()
         );
     }
 
@@ -579,6 +580,14 @@ public class PedidoService {
         Envio envio = null;
         if (envioRepository != null && pedido.getTenant() != null && pedido.getId() != null) {
             envio = envioRepository.findByTenantIdAndPedidoId(pedido.getTenant().getId(), pedido.getId()).orElse(null);
+        }
+
+        BigDecimal utilidadDetalles = BigDecimal.ZERO;
+        for (PedidoDetalle d : detalles) {
+            BigDecimal costoUnit = d.getCostoUnitarioSnapshot() != null ? d.getCostoUnitarioSnapshot() : BigDecimal.ZERO;
+            BigDecimal costoTotal = costoUnit.multiply(BigDecimal.valueOf(d.getCantidad()));
+            BigDecimal subtotal = d.getSubtotal() != null ? d.getSubtotal() : BigDecimal.ZERO;
+            utilidadDetalles = utilidadDetalles.add(subtotal.subtract(costoTotal));
         }
 
         return new PedidoDetailResponse(
@@ -608,7 +617,8 @@ public class PedidoService {
                 envio != null ? envio.getTransportista() : null,
                 envio != null ? envio.getDireccionDestino() : null,
                 envio != null ? envio.getModalidad() : "RETIRO_SUCURSAL",
-                envio != null && envio.getUpdatedAt() != null ? envio.getUpdatedAt() : (envio != null ? envio.getCreatedAt() : pedido.getCreatedAt())
+                envio != null && envio.getUpdatedAt() != null ? envio.getUpdatedAt() : (envio != null ? envio.getCreatedAt() : pedido.getCreatedAt()),
+                pedido.getUtilidad() != null && pedido.getUtilidad().compareTo(BigDecimal.ZERO) != 0 ? pedido.getUtilidad() : utilidadDetalles
         );
     }
 

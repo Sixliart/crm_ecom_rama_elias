@@ -61,7 +61,8 @@ public class ClienteController {
                 cliente.getId(),
                 cliente.getRazonSocialONombre(),
                 cliente.getCiNit(),
-                cliente.getEmail()
+                cliente.getEmail(),
+                cliente.getTelefono()
         );
     }
 }

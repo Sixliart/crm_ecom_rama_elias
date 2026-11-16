@@ -7,7 +7,9 @@ import {
   KpisResumenReporte,
   VentasRendimientoReporte,
   CrmFunnelReporte,
-  ClvRankingReporte
+  ClvRankingReporte,
+  ReporteRespuesta,
+  ReporteConsultaParametros
 } from '../../../../core/models/reporte.models';
 
 @Component({
@@ -20,7 +22,7 @@ export class ReportesDashboardComponent implements OnInit {
   private readonly reporteService = inject(ReporteService);
   protected readonly brandingService = inject(TenantBrandingService);
 
-  // Estados Reactivos
+  // Estados Reactivos del Dashboard Tradicional
   readonly cargando = signal<boolean>(true);
   readonly errorMsg = signal<string | null>(null);
 
@@ -29,9 +31,25 @@ export class ReportesDashboardComponent implements OnInit {
   readonly funnel = signal<CrmFunnelReporte | null>(null);
   readonly clvRanking = signal<ClvRankingReporte | null>(null);
 
-  // Filtros de fecha
+  // Filtros de fecha del Dashboard Tradicional
   fechaInicio: string = '';
   fechaFin: string = '';
+
+  // ─── Estados del Asistente de Reportes (Texto & Voz) ─────────────────────
+  textoConsulta: string = '';
+  readonly cargandoAsistente = signal<boolean>(false);
+  readonly errorAsistente = signal<string | null>(null);
+  readonly reporteAsistente = signal<ReporteRespuesta | null>(null);
+  readonly grabandoVoz = signal<boolean>(false);
+  readonly descargandoArchivo = signal<boolean>(false);
+  readonly soportaVoz = signal<boolean>(true);
+
+  // ─── Estados de Generación / Limpieza de Datos Demo ─────────────────────
+  readonly cargandoDemo = signal<boolean>(false);
+  readonly mensajeDemo = signal<string | null>(null);
+  readonly tipoMensajeDemo = signal<'exito' | 'error' | null>(null);
+
+  private recognitionInstance: any = null;
 
   ngOnInit(): void {
     // Configurar fechas iniciales: últimos 30 días
@@ -41,6 +59,10 @@ export class ReportesDashboardComponent implements OnInit {
 
     this.fechaFin = hoy.toISOString().split('T')[0];
     this.fechaInicio = hace30Dias.toISOString().split('T')[0];
+
+    // Verificar compatibilidad del navegador con Web Speech API
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    this.soportaVoz.set(!!SpeechRec);
 
     this.cargarDatos();
   }
@@ -72,7 +94,7 @@ export class ReportesDashboardComponent implements OnInit {
       },
       error: (err) => {
         console.error('Error cargando CLV:', err);
-        this.errorMsg.set('No se pudo comunicar con el servicio analítico. Verifique que FastAPI esté en ejecución.');
+        this.errorMsg.set('No se pudo comunicar con el microservicio analítico FastAPI (puerto 8000). Verifique que FastAPI esté en ejecución si desea ver las tarjetas visuales del Bento Grid.');
         this.cargando.set(false);
       }
     });
@@ -91,6 +113,188 @@ export class ReportesDashboardComponent implements OnInit {
       }
     });
   }
+
+  // ─── Métodos del Asistente por Texto y Voz ─────────────────────────────────
+
+  ejecutarConsultaAsistente(textoOpcional?: string): void {
+    const texto = (textoOpcional !== undefined ? textoOpcional : this.textoConsulta).trim();
+    if (!texto) return;
+
+    this.textoConsulta = texto;
+    this.cargandoAsistente.set(true);
+    this.errorAsistente.set(null);
+
+    this.reporteService.consultarReporteAsistente(texto).subscribe({
+      next: (data) => {
+        this.reporteAsistente.set(data);
+        this.cargandoAsistente.set(false);
+      },
+      error: (err) => {
+        console.error('Error en asistente de reportes:', err);
+        const mensaje = err?.error?.message || err?.message || 'Error al procesar la consulta con el asistente.';
+        this.errorAsistente.set(mensaje);
+        this.cargandoAsistente.set(false);
+      }
+    });
+  }
+
+  alternarGrabacionVoz(): void {
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      this.soportaVoz.set(false);
+      this.errorAsistente.set('Tu navegador web no soporta Web Speech API para reconocimiento de voz. Escribe tu consulta en el recuadro de texto.');
+      return;
+    }
+
+    if (this.grabandoVoz()) {
+      // Detener grabación si ya está activa
+      if (this.recognitionInstance) {
+        this.recognitionInstance.stop();
+      }
+      this.grabandoVoz.set(false);
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'es-ES';
+      recognition.continuous = false;
+      recognition.interimResults = false;
+
+      recognition.onstart = () => {
+        this.grabandoVoz.set(true);
+        this.errorAsistente.set(null);
+      };
+
+      recognition.onresult = (event: any) => {
+        const transcript = event.results?.[0]?.[0]?.transcript;
+        if (transcript) {
+          this.textoConsulta = transcript;
+          this.grabandoVoz.set(false);
+          this.ejecutarConsultaAsistente(transcript);
+        }
+      };
+
+      recognition.onerror = (event: any) => {
+        console.error('Error en reconocimiento de voz:', event);
+        this.grabandoVoz.set(false);
+        if (event.error !== 'no-speech') {
+          this.errorAsistente.set('Error en el micrófono (' + event.error + '). Asegúrate de dar permisos de micrófono.');
+        }
+      };
+
+      recognition.onend = () => {
+        this.grabandoVoz.set(false);
+      };
+
+      this.recognitionInstance = recognition;
+      recognition.start();
+
+    } catch (e) {
+      console.error('Fallo al inicializar Web Speech API:', e);
+      this.grabandoVoz.set(false);
+    }
+  }
+
+  exportar(formato: 'pdf' | 'xlsx'): void {
+    const reporte = this.reporteAsistente();
+    if (!reporte || !reporte.parametros) {
+      return;
+    }
+
+    this.descargandoArchivo.set(true);
+    this.reporteService.exportarReporte(reporte.parametros, formato).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const tipoName = reporte.parametros?.tipo?.toLowerCase() || 'reporte';
+        a.download = `reporte_${tipoName}_${new Date().getTime()}.${formato}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        this.descargandoArchivo.set(false);
+      },
+      error: (err) => {
+        console.error('Error al exportar reporte:', err);
+        this.errorAsistente.set('Error al exportar el reporte en formato ' + formato.toUpperCase());
+        this.descargandoArchivo.set(false);
+      }
+    });
+  }
+
+  consultarRapido(query: string): void {
+    this.textoConsulta = query;
+    this.ejecutarConsultaAsistente(query);
+  }
+
+  // ─── Generación y Limpieza de Datos Demo ──────────────────────────────────
+
+  generarDemo(cantidad: number = 5000): void {
+    this.cargandoDemo.set(true);
+    this.mensajeDemo.set(null);
+
+    this.reporteService.generarDatosDemo(cantidad).subscribe({
+      next: (resp) => {
+        this.tipoMensajeDemo.set('exito');
+        this.mensajeDemo.set(
+          `¡Éxito! Se generaron ${resp.pedidosGenerados} pedidos, ${resp.detallesGenerados} líneas de detalle, ` +
+          `${resp.clientesGenerados} clientes y ${resp.leadsGenerados} prospectos en ${resp.tiempoMs} ms.`
+        );
+        this.cargandoDemo.set(false);
+
+        // Recargar dashboard tradicional y el asistente IA
+        this.cargarDatos();
+        this.ejecutarConsultaAsistente('Ventas de los últimos 30 días');
+      },
+      error: (err) => {
+        console.error('Error generando datos demo:', err);
+        this.tipoMensajeDemo.set('error');
+        const msg = err?.error?.message || err?.message || 'Error al generar los datos demo.';
+        this.mensajeDemo.set(`Error: ${msg}`);
+        this.cargandoDemo.set(false);
+      }
+    });
+  }
+
+  limpiarDemo(): void {
+    if (!confirm('¿Estás seguro de que deseas eliminar todos los datos de demostración? Las ventas y clientes reales no se verán afectados.')) {
+      return;
+    }
+
+    this.cargandoDemo.set(true);
+    this.mensajeDemo.set(null);
+
+    this.reporteService.limpiarDatosDemo().subscribe({
+      next: (resp) => {
+        this.tipoMensajeDemo.set('exito');
+        this.mensajeDemo.set(
+          `Datos demo eliminados: ${resp.pedidosEliminados || 0} pedidos, ` +
+          `${resp.detallesEliminados || 0} detalles y ${resp.leadsEliminados || 0} prospectos.`
+        );
+        this.cargandoDemo.set(false);
+
+        // Recargar datos limpios
+        this.cargarDatos();
+        this.ejecutarConsultaAsistente('Ventas de los últimos 30 días');
+      },
+      error: (err) => {
+        console.error('Error limpiando datos demo:', err);
+        this.tipoMensajeDemo.set('error');
+        const msg = err?.error?.message || err?.message || 'Error al limpiar datos demo.';
+        this.mensajeDemo.set(`Error: ${msg}`);
+        this.cargandoDemo.set(false);
+      }
+    });
+  }
+
+  cerrarMensajeDemo(): void {
+    this.mensajeDemo.set(null);
+  }
+
+  // ─── Utilidades Visuales del Dashboard ─────────────────────────────────────
 
   obtenerColorEstadoFunnel(estado: string): string {
     switch (estado) {

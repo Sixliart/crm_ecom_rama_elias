@@ -28,6 +28,50 @@
     </div>
   </div>
 
+  <!-- Navegación por pestañas -->
+  <div class="border-b border-slate-200">
+    <nav class="-mb-px flex space-x-6" aria-label="Pestañas de Roles">
+      <button
+        type="button"
+        (click)="tabActiva.set('roles')"
+        class="whitespace-nowrap pb-3 px-1 border-b-2 font-medium text-sm transition-colors flex items-center gap-2"
+        [class.border-blue-600]="tabActiva() === 'roles'"
+        [class.text-blue-600]="tabActiva() === 'roles'"
+        [class.border-transparent]="tabActiva() !== 'roles'"
+        [class.text-slate-500]="tabActiva() !== 'roles'"
+        [class.hover:text-slate-700]="tabActiva() !== 'roles'"
+        [class.hover:border-slate-300]="tabActiva() !== 'roles'">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+        </svg>
+        <span>Roles del Sistema</span>
+        <span class="ml-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 font-semibold">{{ roles().length }}</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="tabActiva.set('campos')"
+        class="whitespace-nowrap pb-3 px-1 border-b-2 font-medium text-sm transition-colors flex items-center gap-2"
+        [class.border-blue-600]="tabActiva() === 'campos'"
+        [class.text-blue-600]="tabActiva() === 'campos'"
+        [class.border-transparent]="tabActiva() !== 'campos'"
+        [class.text-slate-500]="tabActiva() !== 'campos'"
+        [class.hover:text-slate-700]="tabActiva() !== 'campos'"
+        [class.hover:border-slate-300]="tabActiva() !== 'campos'">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+        </svg>
+        <span>Permisos a Nivel de Campo</span>
+        <span class="ml-1.5 rounded-full bg-indigo-50 text-indigo-700 px-2 py-0.5 text-xs font-semibold">
+          {{ matrizCampos().length }} campos
+        </span>
+        @if (tieneCambiosMatriz()) {
+          <span class="inline-flex h-2 w-2 rounded-full bg-amber-500" title="Hay cambios sin guardar"></span>
+        }
+      </button>
+    </nav>
+  </div>
+
   <!-- Estado de carga -->
   @if (isLoading()) {
   <div class="flex items-center justify-center py-20 text-slate-400">
@@ -52,8 +96,8 @@
   </div>
   }
 
-  <!-- Tabla principal -->
-  @if (!isLoading() && !errorMsg()) {
+  <!-- Pestaña 1: Roles del Sistema -->
+  @if (!isLoading() && !errorMsg() && tabActiva() === 'roles') {
   <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
 
     @if (roles().length === 0) {
@@ -157,6 +201,217 @@
       </p>
     </div>
     }
+  </div>
+  }
+
+  <!-- Pestaña 2: Matriz Roles × Campos Protegidos -->
+  @if (!isLoading() && !errorMsg() && tabActiva() === 'campos') {
+  <div class="space-y-4">
+
+    <!-- Mensaje de éxito al guardar matriz -->
+    @if (mensajeExitoMatriz()) {
+    <div class="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="alert">
+      <svg class="h-5 w-5 shrink-0 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L14.25 18l15-15M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <span class="font-medium">{{ mensajeExitoMatriz() }}</span>
+    </div>
+    }
+
+    <!-- Barra de acciones y filtros de la matriz -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider mr-1">Filtrar Recurso:</span>
+        <button
+          type="button"
+          (click)="recursoFiltro.set('todos')"
+          class="px-2.5 py-1 text-xs font-medium rounded-lg transition-colors"
+          [class.bg-blue-600]="recursoFiltro() === 'todos'"
+          [class.text-white]="recursoFiltro() === 'todos'"
+          [class.bg-slate-100]="recursoFiltro() !== 'todos'"
+          [class.text-slate-600]="recursoFiltro() !== 'todos'">
+          Todos ({{ matrizCampos().length }})
+        </button>
+        @for (rec of recursosDisponibles(); track rec) {
+        <button
+          type="button"
+          (click)="recursoFiltro.set(rec)"
+          class="px-2.5 py-1 text-xs font-medium rounded-lg transition-colors capitalize"
+          [class.bg-blue-600]="recursoFiltro() === rec"
+          [class.text-white]="recursoFiltro() === rec"
+          [class.bg-slate-100]="recursoFiltro() !== rec"
+          [class.text-slate-600]="recursoFiltro() !== rec">
+          {{ rec }}
+        </button>
+        }
+      </div>
+
+      <div class="flex items-center gap-2">
+        @if (tieneCambiosMatriz()) {
+        <button
+          type="button"
+          (click)="descartarCambiosMatriz()"
+          class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg bg-white hover:bg-slate-50 transition-colors">
+          Descartar ({{ cambiosMatriz().size }})
+        </button>
+        }
+        <button
+          type="button"
+          (click)="guardarMatriz()"
+          [disabled]="isGuardandoMatriz() || !tieneCambiosMatriz()"
+          class="flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-lg text-white transition-colors shadow-sm disabled:opacity-50"
+          [class.bg-emerald-600]="tieneCambiosMatriz()"
+          [class.hover:bg-emerald-700]="tieneCambiosMatriz()"
+          [class.bg-slate-400]="!tieneCambiosMatriz()">
+          @if (isGuardandoMatriz()) {
+          <svg class="h-3.5 w-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+          </svg>
+          } @else {
+          <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+          </svg>
+          }
+          <span>Guardar Cambios</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Matriz de Roles × Campos -->
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-100 text-left">
+          <thead class="bg-slate-50/90 text-slate-600">
+            <tr>
+              <th scope="col" class="py-3.5 px-4 text-xs font-semibold uppercase tracking-wider min-w-[200px]">
+                Campo Protegido
+              </th>
+              <th scope="col" class="py-3.5 px-3 text-xs font-semibold uppercase tracking-wider text-center w-28">
+                Recurso
+              </th>
+              <th scope="col" class="py-3.5 px-3 text-xs font-semibold uppercase tracking-wider text-center w-28">
+                Sensibilidad
+              </th>
+              @for (rol of matrizRoles(); track rol.id) {
+              <th scope="col" class="py-3.5 px-4 text-xs font-semibold uppercase tracking-wider text-center min-w-[150px]">
+                <div class="flex flex-col items-center gap-0.5">
+                  <span class="text-slate-800 font-bold">{{ formatRolNombre(rol.nombre) }}</span>
+                  <span class="text-[10px] text-slate-400 font-normal lowercase">{{ rol.nombre }}</span>
+                </div>
+              </th>
+              }
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 bg-white">
+            @for (campo of camposFiltrados(); track campo.clave) {
+            <tr class="hover:bg-slate-50/60 transition-colors">
+              <!-- Nombre y Clave del campo -->
+              <td class="py-3 px-4">
+                <div class="flex items-center gap-2.5">
+                  <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+                    [class.bg-amber-100]="campo.sensible"
+                    [class.text-amber-700]="campo.sensible"
+                    [class.bg-blue-100]="!campo.sensible"
+                    [class.text-blue-700]="!campo.sensible">
+                    @if (campo.sensible) {
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                    </svg>
+                    } @else {
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12" />
+                    </svg>
+                    }
+                  </div>
+                  <div>
+                    <p class="text-xs font-bold text-slate-900">{{ campo.etiqueta }}</p>
+                    <code class="text-[10px] text-slate-400 font-mono">{{ campo.clave }}</code>
+                  </div>
+                </div>
+              </td>
+
+              <!-- Recurso -->
+              <td class="py-3 px-3 text-center">
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-700 capitalize">
+                  {{ campo.recurso }}
+                </span>
+              </td>
+
+              <!-- Sensible / Normal -->
+              <td class="py-3 px-3 text-center">
+                @if (campo.sensible) {
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-red-50 text-red-700 border border-red-200">
+                  <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                  Sensible
+                </span>
+                } @else {
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600">
+                  Estándar
+                </span>
+                }
+              </td>
+
+              <!-- Celdas para cada rol -->
+              @for (rol of matrizRoles(); track rol.id) {
+              <td class="py-2 px-3 text-center">
+                <div class="inline-flex items-center justify-center">
+                  <select
+                    [value]="getNivelMatriz(rol.id, campo.clave)"
+                    (change)="cambiarNivelMatriz(rol.id, campo.clave, $any($event.target).value)"
+                    class="text-xs font-semibold rounded-lg px-2.5 py-1.5 border shadow-sm transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-1"
+                    [class.bg-red-50]="getNivelMatriz(rol.id, campo.clave) === 'OCULTO'"
+                    [class.text-red-700]="getNivelMatriz(rol.id, campo.clave) === 'OCULTO'"
+                    [class.border-red-300]="getNivelMatriz(rol.id, campo.clave) === 'OCULTO'"
+                    [class.focus:ring-red-400]="getNivelMatriz(rol.id, campo.clave) === 'OCULTO'"
+                    [class.bg-blue-50]="getNivelMatriz(rol.id, campo.clave) === 'LECTURA'"
+                    [class.text-blue-700]="getNivelMatriz(rol.id, campo.clave) === 'LECTURA'"
+                    [class.border-blue-300]="getNivelMatriz(rol.id, campo.clave) === 'LECTURA'"
+                    [class.focus:ring-blue-400]="getNivelMatriz(rol.id, campo.clave) === 'LECTURA'"
+                    [class.bg-emerald-50]="getNivelMatriz(rol.id, campo.clave) === 'EDICION'"
+                    [class.text-emerald-700]="getNivelMatriz(rol.id, campo.clave) === 'EDICION'"
+                    [class.border-emerald-300]="getNivelMatriz(rol.id, campo.clave) === 'EDICION'"
+                    [class.focus:ring-emerald-400]="getNivelMatriz(rol.id, campo.clave) === 'EDICION'">
+                    <option value="OCULTO">🔒 OCULTO</option>
+                    <option value="LECTURA">👁️ LECTURA</option>
+                    <option value="EDICION">✏️ EDICIÓN</option>
+                  </select>
+                </div>
+              </td>
+              }
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Leyenda y explicaciones -->
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-slate-600">
+          <div class="flex items-start gap-2">
+            <span class="inline-block h-3 w-3 rounded-full bg-red-400 mt-0.5"></span>
+            <div>
+              <strong class="text-slate-800">OCULTO:</strong> El campo es excluido por el filtro de Jackson de las respuestas JSON y no se visualiza en los formularios.
+            </div>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="inline-block h-3 w-3 rounded-full bg-blue-400 mt-0.5"></span>
+            <div>
+              <strong class="text-slate-800">LECTURA:</strong> El valor es visible en la interfaz y consultas, pero sus inputs correspondientes quedan deshabilitados en modo solo lectura.
+            </div>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="inline-block h-3 w-3 rounded-full bg-emerald-400 mt-0.5"></span>
+            <div>
+              <strong class="text-slate-800">EDICIÓN:</strong> Permiso total para consultar y actualizar el dato. Validado tanto en frontend como backend.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </div>
   }
 

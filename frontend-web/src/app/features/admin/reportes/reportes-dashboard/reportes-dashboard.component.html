@@ -1,13 +1,18 @@
 <div class="p-6 space-y-6">
 
-  <!-- ── CABECERA Y FILTROS ── -->
+  <!-- ── CABECERA Y FILTROS DEL PANEL ── -->
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <div>
-      <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Reportes &amp; Analítica</h1>
-      <p class="text-sm text-slate-500 mt-1">Inteligencia comercial, rendimiento de ventas y embudo CRM multi-sucursal</p>
+      <h1 class="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
+        <svg class="h-7 w-7 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+        </svg>
+        <span>Reportes &amp; Analítica Comercial</span>
+      </h1>
+      <p class="text-sm text-slate-500 mt-1">Inteligencia empresarial, exportación documental (PDF/Excel) y asistente interactivo por texto y voz</p>
     </div>
 
-    <!-- Barra de Filtros a la derecha -->
+    <!-- Barra de Filtros Tradicionales -->
     <div class="bg-white border border-slate-200/80 rounded-xl p-1.5 shadow-sm flex flex-wrap items-center gap-2">
       <div class="flex items-center gap-1.5 px-2">
         <label for="fechaInicio" class="text-xs font-medium text-slate-400">Desde:</label>
@@ -47,20 +52,388 @@
         }
         Recargar
       </button>
+
+      <!-- Botones de Demostración Masiva -->
+      <div class="flex items-center gap-1.5 border-l border-slate-200 pl-2">
+        <button 
+          id="btn-generar-demo"
+          type="button"
+          (click)="generarDemo(5000)" 
+          [disabled]="cargandoDemo() || cargando()"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 text-xs font-semibold shadow-sm transition disabled:opacity-50">
+          @if (cargandoDemo()) {
+            <svg class="animate-spin h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+            </svg>
+            <span>Generando 5,000...</span>
+          } @else {
+            <svg class="h-3.5 w-3.5 text-emerald-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+            </svg>
+            <span>⚡ Generar 5,000 Demo</span>
+          }
+        </button>
+
+        <button 
+          id="btn-limpiar-demo"
+          type="button"
+          (click)="limpiarDemo()" 
+          [disabled]="cargandoDemo() || cargando()"
+          title="Eliminar datos de prueba demo"
+          class="inline-flex items-center gap-1 rounded-lg border border-slate-300 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 shadow-sm transition disabled:opacity-50">
+          <svg class="h-3.5 w-3.5 text-slate-400 hover:text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+          </svg>
+          <span>Limpiar Demo</span>
+        </button>
+      </div>
     </div>
   </div>
 
-  <!-- Alerta de Error si ocurre -->
-  @if (errorMsg()) {
-    <div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-700 text-xs flex items-center gap-3 shadow-sm">
-      <svg class="h-5 w-5 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-      </svg>
-      <span>{{ errorMsg() }}</span>
+  <!-- Alerta / Toast de Generación de Datos Demo -->
+  @if (mensajeDemo()) {
+    <div 
+      class="rounded-xl p-4 text-xs shadow-sm flex items-center justify-between gap-3 border transition-all"
+      [ngClass]="tipoMensajeDemo() === 'exito' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'">
+      <div class="flex items-center gap-2.5">
+        @if (tipoMensajeDemo() === 'exito') {
+          <svg class="h-5 w-5 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        } @else {
+          <svg class="h-5 w-5 text-rose-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+          </svg>
+        }
+        <span class="font-medium">{{ mensajeDemo() }}</span>
+      </div>
+      <button 
+        type="button" 
+        (click)="cerrarMensajeDemo()"
+        class="text-slate-400 hover:text-slate-700 transition">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
     </div>
   }
 
-  <!-- ── FILA 1: 4 KPIS SUPERIORES COMPACTOS ── -->
+  <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+  <!-- ── SECCIÓN PRINCIPAL: ASISTENTE DE REPORTES POR TEXTO Y VOZ (IA GEMINI) ── -->
+  <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+  <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-2xl p-6 shadow-xl border border-slate-700/60 relative overflow-hidden">
+    
+    <!-- Elementos decorativos de fondo -->
+    <div class="absolute -right-16 -top-16 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -left-16 -bottom-16 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div class="relative z-10 space-y-4">
+      
+      <!-- Título del Asistente -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-blue-500/30">
+            <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-lg font-bold text-white tracking-tight flex items-center gap-2">
+              Asistente de Reportes por Texto y Voz
+              <span class="text-[10px] font-semibold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-400/30 px-2 py-0.5 rounded-full">
+                Gemini AI + SQL Fijo
+              </span>
+            </h2>
+            <p class="text-xs text-slate-300">
+              Solicita cualquier reporte por texto o mediante el micrófono (es-ES). La IA nunca genera SQL ni accede a la BD.
+            </p>
+          </div>
+        </div>
+
+        <!-- Indicador de Grabación Activa -->
+        @if (grabandoVoz()) {
+          <div class="flex items-center gap-2 bg-rose-500/20 border border-rose-400/40 text-rose-300 px-3 py-1.5 rounded-full text-xs animate-pulse">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            <span class="font-semibold">Escuchando... Di tu consulta en español</span>
+          </div>
+        }
+      </div>
+
+      <!-- Barra de Entrada y Botón de Micrófono -->
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        
+        <div class="relative flex-1">
+          <input 
+            type="text"
+            [(ngModel)]="textoConsulta"
+            (keyup.enter)="ejecutarConsultaAsistente()"
+            placeholder="Ej: 'Ventas de los últimos 30 días', 'Top productos más vendidos', 'Embudo de prospectos CRM'..."
+            class="w-full bg-slate-900/90 border border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/40 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-400 shadow-inner outline-none transition pr-10">
+
+          @if (textoConsulta) {
+            <button 
+              type="button" 
+              (click)="textoConsulta = ''"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          }
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          
+          <!-- Botón de Micrófono (Web Speech API es-ES) -->
+          <button 
+            type="button"
+            (click)="alternarGrabacionVoz()"
+            [title]="grabandoVoz() ? 'Detener grabación' : 'Hablar por micrófono (es-ES)'"
+            [ngClass]="grabandoVoz() ? 'bg-rose-600 hover:bg-rose-500 ring-4 ring-rose-500/40 text-white animate-bounce' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 hover:border-slate-500'"
+            class="relative inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold shadow-md transition-all">
+            
+            <svg class="w-5 h-5" [ngClass]="grabandoVoz() ? 'text-white' : 'text-blue-400'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+            </svg>
+            <span class="hidden sm:inline">{{ grabandoVoz() ? 'Detener' : 'Voz (es-ES)' }}</span>
+          </button>
+
+          <!-- Botón de Consultar -->
+          <button 
+            type="button"
+            (click)="ejecutarConsultaAsistente()"
+            [disabled]="cargandoAsistente() || !textoConsulta.trim()"
+            class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-sm font-semibold shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed">
+            @if (cargandoAsistente()) {
+              <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+              </svg>
+              <span>Consultando...</span>
+            } @else {
+              <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+              </svg>
+              <span>Consultar</span>
+            }
+          </button>
+
+        </div>
+
+      </div>
+
+      <!-- Chips de Sugerencias Rápidas -->
+      <div class="flex flex-wrap items-center gap-1.5 pt-1">
+        <span class="text-[11px] font-semibold text-slate-400 mr-1">Ejemplos rápidos:</span>
+        
+        <button 
+          type="button" 
+          (click)="consultarRapido('Evolución de ventas de este mes')"
+          class="text-xs bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/80 rounded-lg px-2.5 py-1 transition hover:border-blue-400">
+          📈 Ventas del mes
+        </button>
+
+        <button 
+          type="button" 
+          (click)="consultarRapido('Top 10 productos más vendidos')"
+          class="text-xs bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/80 rounded-lg px-2.5 py-1 transition hover:border-blue-400">
+          🏆 Top productos
+        </button>
+
+        <button 
+          type="button" 
+          (click)="consultarRapido('Últimos pedidos registrados')"
+          class="text-xs bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/80 rounded-lg px-2.5 py-1 transition hover:border-blue-400">
+          📋 Listado de pedidos
+        </button>
+
+        <button 
+          type="button" 
+          (click)="consultarRapido('Embudo comercial de prospectos CRM')"
+          class="text-xs bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/80 rounded-lg px-2.5 py-1 transition hover:border-blue-400">
+          🌪️ Embudo de leads
+        </button>
+
+        <button 
+          type="button" 
+          (click)="consultarRapido('Resumen ejecutivo de KPIs del mes')"
+          class="text-xs bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/80 rounded-lg px-2.5 py-1 transition hover:border-blue-400">
+          📊 Resumen de KPIs
+        </button>
+
+        <button 
+          type="button" 
+          (click)="consultarRapido('Ventas por sucursal')"
+          class="text-xs bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/80 rounded-lg px-2.5 py-1 transition hover:border-blue-400">
+          🏢 Ventas por sucursal
+        </button>
+
+        <button 
+          type="button" 
+          (click)="consultarRapido('Top clientes por Customer Lifetime Value')"
+          class="text-xs bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/80 rounded-lg px-2.5 py-1 transition hover:border-blue-400">
+          👑 Ranking CLV
+        </button>
+      </div>
+
+      <!-- Alerta de Error en el Asistente -->
+      @if (errorAsistente()) {
+        <div class="rounded-xl border border-rose-500/40 bg-rose-950/60 p-3.5 text-rose-200 text-xs flex items-center gap-3">
+          <svg class="h-5 w-5 text-rose-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+          </svg>
+          <span class="flex-1">{{ errorAsistente() }}</span>
+        </div>
+      }
+
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+  <!-- ── RESULTADO TABULAR DEL ASISTENTE Y ACCIONES DE EXPORTACIÓN (PDF/EXCEL) ── -->
+  <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+  @if (reporteAsistente(); as rep) {
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      
+      <!-- Cabecera de la Tabla Generada -->
+      <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/50">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md px-2 py-0.5 text-[11px] font-bold">
+              ✓ Consulta Exitosa
+            </span>
+            <span class="text-xs font-mono text-slate-500">
+              Tipo: {{ rep.parametros?.tipo || 'GENERAL' }}
+            </span>
+          </div>
+          <h3 class="text-lg font-bold text-slate-900 mt-1">{{ rep.titulo }}</h3>
+          <p class="text-xs text-slate-500">
+            Total registros: <span class="font-bold text-slate-700">{{ rep.filas.length }}</span> fila(s)
+            @if (rep.parametros?.desde || rep.parametros?.hasta) {
+              • Rango: {{ rep.parametros?.desde || 'Inicio' }} al {{ rep.parametros?.hasta || 'Hoy' }}
+            }
+          </p>
+        </div>
+
+        <!-- Botones de Exportación Documental (OpenPDF y Apache POI) -->
+        <div class="flex items-center gap-2.5">
+          
+          <!-- Botón Exportar a Excel -->
+          <button 
+            type="button"
+            (click)="exportar('xlsx')"
+            [disabled]="descargandoArchivo()"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-sm transition disabled:opacity-50">
+            <svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            <span>Exportar Excel (.xlsx)</span>
+          </button>
+
+          <!-- Botón Exportar a PDF -->
+          <button 
+            type="button"
+            (click)="exportar('pdf')"
+            [disabled]="descargandoArchivo()"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 shadow-sm transition disabled:opacity-50">
+            <svg class="w-4 h-4 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+            </svg>
+            <span>Exportar PDF</span>
+          </button>
+
+        </div>
+
+      </div>
+
+      <!-- Pastilla / Bloque de Conclusiones y Análisis Ejecutivo -->
+      @if (rep.conclusion) {
+        <div class="px-5 py-4 bg-gradient-to-r from-blue-50/90 via-indigo-50/40 to-slate-50 border-b border-blue-100 flex items-start gap-3.5">
+          <div class="p-2 bg-blue-600 text-white rounded-lg shadow-sm mt-0.5 shrink-0">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-5.25m0 0a6.002 6.002 0 00-4-5.659V5a2 2 0 114 0v2.091a6.002 6.002 0 004 5.659V18m-4 0a2 2 0 100 4 2 2 0 000-4z" />
+            </svg>
+          </div>
+          <div class="flex-1">
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-bold text-blue-900 uppercase tracking-wider">
+                Análisis y Conclusiones del Reporte
+              </span>
+              <span class="text-[10px] bg-blue-100 text-blue-800 font-semibold px-2 py-0.5 rounded-full">
+                Síntesis Ejecutiva
+              </span>
+            </div>
+            <p class="text-xs text-slate-700 mt-1.5 leading-relaxed font-normal">
+              {{ rep.conclusion }}
+            </p>
+          </div>
+        </div>
+      }
+
+      <!-- Tabla Dinámica -->
+      @if (rep.filas && rep.filas.length > 0) {
+        <div class="overflow-x-auto max-h-96 overflow-y-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-[11px] font-semibold text-slate-600 uppercase tracking-wider sticky top-0 z-10 border-b border-slate-200">
+              <tr>
+                <th scope="col" class="py-3 px-4 w-12 text-center text-slate-400">#</th>
+                @for (col of rep.columnas; track col) {
+                  <th scope="col" class="py-3 px-4">{{ col }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 bg-white">
+              @for (fila of rep.filas; track $index; let idx = $index) {
+                <tr class="hover:bg-blue-50/40 transition-colors">
+                  <td class="py-3 px-4 font-mono font-bold text-slate-400 text-center">{{ idx + 1 }}</td>
+                  @for (celda of fila; track $index) {
+                    <td class="py-3 px-4 text-slate-700 whitespace-nowrap font-medium">
+                      {{ celda }}
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="py-12 text-center text-slate-400 text-xs">
+          No se encontraron datos para la consulta solicitada en este tenant.
+        </div>
+      }
+
+    </div>
+  }
+
+  <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+  <!-- ── NOTA EXPLICATIVA SOBRE FASTAPI (DIAGNÓSTICO ARQUITECTURAL) ─────────── -->
+  <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+  @if (errorMsg()) {
+    <div class="rounded-xl border border-amber-200 bg-amber-50/90 p-4 text-amber-900 text-xs shadow-sm space-y-2">
+      <div class="flex items-start gap-3">
+        <svg class="h-5 w-5 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+        <div class="space-y-1">
+          <p class="font-bold">Aviso del Microservicio Analítico FastAPI (Puerto 8000):</p>
+          <p class="text-amber-800">
+            El dashboard gráfico Bento Grid original consume métricas desde el microservicio Python FastAPI (<code class="bg-amber-100 px-1 py-0.5 rounded text-amber-900 font-mono">analytics-service</code>). Como el proceso no está encendido en este momento, no se visualizan las tarjetas de rendimiento cronológico inferior.
+          </p>
+          <p class="text-amber-800">
+            <strong>Cómo activarlo:</strong> Abra una terminal en la raíz del proyecto y ejecute:
+            <code class="bg-amber-100 px-1.5 py-0.5 rounded text-amber-950 font-mono font-bold block mt-1 w-fit">cd analytics-service && uvicorn main:app --port 8000</code>
+          </p>
+          <p class="text-emerald-800 font-medium pt-1">
+            ✓ Nota: El Asistente de Reportes por Texto y Voz superior funciona de forma 100% autónoma en Spring Boot con queries fijas seguras y no depende de FastAPI.
+          </p>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ── FILA 1: 4 KPIS SUPERIORES COMPACTOS (BENTO GRID TRADICIONAL) ── -->
   @if (kpis(); as k) {
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       

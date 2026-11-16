@@ -39,4 +39,6 @@ public interface ClienteRepository extends JpaRepository<Cliente, UUID> {
     java.util.Optional<Cliente> findByTenantIdAndCiNit(UUID tenantId, String ciNit);
 
     java.util.Optional<Cliente> findByIdAndTenantId(UUID id, UUID tenantId);
+
+    long countByTenantId(UUID tenantId);
 }

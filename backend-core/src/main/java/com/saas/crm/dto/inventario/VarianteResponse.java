@@ -1,5 +1,7 @@
 package com.saas.crm.dto.inventario;
 
+import com.saas.crm.security.campo.CampoProtegido;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -25,6 +27,7 @@ public record VarianteResponse(
         String sku,
         String nombreVariante,
         BigDecimal precio,
+        @CampoProtegido("producto.precioCosto")
         BigDecimal costo,
         String proveedorReferencia,
         Boolean activo,

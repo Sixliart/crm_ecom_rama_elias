@@ -64,14 +64,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                             usuario.getAuthorities());
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
+
+                    if (usuario.getTenant() != null) {
+                        TenantContext.setTenantId(usuario.getTenant().getId());
+                    }
+                    TenantContext.setUserId(usuario.getId());
+                    TenantContext.setUserRole(usuario.getRol() != null ? usuario.getRol().getNombre() : null);
                 }
             }
-        } catch (Exception ex) {
-            // Token inválido o expirado: continuar sin autenticar (la cadena de filtros
-            // devolverá 401)
-            logger.warn("JWT processing failed: " + ex.getMessage());
-        }
 
-        filterChain.doFilter(request, response);
+            filterChain.doFilter(request, response);
+        } catch (Exception ex) {
+            // Token inválido o expirado: continuar sin autenticar (la cadena de filtros devolverá 401)
+            logger.warn("JWT processing failed: " + ex.getMessage());
+            filterChain.doFilter(request, response);
+        } finally {
+            TenantContext.clear();
+        }
     }
 }

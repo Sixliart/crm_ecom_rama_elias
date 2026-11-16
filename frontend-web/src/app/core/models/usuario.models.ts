@@ -9,6 +9,7 @@ export interface UsuarioColaborador {
     createdAt: string;
     sucursalNombre?: string; // Nombre de la sucursal asignada (opcional)
     sucursalId?: number | null; // ID de la sucursal para edición
+    salario?: number | null; // Salario (campo protegido)
 }
 
 export interface UsuarioCreateRequest {
@@ -17,4 +18,5 @@ export interface UsuarioCreateRequest {
     nombreCompleto: string;
     rolId: number; // ID del rol a asignar
     sucursalId?: number | null; // ID de la sucursal (opcional)
+    salario?: number | null; // Salario (campo protegido)
 }

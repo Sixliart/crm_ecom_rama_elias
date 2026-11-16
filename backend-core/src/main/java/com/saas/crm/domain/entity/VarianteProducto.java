@@ -1,5 +1,6 @@
 package com.saas.crm.domain.entity;
 
+import com.saas.crm.security.campo.CampoProtegido;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -53,6 +54,7 @@ public class VarianteProducto {
     @Column(name = "precio", nullable = false, precision = 12, scale = 2)
     private BigDecimal precio = BigDecimal.ZERO;
 
+    @CampoProtegido("producto.precioCosto")
     @Column(name = "costo", nullable = false, precision = 12, scale = 2)
     private BigDecimal costo = BigDecimal.ZERO;
 

@@ -1,5 +1,6 @@
 package com.saas.crm.dto.inventario;
 
+import com.saas.crm.security.campo.CampoProtegido;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
@@ -29,6 +30,7 @@ public record VarianteCreateRequest(
         @DecimalMin(value = "0.00", message = "El precio debe ser mayor o igual a 0.")
         BigDecimal precio,
 
+        @CampoProtegido("producto.precioCosto")
         @DecimalMin(value = "0.0", message = "El costo debe ser mayor o igual a 0.")
         BigDecimal costo,
 

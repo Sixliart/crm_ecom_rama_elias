@@ -71,3 +71,24 @@ export interface ClvRankingReporte {
   clv_total: number;
   clv_promedio: number;
 }
+
+// ─── Asistente de Reportes por Texto y Voz ─────────────────────────────────
+
+export interface ReporteConsultaParametros {
+  tipo: 'VENTAS_POR_FECHA' | 'TOP_PRODUCTOS' | 'PEDIDOS_RECIENTES' | 'CRM_FUNNEL' | 'KPIS_RESUMEN' | 'VENTAS_POR_SUCURSAL' | 'TOP_CLIENTES_CLV' | 'CONSULTA_LIBRE' | string;
+  desde?: string | null;
+  hasta?: string | null;
+  limite?: number | null;
+  sqlGenerado?: string | null;
+  hmacFirma?: string | null;
+  consultaTexto?: string | null;
+  conclusion?: string | null;
+}
+
+export interface ReporteRespuesta {
+  titulo: string;
+  columnas: string[];
+  filas: string[][];
+  parametros?: ReporteConsultaParametros;
+  conclusion?: string | null;
+}

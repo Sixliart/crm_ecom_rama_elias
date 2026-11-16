@@ -10,6 +10,7 @@ export interface PedidoList {
   vendedorNombre: string;
   metodoPago: string;
   total: number;
+  utilidad?: number | null;
   estado: 'COMPLETADO' | 'PENDIENTE' | 'CANCELADO' | string;
   createdAt: string;
   nombreComprador?: string | null;
@@ -45,6 +46,7 @@ export interface PedidoDetail {
   vendedorNombre: string;
   metodoPago: string;
   total: number;
+  utilidad?: number | null;
   estado: 'COMPLETADO' | 'PENDIENTE' | 'CANCELADO' | string;
   createdAt: string;
   detalles: PedidoDetalleItem[];

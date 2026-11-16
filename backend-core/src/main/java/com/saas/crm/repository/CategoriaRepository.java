@@ -34,4 +34,10 @@ public interface CategoriaRepository extends JpaRepository<Categoria, Integer> {
      * @return opcional con la categoría si existe y pertenece al tenant
      */
     Optional<Categoria> findByIdAndTenantId(Integer id, UUID tenantId);
+
+    List<Categoria> findByTenantId(UUID tenantId);
+
+    long countByTenantId(UUID tenantId);
+
+    Optional<Categoria> findByTenantIdAndNombreIgnoreCase(UUID tenantId, String nombre);
 }

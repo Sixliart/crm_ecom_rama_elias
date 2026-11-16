@@ -4,6 +4,7 @@ import { Router, NavigationEnd } from '@angular/router';
 import { Observable, tap, filter } from 'rxjs';
 import { AuthResponse, LoginRequest, UserSession } from '../models/auth.models';
 import { TenantBrandingService } from './tenant-branding.service';
+import { PermisoCampoService } from './permiso-campo.service';
 
 const API_URL = 'http://localhost:8080/api/v1/auth';
 const TOKEN_KEY = 'auth_token';
@@ -14,6 +15,7 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly tenantBrandingService = inject(TenantBrandingService);
+  private readonly permisoCampoService = inject(PermisoCampoService);
 
   // ──────────────────────────────────────────
   // Estado reactivo mediante Angular Signals
@@ -142,6 +144,8 @@ export class AuthService {
     if (response.rol === 'ROLE_SUPER_ADMIN' || !response.tenantId) {
       this.tenantBrandingService.resetearTemaPorDefecto();
     }
+
+    this.permisoCampoService.cargarMisPermisos().subscribe();
   }
 
   private _restoreSession(): void {

@@ -1,5 +1,6 @@
 package com.saas.crm.domain.entity;
 
+import com.saas.crm.security.campo.CampoProtegido;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -51,6 +52,10 @@ public class Pedido {
 
     @Column(name = "total", nullable = false, precision = 12, scale = 2)
     private BigDecimal total = BigDecimal.ZERO;
+
+    @CampoProtegido("venta.utilidad")
+    @Column(name = "utilidad", precision = 12, scale = 2)
+    private BigDecimal utilidad = BigDecimal.ZERO;
 
     @Column(name = "estado", nullable = false, length = 50)
     private String estado = "COMPLETADO";

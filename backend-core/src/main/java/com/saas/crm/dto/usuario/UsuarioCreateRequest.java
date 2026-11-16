@@ -1,18 +1,16 @@
 package com.saas.crm.dto.usuario;
 
+import com.saas.crm.security.campo.CampoProtegido;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import java.math.BigDecimal;
+
 /**
  * Payload de entrada para aprovisionar un nuevo usuario operacional en un Tenant.
- *
- * @param nombreCompleto nombre completo del usuario
- * @param email          dirección de correo electrónico (debe ser única globalmente)
- * @param password       contraseña en texto plano (mínimo 6 caracteres); se almacenará hasheada con BCrypt
- * @param rolId          ID del rol a asignar (puede ser rol global o dinámico del tenant)
- * @param sucursalId     ID de la sucursal asignada (opcional, para aislamiento por sucursal)
  */
 public record UsuarioCreateRequest(
 
@@ -30,5 +28,19 @@ public record UsuarioCreateRequest(
         @NotNull(message = "El rol es obligatorio")
         Integer rolId,
 
-        Integer sucursalId // Opcional: null si el usuario tiene acceso a todas las sucursales
-) {}
+        Integer sucursalId, // Opcional: null si el usuario tiene acceso a todas las sucursales
+
+        @CampoProtegido("empleado.salario")
+        @DecimalMin(value = "0.0", inclusive = true, message = "El salario debe ser mayor o igual a 0")
+        BigDecimal salario
+) {
+    public UsuarioCreateRequest(
+            String nombreCompleto,
+            String email,
+            String password,
+            Integer rolId,
+            Integer sucursalId
+    ) {
+        this(nombreCompleto, email, password, rolId, sucursalId, null);
+    }
+}

@@ -238,7 +238,7 @@
                     </div>
                     <div>
                       <p class="font-bold text-slate-900 group-hover:text-blue-600 transition-colors">{{ pedido.nombreComprador || pedido.clienteNombre }}</p>
-                      @if (pedido.emailComprador || pedido.clienteEmail) {
+                      @if (permisoService.puedeVer('cliente.email') && (pedido.emailComprador || pedido.clienteEmail)) {
                         <p class="text-[10px] text-slate-400">{{ pedido.emailComprador || pedido.clienteEmail }}</p>
                       }
                     </div>
@@ -730,10 +730,10 @@
                 <p class="text-slate-500">
                   <span class="font-medium text-slate-600">CI/NIT:</span> {{ ord.ciNitComprador || ord.clienteCiNit || 'Sin identificación fiscal' }}
                 </p>
-                @if (ord.emailComprador || ord.clienteEmail) {
+                @if (permisoService.puedeVer('cliente.email') && (ord.emailComprador || ord.clienteEmail)) {
                   <p class="text-slate-500 truncate">{{ ord.emailComprador || ord.clienteEmail }}</p>
                 }
-                @if (ord.telefonoComprador || ord.clienteTelefono) {
+                @if (permisoService.puedeVer('cliente.telefono') && (ord.telefonoComprador || ord.clienteTelefono)) {
                   <p class="text-slate-500">Tel: {{ ord.telefonoComprador || ord.clienteTelefono }}</p>
                 }
               </div>
@@ -1009,6 +1009,17 @@
                   <span>Subtotal:</span>
                   <span class="font-semibold text-slate-800">{{ ord.total | tenantCurrency }}</span>
                 </div>
+                @if (permisoService.puedeVer('venta.utilidad') && ord.utilidad != null) {
+                <div class="flex justify-between text-slate-600 bg-emerald-50/60 p-1.5 rounded-lg border border-emerald-100">
+                  <span class="flex items-center gap-1 font-medium text-emerald-800">
+                    <svg class="h-3.5 w-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" />
+                    </svg>
+                    Utilidad / Margen:
+                  </span>
+                  <span class="font-bold text-emerald-700">{{ ord.utilidad | tenantCurrency }}</span>
+                </div>
+                }
                 <div class="flex justify-between border-t border-slate-200 pt-2 text-sm font-bold text-slate-900">
                   <span>Total a Pagar:</span>
                   <span class="text-base text-blue-700">{{ ord.total | tenantCurrency }}</span>
@@ -1183,7 +1194,7 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
+            <div *ngIf="permisoService.puedeVer('cliente.email')">
               <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
                 Correo Electrónico
               </label>
@@ -1191,11 +1202,12 @@
                 type="email"
                 [ngModel]="ticketEmailContacto()"
                 (ngModelChange)="ticketEmailContacto.set($event)"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs"
+                [disabled]="permisoService.esSoloLectura('cliente.email')"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs disabled:bg-slate-100 disabled:text-slate-400"
               />
             </div>
 
-            <div>
+            <div *ngIf="permisoService.puedeVer('cliente.telefono')">
               <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
                 Teléfono / WhatsApp
               </label>
@@ -1203,7 +1215,8 @@
                 type="text"
                 [ngModel]="ticketTelefonoContacto()"
                 (ngModelChange)="ticketTelefonoContacto.set($event)"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs"
+                [disabled]="permisoService.esSoloLectura('cliente.telefono')"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs disabled:bg-slate-100 disabled:text-slate-400"
               />
             </div>
           </div>
