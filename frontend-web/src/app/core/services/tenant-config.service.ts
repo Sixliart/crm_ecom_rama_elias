@@ -37,8 +37,9 @@ export class TenantConfigService {
    * Obtiene la configuración del tenant actual.
    * Endpoint: GET /api/v1/admin/tenant/configuracion
    */
-  getConfiguracion(): Observable<TenantConfig> {
-    return this.http.get<TenantConfig>(API_BASE).pipe(
+  getConfiguracion(tenantId?: string | null): Observable<TenantConfig> {
+    const url = tenantId ? `${API_BASE}?tenantId=${tenantId}` : API_BASE;
+    return this.http.get<TenantConfig>(url).pipe(
       tap((config) => {
         this.configuracion.set(config);
         if (config.colorPrimario) {
@@ -55,8 +56,9 @@ export class TenantConfigService {
    * Actualiza los parámetros del tenant (logo, colores, moneda, etc.).
    * Endpoint: PUT /api/v1/admin/tenant/configuracion
    */
-  updateConfiguracion(data: TenantConfigUpdate | Partial<TenantConfig>): Observable<TenantConfig> {
-    return this.http.put<TenantConfig>(API_BASE, data).pipe(
+  updateConfiguracion(data: TenantConfigUpdate | Partial<TenantConfig>, tenantId?: string | null): Observable<TenantConfig> {
+    const url = tenantId ? `${API_BASE}?tenantId=${tenantId}` : API_BASE;
+    return this.http.put<TenantConfig>(url, data).pipe(
       tap((config) => {
         this.configuracion.set(config);
         if (config.colorPrimario) {
@@ -105,23 +107,11 @@ export class TenantConfigService {
   }
 
   /**
-   * Restaura el tema guardado en localStorage al inicializar la aplicación sólo si hay una sesión válida con tenant.
+   * Restaura el tema guardado en localStorage al inicializar la aplicación.
    */
   private restaurarTemaGuardado(): void {
     if (typeof localStorage === 'undefined') return;
     try {
-      const sessionStr = localStorage.getItem('user_session');
-      if (sessionStr) {
-        const session = JSON.parse(sessionStr);
-        if (session.rol === 'ROLE_SUPER_ADMIN' || !session.tenantId) {
-          this.resetearTemaPorDefecto();
-          return;
-        }
-      } else {
-        this.resetearTemaPorDefecto();
-        return;
-      }
-
       const saved = localStorage.getItem(THEME_STORAGE_KEY);
       if (saved) {
         const theme = JSON.parse(saved);

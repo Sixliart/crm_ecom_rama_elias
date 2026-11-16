@@ -22,5 +22,7 @@ public record ProductoUpdateRequest(
 
         String descripcion,
 
-        Integer categoriaId
+        Integer categoriaId,
+
+        String imagenUrl
 ) {}

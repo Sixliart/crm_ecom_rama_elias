@@ -29,3 +29,4 @@ FROM rol r
 CROSS JOIN permiso p
 WHERE r.nombre = 'ROLE_ADMIN_EMPRESA' AND p.codigo = 'import.manage'
 ON CONFLICT DO NOTHING;
+

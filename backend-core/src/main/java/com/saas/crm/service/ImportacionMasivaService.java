@@ -325,6 +325,13 @@ public class ImportacionMasivaService {
 
         // 3. Obtener o crear la sucursal predeterminada para el inventario de este tenant
         Sucursal sucursalPredeterminada = obtenerOCrearSucursalPredeterminada(tenant);
+        List<Sucursal> todasSucursales = sucursalRepository.findByTenantIdOrderByNombreAsc(tenant.getId())
+                .stream()
+                .filter(s -> Boolean.TRUE.equals(s.getActivo()))
+                .toList();
+        if (todasSucursales.isEmpty()) {
+            todasSucursales = List.of(sucursalPredeterminada);
+        }
 
         List<FilaCsvParseada> filas = parsearFilas(archivo);
         Map<String, Integer> resumenConteo = new LinkedHashMap<>();
@@ -416,13 +423,16 @@ public class ImportacionMasivaService {
             variante.setActivo(true);
             entityManager.persist(variante);
 
-            // Si se especificó stock inicial, crear el registro de stock físico en la sucursal
-            if (f.stock() != null && f.stock() > 0) {
+            // Crear registros de stock físico para todas las sucursales activas del tenant
+            for (Sucursal suc : todasSucursales) {
+                int stockInicial = (suc.getId().equals(sucursalPredeterminada.getId()) && f.stock() != null && f.stock() > 0)
+                        ? f.stock()
+                        : 0;
                 StockSucursal stock = new StockSucursal();
                 stock.setTenant(tenant);
-                stock.setSucursal(sucursalPredeterminada);
+                stock.setSucursal(suc);
                 stock.setVarianteProducto(variante);
-                stock.setStockFisico(f.stock());
+                stock.setStockFisico(stockInicial);
                 stock.setStockReservado(0);
                 stock.setStockMinimo(5);
                 entityManager.persist(stock);

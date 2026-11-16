@@ -53,6 +53,24 @@ public class JwtService {
         return buildToken(email, extraClaims);
     }
 
+    public String generateClienteToken(com.saas.crm.domain.entity.Cliente cliente, UUID tenantId, String tenantSlug) {
+        if (tenantId == null && cliente.getTenant() != null) {
+            tenantId = cliente.getTenant().getId();
+        }
+        java.util.Map<String, Object> extraClaims = new java.util.HashMap<>();
+        extraClaims.put("rol", "ROLE_CLIENTE");
+        extraClaims.put("tenantId", tenantId != null ? tenantId.toString() : "");
+        extraClaims.put("tenant", tenantSlug != null ? tenantSlug : (tenantId != null ? tenantId.toString() : ""));
+        extraClaims.put("clienteId", cliente.getId() != null ? cliente.getId().toString() : "");
+        extraClaims.put("email", cliente.getEmail() != null ? cliente.getEmail() : "");
+        return buildToken(cliente.getEmail(), extraClaims);
+    }
+
+    public String generateClienteToken(com.saas.crm.domain.entity.Cliente cliente, String tenantSlug) {
+        UUID tenantId = cliente.getTenant() != null ? cliente.getTenant().getId() : null;
+        return generateClienteToken(cliente, tenantId, tenantSlug);
+    }
+
     private String buildToken(String subject, Map<String, Object> claims) {
         long now = System.currentTimeMillis();
         return Jwts.builder()
@@ -94,6 +112,14 @@ public class JwtService {
 
     public String extractTenantId(String token) {
         return extractClaim(token, claims -> claims.get("tenantId", String.class));
+    }
+
+    public String extractTenant(String token) {
+        return extractClaim(token, claims -> claims.get("tenant", String.class));
+    }
+
+    public String extractClienteId(String token) {
+        return extractClaim(token, claims -> claims.get("clienteId", String.class));
     }
 
     private Date extractExpiration(String token) {

@@ -74,4 +74,12 @@ export class TenantService {
   upgradePlan(data: UpgradePlanRequest): Observable<UpgradePlanResponse> {
     return this.http.post<UpgradePlanResponse>(`${API_BASE}/admin/tenant/upgrade-plan`, data);
   }
+
+  /**
+   * Elimina un tenant y todos sus datos asociados en cascada de forma permanente.
+   * Endpoint: DELETE /api/v1/tenants/{id} — requiere ROLE_SUPER_ADMIN.
+   */
+  deleteTenant(id: string): Observable<void> {
+    return this.http.delete<void>(`${API_BASE}/tenants/${id}`);
+  }
 }

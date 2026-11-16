@@ -35,6 +35,7 @@ public class PedidoService {
     private final PagoRepository pagoRepository;
     private final KardexService kardexService;
     private final EnvioRepository envioRepository;
+    private final PedidoHistorialEstadoRepository pedidoHistorialEstadoRepository;
 
     @Autowired
     public PedidoService(
@@ -47,7 +48,8 @@ public class PedidoService {
             TenantRepository tenantRepository,
             PagoRepository pagoRepository,
             KardexService kardexService,
-            EnvioRepository envioRepository) {
+            EnvioRepository envioRepository,
+            PedidoHistorialEstadoRepository pedidoHistorialEstadoRepository) {
         this.pedidoRepository = pedidoRepository;
         this.pedidoDetalleRepository = pedidoDetalleRepository;
         this.sucursalRepository = sucursalRepository;
@@ -58,6 +60,23 @@ public class PedidoService {
         this.pagoRepository = pagoRepository;
         this.kardexService = kardexService;
         this.envioRepository = envioRepository;
+        this.pedidoHistorialEstadoRepository = pedidoHistorialEstadoRepository;
+    }
+
+    public PedidoService(
+            PedidoRepository pedidoRepository,
+            PedidoDetalleRepository pedidoDetalleRepository,
+            SucursalRepository sucursalRepository,
+            ClienteRepository clienteRepository,
+            VarianteProductoRepository varianteProductoRepository,
+            StockSucursalRepository stockSucursalRepository,
+            TenantRepository tenantRepository,
+            PagoRepository pagoRepository,
+            KardexService kardexService,
+            EnvioRepository envioRepository) {
+        this(pedidoRepository, pedidoDetalleRepository, sucursalRepository,
+                clienteRepository, varianteProductoRepository, stockSucursalRepository,
+                tenantRepository, pagoRepository, kardexService, envioRepository, null);
     }
 
     public PedidoService(
@@ -72,7 +91,7 @@ public class PedidoService {
             KardexService kardexService) {
         this(pedidoRepository, pedidoDetalleRepository, sucursalRepository,
                 clienteRepository, varianteProductoRepository, stockSucursalRepository,
-                tenantRepository, pagoRepository, kardexService, null);
+                tenantRepository, pagoRepository, kardexService, null, null);
     }
 
     /**
@@ -415,6 +434,15 @@ public class PedidoService {
         Pedido guardado = pedidoRepository.save(pedido);
         log.info("Pedido {} cancelado exitosamente", guardado.getNumeroPedido());
 
+        if (pedidoHistorialEstadoRepository != null) {
+            pedidoHistorialEstadoRepository.save(new PedidoHistorialEstado(
+                    guardado.getTenant(),
+                    guardado,
+                    "CANCELADO",
+                    "Pedido cancelado en el sistema"
+            ));
+        }
+
         if (envioRepository != null) {
             envioRepository.findByTenantIdAndPedidoId(tenantId, pedido.getId()).ifPresent(envio -> {
                 envio.setEstadoEnvio("CANCELADO");
@@ -490,6 +518,27 @@ public class PedidoService {
 
         envio.setUpdatedAt(LocalDateTime.now());
         envioRepository.save(envio);
+
+        if (pedidoHistorialEstadoRepository != null && request != null && request.estadoEnvio() != null) {
+            String est = request.estadoEnvio().trim().toUpperCase();
+            if ("ENTREGADO".equals(est)) {
+                pedidoHistorialEstadoRepository.save(new PedidoHistorialEstado(
+                        pedido.getTenant(),
+                        pedido,
+                        "ENTREGADO",
+                        "El pedido ha sido entregado exitosamente."
+                ));
+            } else if ("PREPARACION".equals(est) || "EN_CAMINO".equals(est)) {
+                pedidoHistorialEstadoRepository.save(new PedidoHistorialEstado(
+                        pedido.getTenant(),
+                        pedido,
+                        "EN_PREPARACION",
+                        "EN_CAMINO".equals(est)
+                                ? "El pedido está en camino a su destino."
+                                : "El pedido está en proceso de preparación."
+                ));
+            }
+        }
 
         List<PedidoDetalle> detalles = pedidoDetalleRepository.findByPedidoIdWithRelations(pedidoId);
         return toDetailResponse(pedido, detalles);

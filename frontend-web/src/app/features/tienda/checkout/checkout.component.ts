@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators, FormGroup } from '@angular/forms';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 import { TiendaService } from '../../../core/services/tienda.service';
+import { ClienteAuthService } from '../../../core/services/cliente-auth.service';
 import { TenantBrandingService, TenantCurrencyPipe } from '../../../core/services/tenant-branding.service';
 import { CheckoutRequest, CheckoutResponse, MetodoPago, ModalidadEnvio } from '../../../core/models/tienda.models';
 
@@ -247,7 +248,7 @@ import { CheckoutRequest, CheckoutResponse, MetodoPago, ModalidadEnvio } from '.
                 <!-- Sucursal de Origen / Retiro -->
                 <div class="mb-4">
                   <label class="block text-xs font-semibold text-slate-700 mb-1">
-                    Sucursal de Origen (Inventario de reserva) *
+                    {{ modalidadEnvio() === 'RETIRO_SUCURSAL' ? 'Sucursal de Retiro en Persona *' : 'Sucursal de Despacho Preferente (Logística Inteligente)' }}
                   </label>
                   <select
                     [(ngModel)]="form.sucursalId"
@@ -255,7 +256,7 @@ import { CheckoutRequest, CheckoutResponse, MetodoPago, ModalidadEnvio } from '.
                     [style.focusRingColor]="colorPrimario()"
                   >
                     @for (suc of listaSucursales(); track suc.id) {
-                      <option [value]="suc.id">{{ suc.nombre }} — {{ suc.direccion }}</option>
+                      <option [ngValue]="suc.id">{{ suc.nombre }} — {{ suc.direccion }}</option>
                     }
                   </select>
                 </div>
@@ -642,6 +643,7 @@ import { CheckoutRequest, CheckoutResponse, MetodoPago, ModalidadEnvio } from '.
 })
 export class CheckoutComponent implements OnInit, OnDestroy {
   readonly tiendaService = inject(TiendaService);
+  readonly clienteAuthService = inject(ClienteAuthService);
   private readonly tenantBrandingService = inject(TenantBrandingService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -717,6 +719,37 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       this.slugActual.set(slug);
       this.form.subdominio = slug;
       this.tiendaService.setTenantSlug(slug);
+      this.clienteAuthService.setSlug(slug);
+
+      // Si el cliente no ha iniciado sesión en esta tienda, redirigir al catálogo para obligar login/registro
+      if (!this.clienteAuthService.isAuthenticated()) {
+        this.router.navigate(['/tienda', slug], { queryParams: { auth: 'required' } });
+        return;
+      }
+
+      // Si el cliente está logueado en esta tienda, autocompletar sus datos
+      const cliente = this.clienteAuthService.currentCliente();
+      if (cliente) {
+        if (cliente.nombre) {
+          this.datosCompradorForm.patchValue({ nombreCompleto: cliente.nombre });
+          this.form.nombreCliente = cliente.nombre;
+        }
+        if (cliente.email) {
+          this.datosCompradorForm.patchValue({ email: cliente.email });
+          this.form.emailCliente = cliente.email;
+        }
+        if (cliente.telefono) {
+          this.datosCompradorForm.patchValue({ telefono: cliente.telefono });
+          this.form.telefonoCliente = cliente.telefono;
+        }
+        if (cliente.ciNit) {
+          this.datosCompradorForm.patchValue({ ciNit: cliente.ciNit });
+          this.form.ciNitCliente = cliente.ciNit;
+        }
+        if (cliente.direccion && !this.form.direccionDestino) {
+          this.form.direccionDestino = cliente.direccion;
+        }
+      }
 
       // Cargar info de marca y sucursales exclusivas de dicho tenant
       this.tiendaService.cargarInfoTenant(slug).subscribe();
@@ -769,6 +802,10 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   });
 
   avanzarAPaso2(): void {
+    if (!this.clienteAuthService.isAuthenticated()) {
+      this.router.navigate(['/tienda', this.slugActual()], { queryParams: { auth: 'required' } });
+      return;
+    }
     if (this.datosCompradorForm.invalid) {
       this.datosCompradorForm.markAllAsTouched();
       this.alertaError.set('Por favor completa todos los campos requeridos correctamente.');
@@ -790,6 +827,10 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   }
 
   ejecutarReserva(): void {
+    if (!this.clienteAuthService.isAuthenticated()) {
+      this.router.navigate(['/tienda', this.slugActual()], { queryParams: { auth: 'required' } });
+      return;
+    }
     if (this.datosCompradorForm.invalid) {
       this.datosCompradorForm.markAllAsTouched();
       this.pasoActual.set(1);

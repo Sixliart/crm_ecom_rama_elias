@@ -14,3 +14,4 @@ public class AdvertenciaImportacionDTO {
     private String entidad;
     private String mensaje;
 }
+

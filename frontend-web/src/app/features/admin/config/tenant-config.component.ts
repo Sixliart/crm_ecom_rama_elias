@@ -1,10 +1,14 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
 import { TenantConfigService } from '../../../core/services/tenant-config.service';
 import { TenantBrandingService, TenantCurrencyPipe } from '../../../core/services/tenant-branding.service';
 import { TenantConfig, TenantConfigUpdate } from '../../../core/models/perfil-config.models';
+import { AuthService } from '../../../core/services/auth.service';
+import { TenantService } from '../../../core/services/tenant.service';
+import { Tenant } from '../../../core/models/tenant.models';
 
 interface ColorPreset {
   nombre: string;
@@ -15,7 +19,7 @@ interface ColorPreset {
 @Component({
   selector: 'app-tenant-config',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, TenantCurrencyPipe],
+  imports: [CommonModule, RouterLink, ReactiveFormsModule, TenantCurrencyPipe],
   templateUrl: './tenant-config.component.html'
 })
 export class TenantConfigComponent implements OnInit {
@@ -23,6 +27,12 @@ export class TenantConfigComponent implements OnInit {
   protected readonly tenantConfigService = inject(TenantConfigService);
   protected readonly tenantThemeService = inject(TenantConfigService);
   protected readonly tenantBrandingService = inject(TenantBrandingService);
+  protected readonly authService = inject(AuthService);
+  protected readonly tenantService = inject(TenantService);
+
+  readonly isSuperAdmin = computed(() => this.authService.currentUser()?.rol === 'ROLE_SUPER_ADMIN');
+  readonly tenantsList = signal<Tenant[]>([]);
+  readonly selectedTenantId = signal<string | null>(null);
 
   // ─── Estado reactivo ───────────────────────────────────────
   readonly isLoading = signal<boolean>(false);
@@ -94,7 +104,26 @@ export class TenantConfigComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.cargarConfiguracion();
+    if (this.isSuperAdmin()) {
+      this.tenantService.getTenants().subscribe({
+        next: (tenants) => {
+          this.tenantsList.set(tenants);
+          if (tenants.length > 0) {
+            const primerTenantId = tenants[0].id;
+            this.selectedTenantId.set(primerTenantId);
+            this.cargarConfiguracion(primerTenantId);
+          } else {
+            this.cargarConfiguracion();
+          }
+        },
+        error: (err) => {
+          console.error('Error al listar empresas para SuperAdmin:', err);
+          this.cargarConfiguracion();
+        }
+      });
+    } else {
+      this.cargarConfiguracion();
+    }
 
     // Sincronizar EXCLUSIVAMENTE con la vista previa local cuando los inputs de color cambien
     this.configForm.get('colorPrimario')?.valueChanges.subscribe((val) => {
@@ -117,11 +146,12 @@ export class TenantConfigComponent implements OnInit {
     });
   }
 
-  cargarConfiguracion(): void {
+  cargarConfiguracion(tenantId?: string | null): void {
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
-    this.tenantConfigService.getConfiguracion().subscribe({
+    const targetId = tenantId || (this.isSuperAdmin() ? this.selectedTenantId() : null);
+    this.tenantConfigService.getConfiguracion(targetId).subscribe({
       next: (config) => {
         this.configActual.set(config);
         this.configuracionOriginal = config;
@@ -152,6 +182,14 @@ export class TenantConfigComponent implements OnInit {
         this.isLoading.set(false);
       }
     });
+  }
+
+  onCambiarTenantSeleccionado(event: Event): void {
+    const val = (event.target as HTMLSelectElement).value;
+    if (val) {
+      this.selectedTenantId.set(val);
+      this.cargarConfiguracion(val);
+    }
   }
 
   // ─── Manejo de Archivo de Logotipo (FileReader & Drag-Drop) ────
@@ -253,7 +291,8 @@ export class TenantConfigComponent implements OnInit {
       idioma: formValues.idioma,
     };
 
-    this.tenantConfigService.updateConfiguracion(updatePayload).pipe(
+    const targetId = this.isSuperAdmin() ? this.selectedTenantId() : null;
+    this.tenantConfigService.updateConfiguracion(updatePayload, targetId).pipe(
       finalize(() => this.isSaving.set(false))
     ).subscribe({
       next: (resp) => {
@@ -262,6 +301,7 @@ export class TenantConfigComponent implements OnInit {
         if (resp.moneda) {
           this.tenantBrandingService.setMoneda(resp.moneda);
         }
+        this.tenantConfigService.configuracion.set(resp);
 
         // Actualizar datos y preview
         this.configActual.set(resp);
@@ -328,5 +368,12 @@ export class TenantConfigComponent implements OnInit {
   /** Alias para retrocompatibilidad con la plantilla */
   deshacerCambios(): void {
     this.descartarCambios();
+  }
+
+  /** Abre la tienda pública del tenant en una nueva pestaña */
+  verMiTienda(): void {
+    const config = this.configActual();
+    const slug = config?.subdominio || 'acmecorp';
+    window.open(`/tienda/${slug}`, '_blank');
   }
 }

@@ -51,17 +51,77 @@ export class TiendaService {
   private readonly _sucursalSeleccionada = signal<number | null>(null);
   readonly sucursalSeleccionada = this._sucursalSeleccionada.asReadonly();
 
-  /** Carrito de compras actual */
-  private readonly _carrito = signal<Carrito | null>(null);
+  /** Carrito de compras actual (inicializado desde localStorage segmentado por slug) */
+  private readonly _carrito = signal<Carrito | null>(this.cargarCarritoDesdeStorage('acmecorp'));
   readonly carrito = this._carrito.asReadonly();
 
   /** Indicador de carga de operaciones de carrito */
   private readonly _cargandoCarrito = signal<boolean>(false);
   readonly cargandoCarrito = this._cargandoCarrito.asReadonly();
 
-  /** Estado del drawer lateral del carrito */
+  /** Estado del drawer lateral del carrito (solo se abre al pulsar el botón Cesta) */
   private readonly _drawerAbierto = signal<boolean>(false);
   readonly drawerAbierto = this._drawerAbierto.asReadonly();
+
+  /** Feedback discreto: notificación toast breve y animación de cesta */
+  readonly toastMensaje = signal<string | null>(null);
+  readonly animandoCesta = signal<boolean>(false);
+  private toastTimer: any = null;
+  private animTimer: any = null;
+
+  mostrarToast(msg: string): void {
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastMensaje.set(msg);
+    this.toastTimer = setTimeout(() => {
+      this.toastMensaje.set(null);
+    }, 2500);
+  }
+
+  animarCesta(): void {
+    if (this.animTimer) clearTimeout(this.animTimer);
+    this.animandoCesta.set(true);
+    this.animTimer = setTimeout(() => {
+      this.animandoCesta.set(false);
+    }, 700);
+  }
+
+  /**
+   * Persistencia local por slug de tienda para no perder la cesta en recarga
+   * y garantizar total aislamiento entre tiendas/subdominios distintos.
+   */
+  private getCartStorageKey(slug: string): string {
+    const clean = slug ? slug.trim().toLowerCase() : 'acmecorp';
+    return `cart_${clean}`;
+  }
+
+  cargarCarritoDesdeStorage(slug: string): Carrito | null {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const raw = localStorage.getItem(this.getCartStorageKey(slug));
+        if (raw) {
+          return JSON.parse(raw) as Carrito;
+        }
+      }
+    } catch {
+      // Ignorar fallo de almacenamiento
+    }
+    return null;
+  }
+
+  guardarCarritoEnStorage(slug: string, carrito: Carrito | null): void {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const key = this.getCartStorageKey(slug);
+        if (carrito) {
+          localStorage.setItem(key, JSON.stringify(carrito));
+        } else {
+          localStorage.removeItem(key);
+        }
+      }
+    } catch {
+      // Ignorar fallo de almacenamiento
+    }
+  }
 
   /** Cantidad total de productos en la cesta para el badge */
   readonly totalItems = computed(() => this._carrito()?.totalItems ?? 0);
@@ -106,16 +166,32 @@ export class TiendaService {
     if (this.tenantSlug() !== clean) {
       this.tenantSlug.set(clean);
       this._sessionToken.set(this.initSessionToken(clean));
-      this._carrito.set(null); // Limpiar cesta previa de otro tenant
+      const cached = this.cargarCarritoDesdeStorage(clean);
+      this._carrito.set(cached);
     }
   }
 
   private getHeaders(subdominio?: string): HttpHeaders {
-    const effectiveSlug = subdominio || this.tenantSlug() || 'acmecorp';
+    const rawSlug = subdominio || this.tenantSlug() || 'acmecorp';
+    const effectiveSlug = rawSlug.trim().toLowerCase();
     const token = this.initSessionToken(effectiveSlug);
-    return new HttpHeaders()
+    let headers = new HttpHeaders()
       .set('X-Session-Token', token)
       .set('X-Tenant-Subdomain', effectiveSlug);
+
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const clienteToken = localStorage.getItem(`cliente_token_${effectiveSlug}`)
+          || localStorage.getItem(`cliente_token_${rawSlug}`);
+        if (clienteToken) {
+          headers = headers.set('Authorization', `Bearer ${clienteToken}`);
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    return headers;
   }
 
   /**
@@ -249,6 +325,7 @@ export class TiendaService {
       tap({
         next: (c) => {
           this._carrito.set(c);
+          this.guardarCarritoEnStorage(effectiveSlug, c);
           this._cargandoCarrito.set(false);
         },
         error: () => this._cargandoCarrito.set(false)
@@ -258,6 +335,7 @@ export class TiendaService {
 
   /**
    * Añade una variante al carrito del tenant actual.
+   * Feedback discreto: NO abre el drawer, emite toast y animación en el badge.
    * POST /api/v1/tienda/{slug}/carrito/items
    */
   agregarItem(varianteId: string, cantidad: number = 1, subdominio?: string): Observable<Carrito> {
@@ -278,8 +356,11 @@ export class TiendaService {
       tap({
         next: (c) => {
           this._carrito.set(c);
+          this.guardarCarritoEnStorage(effectiveSlug, c);
           this._cargandoCarrito.set(false);
-          this._drawerAbierto.set(true);
+          // NO abre el drawer automáticamente; solo feedback visual discreto
+          this.mostrarToast('Producto agregado a la cesta');
+          this.animarCesta();
         },
         error: () => this._cargandoCarrito.set(false)
       })
@@ -308,7 +389,9 @@ export class TiendaService {
       tap({
         next: (c) => {
           this._carrito.set(c);
+          this.guardarCarritoEnStorage(effectiveSlug, c);
           this._cargandoCarrito.set(false);
+          this.animarCesta();
         },
         error: () => this._cargandoCarrito.set(false)
       })
@@ -336,7 +419,9 @@ export class TiendaService {
       tap({
         next: (c) => {
           this._carrito.set(c);
+          this.guardarCarritoEnStorage(effectiveSlug, c);
           this._cargandoCarrito.set(false);
+          this.animarCesta();
         },
         error: () => this._cargandoCarrito.set(false)
       })
@@ -360,13 +445,15 @@ export class TiendaService {
     }).pipe(
       tap(() => {
         // Al reservar exitosamente, el backend vacía el carrito
-        this._carrito.set({
+        const vacio: Carrito = {
           id: null,
           sessionToken: this.initSessionToken(effectiveSlug),
           items: [],
           subtotal: 0,
           totalItems: 0
-        });
+        };
+        this._carrito.set(vacio);
+        this.guardarCarritoEnStorage(effectiveSlug, vacio);
       })
     );
   }

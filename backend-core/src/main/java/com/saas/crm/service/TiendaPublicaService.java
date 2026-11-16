@@ -172,6 +172,7 @@ public class TiendaPublicaService {
                         prod.getNombre(),
                         prod.getDescripcion(),
                         catNombre,
+                        prod.getImagenUrl(),
                         variantesDto));
             }
         }

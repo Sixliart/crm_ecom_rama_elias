@@ -17,4 +17,9 @@ public interface PagoSuscripcionSaaSRepository extends JpaRepository<PagoSuscrip
      * Recupera todos los pagos de suscripcion registrados para un tenant.
      */
     List<PagoSuscripcionSaaS> findByTenantId(UUID tenantId);
+
+    /**
+     * Recupera el historial completo de pagos ordenado cronológicamente de forma descendente.
+     */
+    List<PagoSuscripcionSaaS> findAllByOrderByCreatedAtDesc();
 }

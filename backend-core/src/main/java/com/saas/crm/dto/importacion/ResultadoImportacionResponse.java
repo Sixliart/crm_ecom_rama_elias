@@ -19,3 +19,4 @@ public class ResultadoImportacionResponse {
     private long tiempoMs;
     private String modo;
 }
+

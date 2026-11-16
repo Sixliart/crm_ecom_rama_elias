@@ -29,13 +29,20 @@ CREATE INDEX IF NOT EXISTS idx_permiso_campo_tenant_rol ON permiso_campo(tenant_
 ALTER TABLE usuario ADD COLUMN IF NOT EXISTS salario NUMERIC(12,2) NULL;
 ALTER TABLE pedido ADD COLUMN IF NOT EXISTS utilidad NUMERIC(12,2) NULL;
 
--- 4. Sembrado inicial del catálogo con los 5 campos objetivo
+-- 4. Sembrado inicial del catálogo con campos protegidos de catálogo, ventas, clientes y personal
 INSERT INTO campo_protegido (clave, recurso, etiqueta, sensible) VALUES
-('producto.precioCosto', 'producto', 'Precio de Costo', TRUE),
-('venta.utilidad', 'venta', 'Margen de Utilidad', TRUE),
-('cliente.telefono', 'cliente', 'Teléfono', FALSE),
-('cliente.email', 'cliente', 'Email', FALSE),
-('empleado.salario', 'empleado', 'Salario', TRUE)
+('producto.precioCosto', 'producto', 'Costo Unitario de Variantes', TRUE),
+('producto.precio', 'producto', 'Precio de Venta al Público', FALSE),
+('producto.sku', 'producto', 'Código SKU / Referencia', FALSE),
+('venta.utilidad', 'venta', 'Margen / Utilidad de Pedidos', TRUE),
+('venta.total', 'venta', 'Monto Total de Venta', FALSE),
+('venta.metodoPago', 'venta', 'Método de Pago', FALSE),
+('cliente.telefono', 'cliente', 'Teléfono / WhatsApp', FALSE),
+('cliente.email', 'cliente', 'Correo Electrónico', FALSE),
+('cliente.ciNit', 'cliente', 'Cédula de Identidad / NIT', TRUE),
+('cliente.fechaNacimiento', 'cliente', 'Fecha de Nacimiento', TRUE),
+('empleado.salario', 'empleado', 'Salario del Personal', TRUE),
+('empleado.telefono', 'empleado', 'Teléfono del Empleado', FALSE)
 ON CONFLICT (clave) DO UPDATE SET
     recurso = EXCLUDED.recurso,
     etiqueta = EXCLUDED.etiqueta,

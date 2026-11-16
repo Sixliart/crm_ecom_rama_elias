@@ -14,11 +14,12 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/v1/admin/roles")
-@PreAuthorize("hasRole('ADMIN_EMPRESA')")
+@PreAuthorize("hasAnyRole('ADMIN_EMPRESA', 'SUPER_ADMIN')")
 @RequiredArgsConstructor
 public class RolController {
 
@@ -27,7 +28,8 @@ public class RolController {
 
     @GetMapping
     public List<RolResponse> listarRoles(@AuthenticationPrincipal Usuario usuarioAuth) {
-        return rolService.listarRolesPorTenant(usuarioAuth.getTenant().getId());
+        UUID tenantId = usuarioAuth.getTenant() != null ? usuarioAuth.getTenant().getId() : null;
+        return rolService.listarRolesPorTenant(tenantId);
     }
 
     @GetMapping("/permisos")

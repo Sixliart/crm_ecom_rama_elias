@@ -36,17 +36,17 @@ export class AuthService {
     // Restaura la sesión desde localStorage al iniciar la app
     this._restoreSession();
 
-    // Si no hay usuario autenticado o si el usuario es ROLE_SUPER_ADMIN, restablecer tema por defecto
-    if (!this._currentUser() || this._currentUser()?.rol === 'ROLE_SUPER_ADMIN') {
+    // Si no hay usuario autenticado, restablecer tema por defecto
+    if (!this._currentUser()) {
       this.tenantBrandingService.resetearTemaPorDefecto();
     }
 
-    // Al navegar a /login o si no hay sesión o si es SuperAdmin, asegurar tema limpio por defecto
+    // Al navegar a /login o si no hay sesión activa, asegurar tema limpio por defecto
     this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
       .subscribe((event) => {
         const url = event.urlAfterRedirects || event.url;
-        if (url.startsWith('/login') || url === '/' || !this._currentUser() || this._currentUser()?.rol === 'ROLE_SUPER_ADMIN') {
+        if (url.startsWith('/login') || url === '/' || !this._currentUser()) {
           this.tenantBrandingService.resetearTemaPorDefecto();
         }
       });

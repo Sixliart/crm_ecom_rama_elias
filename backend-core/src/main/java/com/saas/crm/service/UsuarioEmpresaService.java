@@ -36,7 +36,13 @@ public class UsuarioEmpresaService {
 
     @Transactional(readOnly = true)
     public List<UsuarioResponse> listarUsuariosPorTenant(UUID tenantId) {
-        return usuarioRepository.findByTenantIdOrderByCreatedAtDesc(tenantId).stream()
+        List<Usuario> list;
+        if (tenantId == null) {
+            list = usuarioRepository.findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt"));
+        } else {
+            list = usuarioRepository.findByTenantIdOrderByCreatedAtDesc(tenantId);
+        }
+        return list.stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
@@ -114,13 +120,13 @@ public class UsuarioEmpresaService {
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado."));
 
-        if (usuario.getTenant() == null || !usuario.getTenant().getId().equals(tenantId)) {
+        if (tenantId != null && (usuario.getTenant() == null || !usuario.getTenant().getId().equals(tenantId))) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado en el tenant.");
         }
 
         boolean nuevoEstado = !usuario.getActivo();
 
-        if (nuevoEstado) {
+        if (nuevoEstado && tenantId != null) {
             Tenant tenant = tenantRepository.findById(tenantId)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Tenant no encontrado."));
             validarLimiteUsuarios(tenant);
@@ -140,7 +146,7 @@ public class UsuarioEmpresaService {
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado."));
 
-        if (usuario.getTenant() == null || !usuario.getTenant().getId().equals(tenantId)) {
+        if (tenantId != null && (usuario.getTenant() == null || !usuario.getTenant().getId().equals(tenantId))) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado en el tenant.");
         }
 
@@ -200,7 +206,7 @@ public class UsuarioEmpresaService {
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado."));
 
-        if (usuario.getTenant() == null || !usuario.getTenant().getId().equals(tenantId)) {
+        if (tenantId != null && (usuario.getTenant() == null || !usuario.getTenant().getId().equals(tenantId))) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado en el tenant.");
         }
         

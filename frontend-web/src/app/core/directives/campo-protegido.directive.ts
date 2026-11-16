@@ -18,7 +18,7 @@ import { PermisoCampoService } from '../services/permiso-campo.service';
  * </p>
  */
 @Directive({
-  selector: '[campoProtegido]',
+  selector: '[campoProtegido],[appCampoProtegido]',
   standalone: true
 })
 export class CampoProtegidoDirective {
@@ -26,7 +26,23 @@ export class CampoProtegidoDirective {
   private readonly renderer = inject(Renderer2);
   private readonly permisoService = inject(PermisoCampoService);
 
-  @Input('campoProtegido') clave!: string;
+  @Input('campoProtegido')
+  set campoProtegido(val: string) {
+    if (val) {
+      this.clave = val;
+      this.aplicarPermisos();
+    }
+  }
+
+  @Input('appCampoProtegido')
+  set appCampoProtegido(val: string) {
+    if (val) {
+      this.clave = val;
+      this.aplicarPermisos();
+    }
+  }
+
+  clave!: string;
 
   constructor() {
     effect(() => {

@@ -44,8 +44,12 @@ export interface Tenant {
   nombreComercial: string;
   subdominio: string;
   estadoSuscripcion: string;
+  planSaaSId?: number;
   planNombre: string;
   activo: boolean;
+  fechaAlta?: string;
+  ultimoAcceso?: string;
+  fechaVencimientoPlan?: string;
 }
 
 /**

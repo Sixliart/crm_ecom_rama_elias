@@ -59,7 +59,7 @@ public class TenantConfigController {
      * @return configuración actualizada del tenant
      */
     @PutMapping
-    @PreAuthorize("hasRole('ADMIN_EMPRESA')")
+    @PreAuthorize("hasAnyRole('ADMIN_EMPRESA', 'SUPER_ADMIN')")
     public ResponseEntity<TenantConfigResponse> actualizarConfiguracion(
             @AuthenticationPrincipal Usuario usuario,
             @RequestParam(required = false) UUID tenantId,
@@ -93,7 +93,10 @@ public class TenantConfigController {
             if (usuario.getTenant() != null && usuario.getTenant().getId() != null) {
                 return usuario.getTenant().getId();
             }
-            throw new BadRequestException("El usuario SUPER_ADMIN debe indicar un 'tenantId'.");
+            return tenantService.listarTodos().stream()
+                    .map(com.saas.crm.dto.saas.TenantResponse::id)
+                    .findFirst()
+                    .orElseThrow(() -> new BadRequestException("No existen empresas registradas en la plataforma."));
         }
 
         if (usuario.getTenant() == null || usuario.getTenant().getId() == null) {

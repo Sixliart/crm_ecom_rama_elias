@@ -8,14 +8,16 @@
           Panel de Control
         </h1>
         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold"
-              [ngClass]="isVendedor() ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'">
-          {{ isVendedor() ? 'Vendedor' : (isSuperAdmin() ? 'Super Admin' : 'Administrador') }}
+              [ngClass]="isVendedor() ? 'bg-amber-100 text-amber-800' : (isSuperAdmin() ? 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300' : 'bg-blue-100 text-blue-800')">
+          {{ isVendedor() ? 'Vendedor' : (isSuperAdmin() ? 'Super Admin SaaS' : 'Administrador') }}
         </span>
       </div>
       <p class="mt-1 text-sm text-slate-500">
         {{ isVendedor()
             ? 'Monitorea tus ventas personales y productos asignados en tiempo real.'
-            : 'Métricas analíticas esenciales que transparentan la salud comercial y operativa de la tienda.' }}
+            : (isSuperAdmin()
+                ? 'Vista global analítica consolidada de la plataforma SaaS con métricas agregadas de todas las empresas y tiendas.'
+                : 'Métricas analíticas esenciales que transparentan la salud comercial y operativa de la tienda.') }}
       </p>
     </div>
 
@@ -78,6 +80,293 @@
       </button>
     </div>
   </div>
+
+  <!-- ── BANNER Y PANEL EJECUTIVO EXCLUSIVO SUPER ADMIN SAAS ── -->
+  @if (isSuperAdmin()) {
+    <div class="space-y-6">
+
+      <!-- BANNER DE NAVEGACIÓN Y RESUMEN -->
+      <div class="rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50/90 via-teal-50/60 to-emerald-50/90 p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-start sm:items-center gap-3.5">
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-md shadow-emerald-500/20">
+              <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-emerald-950 flex items-center gap-2">
+                Panel Maestro del Negocio SaaS
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-200 text-emerald-800">
+                  SaaS Executive Control
+                </span>
+              </h2>
+              <p class="mt-0.5 text-xs text-emerald-700/90">
+                Monitorea en tiempo real los ingresos recurrentes (MRR), retención de clientes (Churn), planes y vencimientos de suscripciones.
+              </p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <a routerLink="/admin/tenants" class="inline-flex items-center gap-1.5 rounded-xl bg-white border border-emerald-200 px-3.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 transition shadow-sm">
+              Empresas
+            </a>
+            <a routerLink="/admin/planes" class="inline-flex items-center gap-1.5 rounded-xl bg-white border border-emerald-200 px-3.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 transition shadow-sm">
+              Planes &amp; Cuotas
+            </a>
+            <a routerLink="/admin/facturacion-saas" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 transition">
+              Facturación SaaS
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 TARJETAS EJECUTIVAS SAAS -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- MRR -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">MRR (Ingreso Mensual Recurrente)</span>
+            <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+          </div>
+          <p class="mt-3 text-2xl font-extrabold tracking-tight text-slate-900">
+            ${{ (saasMetricas()?.mrr || 0) | number:'1.2-2' }}
+          </p>
+          <div class="mt-2 flex items-center gap-1.5 text-xs">
+            <span class="inline-flex items-center gap-0.5 font-semibold text-emerald-600">
+              <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
+              </svg>
+              +{{ saasMetricas()?.crecimientoMrrPorcentaje || 0 }}%
+            </span>
+            <span class="text-slate-400">vs mes anterior</span>
+          </div>
+        </div>
+
+        <!-- Tenants Activos -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tenants Activos</span>
+            <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
+              </svg>
+            </div>
+          </div>
+          <p class="mt-3 text-2xl font-extrabold tracking-tight text-slate-900">
+            {{ saasMetricas()?.tenantsActivos || 0 }} <span class="text-sm font-medium text-slate-400">/ {{ saasMetricas()?.totalTenants || 0 }}</span>
+          </p>
+          <div class="mt-2 text-xs text-slate-500 font-medium">
+            <span class="text-brand-primary font-semibold">+{{ saasMetricas()?.tenantsNuevosMes || 0 }}</span> nuevos en este mes
+          </div>
+        </div>
+
+        <!-- Churn Rate -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tasa de Churn (Cancelados)</span>
+            <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+              </svg>
+            </div>
+          </div>
+          <p class="mt-3 text-2xl font-extrabold tracking-tight text-slate-900">
+            {{ saasMetricas()?.tasaChurn || 0 }}%
+          </p>
+          <div class="mt-2 text-xs text-slate-500 font-medium">
+            {{ saasMetricas()?.tenantsCancelados || 0 }} baja{{ (saasMetricas()?.tenantsCancelados || 0) !== 1 ? 's' : '' }} registrada{{ (saasMetricas()?.tenantsCancelados || 0) !== 1 ? 's' : '' }}
+          </div>
+        </div>
+
+        <!-- Suscripciones por vencer -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Suscripciones por Vencer</span>
+            <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+          </div>
+          <p class="mt-3 text-2xl font-extrabold tracking-tight text-slate-900">
+            {{ saasMetricas()?.suscripcionesPorVencer?.length || 0 }}
+          </p>
+          <div class="mt-2 text-xs text-slate-500 font-medium">
+            Próximos 15 días a renovar
+          </div>
+        </div>
+      </div>
+
+      <!-- 2 GRÁFICOS / PANELES ANALÍTICOS SAAS -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Gráfico: Crecimiento de MRR Últimos 6 Meses -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Crecimiento de MRR (Últimos 6 Meses)</h3>
+              <p class="text-xs text-slate-500">Evolución de ingresos mensuales por suscripciones activas</p>
+            </div>
+            <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg ring-1 ring-emerald-200">
+              ${{ (saasMetricas()?.mrr || 0) | number:'1.2-2' }} actual
+            </span>
+          </div>
+
+          <!-- Barras de evolución -->
+          <div class="h-48 flex items-end justify-between gap-3 pt-6 border-b border-slate-100">
+            @for (mes of (saasMetricas()?.mrrHistorico6Meses || []); track mes.mes) {
+              <div class="flex-1 flex flex-col items-center gap-2 h-full justify-end group">
+                <span class="text-[10px] font-bold text-slate-700 opacity-0 group-hover:opacity-100 transition-opacity">
+                  ${{ mes.montoMrr }}
+                </span>
+                <div
+                  class="w-full max-w-[42px] rounded-t-lg bg-gradient-to-t from-brand-primary to-blue-500 group-hover:from-blue-600 group-hover:to-cyan-400 transition-all duration-300 shadow-sm"
+                  [style.height.%]="calcularPorcentajeAltura(mes.montoMrr)">
+                </div>
+                <span class="text-[11px] font-semibold text-slate-500 whitespace-nowrap pt-1">
+                  {{ mes.mes }}
+                </span>
+              </div>
+            }
+          </div>
+          <div class="mt-3 flex items-center justify-between text-xs text-slate-400">
+            <span>Fuente: cobros conciliados y contratos activos</span>
+            <span>Periodo de facturación mensual</span>
+          </div>
+        </div>
+
+        <!-- Distribución: Tenants por Plan Comercial -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Tenants por Plan Comercial</h3>
+              <p class="text-xs text-slate-500">Distribución de empresas y aportación económica al MRR</p>
+            </div>
+            <a routerLink="/admin/planes" class="text-xs font-semibold text-brand-primary hover:underline">
+              Ver límites →
+            </a>
+          </div>
+
+          <div class="space-y-4 pt-1">
+            @for (plan of (saasMetricas()?.tenantsPorPlan || []); track plan.planId) {
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-xs font-semibold">
+                  <div class="flex items-center gap-2">
+                    <span class="text-slate-800">{{ plan.planNombre }}</span>
+                    <span class="text-[11px] font-normal text-slate-400">
+                      ({{ plan.cantidadTenants }} empresa{{ plan.cantidadTenants !== 1 ? 's' : '' }})
+                    </span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <span class="text-slate-900 font-bold">${{ plan.mrrAportado }} MRR</span>
+                    <span class="text-brand-primary font-mono w-10 text-right">{{ plan.porcentaje }}%</span>
+                  </div>
+                </div>
+                <!-- Barra de progreso -->
+                <div class="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                  <div
+                    class="h-full rounded-full transition-all duration-500"
+                    [ngClass]="{
+                      'bg-emerald-500': plan.planNombre === 'Business',
+                      'bg-brand-primary': plan.planNombre === 'Pro',
+                      'bg-slate-400': plan.planNombre === 'Básico'
+                    }"
+                    [style.width.%]="plan.porcentaje">
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <span>Total de cuentas evaluadas: <strong>{{ saasMetricas()?.totalTenants || 0 }}</strong></span>
+            <span>100% de la base instalada</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- TABLA: SUSCRIPCIONES POR VENCER (7 O 15 DÍAS) -->
+      <section class="rounded-2xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
+        <div class="border-b border-slate-100 px-6 py-4 flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              Suscripciones Próximas a Vencer
+              <span class="text-xs font-medium text-slate-400">(Ventana de 15 días)</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">Empresas clientes que requieren renovación de plan o emisión de factura de suscripción</p>
+          </div>
+          <a routerLink="/admin/facturacion-saas" class="text-xs font-semibold text-brand-primary hover:underline">
+            Ir a Facturación SaaS →
+          </a>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-100">
+            <thead class="bg-slate-50/75">
+              <tr>
+                <th class="py-3 pl-6 pr-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Empresa Cliente</th>
+                <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Plan Actual</th>
+                <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Monto Mensual</th>
+                <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Fecha de Expiración</th>
+                <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Días Restantes</th>
+                <th class="pl-3 pr-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">Acción</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 bg-white">
+              @for (sub of (saasMetricas()?.suscripcionesPorVencer || []); track sub.tenantId) {
+                <tr class="hover:bg-slate-50/75 transition-colors">
+                  <td class="whitespace-nowrap py-3.5 pl-6 pr-3">
+                    <div class="text-sm font-semibold text-slate-900">{{ sub.tenantNombre }}</div>
+                    <div class="text-xs text-slate-400 font-mono">{{ sub.subdominio }}.saas.com</div>
+                  </td>
+                  <td class="whitespace-nowrap px-3 py-3.5 text-xs font-semibold text-slate-700">
+                    {{ sub.planNombre }}
+                  </td>
+                  <td class="whitespace-nowrap px-3 py-3.5 text-xs font-bold text-slate-900">
+                    ${{ sub.precioPlan }}/mes
+                  </td>
+                  <td class="whitespace-nowrap px-3 py-3.5 text-xs text-slate-500">
+                    {{ sub.fechaVencimiento | date:'dd/MM/yyyy' }}
+                  </td>
+                  <td class="whitespace-nowrap px-3 py-3.5">
+                    <span
+                      class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1"
+                      [ngClass]="sub.diasRestantes <= 7 ? 'bg-red-50 text-red-700 ring-red-200' : 'bg-amber-50 text-amber-700 ring-amber-200'">
+                      <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      {{ sub.diasRestantes }} día{{ sub.diasRestantes !== 1 ? 's' : '' }}
+                    </span>
+                  </td>
+                  <td class="whitespace-nowrap pl-3 pr-6 py-3.5 text-right">
+                    <a
+                      routerLink="/admin/facturacion-saas"
+                      class="rounded-lg bg-brand-primary/10 px-3 py-1.5 text-xs font-semibold text-brand-primary hover:bg-brand-primary/20 transition-colors">
+                      Simular Cobro
+                    </a>
+                  </td>
+                </tr>
+              }
+
+              @if ((saasMetricas()?.suscripcionesPorVencer || []).length === 0) {
+                <tr>
+                  <td colspan="6" class="py-8 text-center text-xs text-slate-400">
+                    ✓ No hay suscripciones que venzan en los próximos 15 días. Todas las cuentas están al día.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  }
 
   <!-- ── 2. BANDA EJECUTIVA DE 4 TARJETAS KPI (SE ADAPTA AUTOMÁTICAMENTE A HOY, 7 DÍAS O MES) ── -->
   @if (getBalanceMesData('BALANCE_DEL_MES'); as d) {

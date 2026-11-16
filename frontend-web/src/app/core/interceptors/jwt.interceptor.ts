@@ -13,6 +13,20 @@ import { AuthService } from '../services/auth.service';
  *  3. Captura errores HTTP 401 (token expirado / inválido) y ejecuta logout.
  */
 export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
+  // 1. Si la petición ya trae una cabecera Authorization explícita (ej. sesión de cliente en tienda pública), no sobrescribir
+  if (req.headers.has('Authorization')) {
+    return next(req);
+  }
+
+  // 2. Las rutas de cliente y tienda pública no deben heredar el token del panel administrativo
+  const isPublicOrClientUrl = req.url.includes('/api/cliente') ||
+                              req.url.includes('/api/v1/cliente') ||
+                              req.url.includes('/api/public') ||
+                              req.url.includes('/api/v1/tienda');
+  if (isPublicOrClientUrl) {
+    return next(req);
+  }
+
   const authService = inject(AuthService);
   const token = authService.getToken();
   const tenantId = authService.currentTenant();

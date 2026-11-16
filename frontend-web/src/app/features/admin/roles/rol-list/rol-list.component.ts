@@ -6,6 +6,21 @@ import { Rol, Permiso, RolCreateRequest, ModuloPermisos } from '../../../../core
 import { PermisoCampoService } from '../../../../core/services/permiso-campo.service';
 import { CampoProtegido, NivelPermisoCampo, PermisoCampoItem } from '../../../../core/models/permiso-campo.models';
 
+const CATALOGO_CAMPOS_DEFAULT: CampoProtegido[] = [
+    { clave: 'producto.precioCosto', recurso: 'producto', etiqueta: 'Costo Unitario de Variantes', sensible: true },
+    { clave: 'producto.precio', recurso: 'producto', etiqueta: 'Precio de Venta al Público', sensible: false },
+    { clave: 'producto.sku', recurso: 'producto', etiqueta: 'Código SKU / Referencia', sensible: false },
+    { clave: 'venta.utilidad', recurso: 'venta', etiqueta: 'Margen / Utilidad de Pedidos', sensible: true },
+    { clave: 'venta.total', recurso: 'venta', etiqueta: 'Monto Total de Venta', sensible: false },
+    { clave: 'venta.metodoPago', recurso: 'venta', etiqueta: 'Método de Pago', sensible: false },
+    { clave: 'cliente.telefono', recurso: 'cliente', etiqueta: 'Teléfono / WhatsApp de Clientes', sensible: false },
+    { clave: 'cliente.email', recurso: 'cliente', etiqueta: 'Correo Electrónico de Clientes', sensible: false },
+    { clave: 'cliente.ciNit', recurso: 'cliente', etiqueta: 'Cédula de Identidad / NIT', sensible: true },
+    { clave: 'cliente.fechaNacimiento', recurso: 'cliente', etiqueta: 'Fecha de Nacimiento de Clientes', sensible: true },
+    { clave: 'empleado.salario', recurso: 'empleado', etiqueta: 'Salario de Empleados', sensible: true },
+    { clave: 'empleado.telefono', recurso: 'empleado', etiqueta: 'Teléfono del Empleado', sensible: false }
+];
+
 @Component({
     selector: 'app-rol-list',
     standalone: true,
@@ -20,13 +35,18 @@ export class RolListComponent implements OnInit {
     tabActiva = signal<'roles' | 'campos'>('roles');
 
     // Estado para la matriz de permisos de campos
-    matrizCampos = signal<CampoProtegido[]>([]);
+    matrizCampos = signal<CampoProtegido[]>(CATALOGO_CAMPOS_DEFAULT);
     matrizRoles = signal<Rol[]>([]);
     matrizAsignaciones = signal<Map<string, NivelPermisoCampo>>(new Map());
     cambiosMatriz = signal<Map<string, NivelPermisoCampo>>(new Map());
     isGuardandoMatriz = signal<boolean>(false);
     mensajeExitoMatriz = signal<string | null>(null);
     recursoFiltro = signal<string>('todos');
+
+    // Estado para permisos de campos dentro del modal de rol (Crear/Editar o Modal individual de campos)
+    permisosCampoModal = signal<Map<string, NivelPermisoCampo>>(new Map());
+    isModalCamposRolOpen = signal<boolean>(false);
+    rolCamposSeleccionado = signal<Rol | null>(null);
 
     recursosDisponibles = computed(() => {
         const set = new Set(this.matrizCampos().map(c => c.recurso));
@@ -109,12 +129,12 @@ export class RolListComponent implements OnInit {
 
     agruparPermisosPorModulo(permisos: Permiso[]): ModuloPermisos[] {
         const grupos = new Map<string, Permiso[]>();
-        
+
         permisos.forEach(p => {
             const modulo = p.modulo || 'general';
             // Ignorar permisos sin módulo válido
             if (!modulo || modulo === 'general') return;
-            
+
             if (!grupos.has(modulo)) {
                 grupos.set(modulo, []);
             }
@@ -140,12 +160,20 @@ export class RolListComponent implements OnInit {
         this.todosSeleccionados.set(false);
         // Resetear estado de expansión de módulos
         this.modulosPermisos.update(mods => mods.map(m => ({ ...m, expandido: false, seleccionadoTodo: false, seleccionadoParcial: false })));
+
+        // Inicializar campos con default según sensibilidad
+        const mapa = new Map<string, NivelPermisoCampo>();
+        this.matrizCampos().forEach(c => {
+            mapa.set(c.clave, c.sensible ? 'OCULTO' : 'EDICION');
+        });
+        this.permisosCampoModal.set(mapa);
+
         this.isModalOpen.set(true);
     }
 
     abrirModalEditar(rol: Rol): void {
         if (rol.esGlobal) {
-            alert('Los roles globales del sistema son de solo lectura.');
+            this.abrirModalCamposRol(rol);
             return;
         }
 
@@ -153,13 +181,24 @@ export class RolListComponent implements OnInit {
         this.rolEditId.set(rol.id);
         this.errorMsg.set(null);
         this.rolForm.patchValue({ nombre: rol.nombre });
-        
+
         const permisosSet = new Set(rol.permisos.map(p => p.codigo));
         this.permisosSeleccionados.set(permisosSet);
-        
+
+        // Inicializar campos con los valores actuales del rol
+        const mapa = new Map<string, NivelPermisoCampo>();
+        this.matrizCampos().forEach(c => {
+            const key = `${rol.id}:${c.clave}`;
+            const nivel = this.cambiosMatriz().get(key) ||
+                          this.matrizAsignaciones().get(key) ||
+                          (c.sensible ? 'OCULTO' : 'EDICION');
+            mapa.set(c.clave, nivel);
+        });
+        this.permisosCampoModal.set(mapa);
+
         // Actualizar estado de selección y checkboxes de módulos
         this.actualizarEstadoModulos();
-        
+
         this.isModalOpen.set(true);
     }
 
@@ -175,7 +214,7 @@ export class RolListComponent implements OnInit {
             nuevos.add(codigo);
         }
         this.permisosSeleccionados.set(nuevos);
-        
+
         // Actualizar estado de selección del módulo
         this.actualizarEstadoModulos();
     }
@@ -193,10 +232,10 @@ export class RolListComponent implements OnInit {
     seleccionarTodoModulo(modulo: string, event: Event): void {
         const checkbox = event.target as HTMLInputElement;
         const seleccionar = checkbox.checked;
-        
+
         const nuevos = new Set(this.permisosSeleccionados());
         const moduloData = this.modulosPermisos().find(m => m.modulo === modulo);
-        
+
         if (moduloData) {
             moduloData.permisos.forEach(p => {
                 if (seleccionar) {
@@ -206,9 +245,9 @@ export class RolListComponent implements OnInit {
                 }
             });
             this.permisosSeleccionados.set(nuevos);
-            
+
             // Actualizar estado del módulo
-            this.modulosPermisos.update(mods => mods.map(m => 
+            this.modulosPermisos.update(mods => mods.map(m =>
                 m.modulo === modulo ? { ...m, seleccionadoTodo: seleccionar } : m
             ));
         }
@@ -220,9 +259,9 @@ export class RolListComponent implements OnInit {
             const permisosModulo = m.permisos.map(p => p.codigo);
             const todosSeleccionados = permisosModulo.length > 0 && permisosModulo.every(c => seleccionados.has(c));
             const parcialSeleccionado = !todosSeleccionados && permisosModulo.some(c => seleccionados.has(c));
-            return { 
-                ...m, 
-                seleccionadoTodo: todosSeleccionados, 
+            return {
+                ...m,
+                seleccionadoTodo: todosSeleccionados,
                 seleccionadoParcial: parcialSeleccionado,
                 expandido: m.expandido || (this.isEditMode() && (todosSeleccionados || parcialSeleccionado))
             };
@@ -236,14 +275,14 @@ export class RolListComponent implements OnInit {
     seleccionarTodos(event: Event): void {
         const checkbox = event.target as HTMLInputElement;
         const seleccionar = checkbox.checked;
-        
+
         if (seleccionar) {
             const todosLosCodigos = this.permisos().map(p => p.codigo);
             this.permisosSeleccionados.set(new Set(todosLosCodigos));
         } else {
             this.permisosSeleccionados.set(new Set());
         }
-        
+
         this.todosSeleccionados.set(seleccionar);
         this.actualizarEstadoModulos();
     }
@@ -268,6 +307,26 @@ export class RolListComponent implements OnInit {
 
         operation.subscribe({
             next: (rolGuardado) => {
+                const targetRolId = this.isEditMode() ? this.rolEditId()! : rolGuardado.id;
+
+                // Guardar permisos a nivel de campo configurados en el modal para este rol
+                const itemsCampo: PermisoCampoItem[] = Array.from(this.permisosCampoModal().entries()).map(
+                    ([claveCampo, nivel]) => ({
+                        rolId: targetRolId,
+                        claveCampo,
+                        nivel
+                    })
+                );
+
+                if (itemsCampo.length > 0) {
+                    this.permisoCampoService.guardarPermisos(itemsCampo).subscribe({
+                        next: () => {
+                            this.cargarMatrizCampos();
+                        },
+                        error: (err) => console.error('Error al guardar permisos de campos para el rol:', err)
+                    });
+                }
+
                 if (this.isEditMode()) {
                     this.roles.update(list => list.map(r => r.id === rolGuardado.id ? rolGuardado : r));
                 } else {
@@ -323,12 +382,78 @@ export class RolListComponent implements OnInit {
         return this.permisosSeleccionados().has(codigo);
     }
 
+    // ─── Métodos para Permisos de Campo dentro de Modales (Crear / Editar / Individual) ───
+
+    getNivelModalCampo(claveCampo: string): NivelPermisoCampo {
+        if (this.permisosCampoModal().has(claveCampo)) {
+            return this.permisosCampoModal().get(claveCampo)!;
+        }
+        const c = this.matrizCampos().find(item => item.clave === claveCampo);
+        return c?.sensible ? 'OCULTO' : 'EDICION';
+    }
+
+    setNivelModalCampo(claveCampo: string, nivel: NivelPermisoCampo): void {
+        this.permisosCampoModal.update(mapa => {
+            const nuevo = new Map(mapa);
+            nuevo.set(claveCampo, nivel);
+            return nuevo;
+        });
+    }
+
+    abrirModalCamposRol(rol: Rol): void {
+        this.rolCamposSeleccionado.set(rol);
+        const mapa = new Map<string, NivelPermisoCampo>();
+        this.matrizCampos().forEach(c => {
+            const key = `${rol.id}:${c.clave}`;
+            const nivel = this.cambiosMatriz().get(key) ||
+                          this.matrizAsignaciones().get(key) ||
+                          (c.sensible ? 'OCULTO' : 'EDICION');
+            mapa.set(c.clave, nivel);
+        });
+        this.permisosCampoModal.set(mapa);
+        this.isModalCamposRolOpen.set(true);
+    }
+
+    cerrarModalCamposRol(): void {
+        this.isModalCamposRolOpen.set(false);
+        this.rolCamposSeleccionado.set(null);
+    }
+
+    guardarModalCamposRol(): void {
+        const rol = this.rolCamposSeleccionado();
+        if (!rol) return;
+
+        this.isSubmitting.set(true);
+        const items: PermisoCampoItem[] = Array.from(this.permisosCampoModal().entries()).map(
+            ([claveCampo, nivel]) => ({
+                rolId: rol.id,
+                claveCampo,
+                nivel
+            })
+        );
+
+        this.permisoCampoService.guardarPermisos(items).subscribe({
+            next: () => {
+                this.isSubmitting.set(false);
+                this.cerrarModalCamposRol();
+                this.cargarMatrizCampos();
+            },
+            error: (err) => {
+                this.isSubmitting.set(false);
+                console.error('Error al guardar permisos de campos del rol:', err);
+                const detalle = err.error?.message || err.error?.detail || err.message || '';
+                alert('No se pudieron guardar los permisos de campos del rol. ' + (detalle ? '(' + detalle + ')' : ''));
+            }
+        });
+    }
+
     // ─── Métodos para Matriz de Permisos de Campos ────────────────────────────
 
     cargarMatrizCampos(): void {
         this.permisoCampoService.getMatriz().subscribe({
             next: (data) => {
-                this.matrizCampos.set(data.campos || []);
+                const campos = (data.campos && data.campos.length > 0) ? data.campos : CATALOGO_CAMPOS_DEFAULT;
+                this.matrizCampos.set(campos);
                 const rolesValidos = (data.roles || []).filter(
                     r => r.nombre !== 'ROLE_SUPER_ADMIN' && r.nombre !== 'ROLE_CLIENTE'
                 );
@@ -342,7 +467,12 @@ export class RolListComponent implements OnInit {
                 this.cambiosMatriz.set(new Map());
             },
             error: (err) => {
-                console.error('Error al cargar la matriz de campos:', err);
+                console.error('Error al cargar la matriz de campos desde backend:', err);
+                this.matrizCampos.set(CATALOGO_CAMPOS_DEFAULT);
+                const rolesValidos = (this.roles() || []).filter(
+                    r => r.nombre !== 'ROLE_SUPER_ADMIN' && r.nombre !== 'ROLE_CLIENTE'
+                );
+                this.matrizRoles.set(rolesValidos);
             }
         });
     }

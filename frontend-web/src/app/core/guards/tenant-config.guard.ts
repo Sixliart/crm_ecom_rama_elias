@@ -12,7 +12,7 @@ export const tenantConfigGuard: CanActivateFn = () => {
   const router = inject(Router);
 
   const user = authService.currentUser();
-  if (user?.rol === 'ROLE_ADMIN_EMPRESA' && user.tenantId != null) {
+  if (user?.rol === 'ROLE_SUPER_ADMIN' || (user?.rol === 'ROLE_ADMIN_EMPRESA' && user.tenantId != null)) {
     return true;
   }
 

@@ -3,8 +3,10 @@ package com.saas.crm.controller.admin;
 import com.saas.crm.domain.entity.Usuario;
 import com.saas.crm.dto.reporte.*;
 import com.saas.crm.service.FastApiClientService;
+import com.saas.crm.service.reporte.ReporteAnaliticoNativeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -15,13 +17,14 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 /**
- * Controlador Proxy para el Módulo de Reportes y Analítica Comercial Multi-Tenant.
+ * Controlador para el Módulo de Reportes y Analítica Comercial Multi-Tenant.
  *
  * <p>Base URL: {@code /api/v1/admin/reportes}</p>
  * <p>Acceso restringido a {@code ROLE_ADMIN_EMPRESA} y {@code ROLE_SUPER_ADMIN}.</p>
  *
- * <p>Resuelve el {@code tenantId} de forma segura desde el {@link Usuario} en sesión
- * autenticado y delega las operaciones analíticas al microservicio FastAPI.</p>
+ * <p>Ejecuta el cálculo analítico directamente en PostgreSQL vía {@link ReporteAnaliticoNativeService}
+ * de forma 100% autónoma en Spring Boot. Si se activa explícitamente {@code fastapi.client.enabled=true},
+ * intentará delegar a FastAPI con recuperación automática transparente si el servicio externo no responde.</p>
  */
 @RestController
 @RequestMapping("/api/v1/admin/reportes")
@@ -31,11 +34,13 @@ import java.util.UUID;
 public class ReporteController {
 
     private final FastApiClientService fastApiClientService;
+    private final ReporteAnaliticoNativeService reporteAnaliticoNativeService;
+
+    @Value("${fastapi.client.enabled:false}")
+    private boolean fastApiEnabled;
 
     /**
      * Retorna los KPIs ejecutivos resumidos del mes en curso para el tenant autenticado.
-     *
-     * <p>GET {@code /api/v1/admin/reportes/kpis-resumen}</p>
      */
     @GetMapping("/kpis-resumen")
     public ResponseEntity<KpiResumenDTO> getKpisResumen(
@@ -43,13 +48,19 @@ public class ReporteController {
             @RequestParam(required = false) UUID tenantId) {
 
         UUID resolvedTenantId = fastApiClientService.resolverTenantId(usuarioAuth, tenantId);
-        return ResponseEntity.ok(fastApiClientService.obtenerKpisResumen(resolvedTenantId));
+
+        if (fastApiEnabled) {
+            try {
+                return ResponseEntity.ok(fastApiClientService.obtenerKpisResumen(resolvedTenantId));
+            } catch (Exception e) {
+                log.warn("FastAPI no disponible para kpis-resumen ({}), ejecutando cálculo nativo en Spring Boot", e.getMessage());
+            }
+        }
+        return ResponseEntity.ok(reporteAnaliticoNativeService.obtenerKpisResumen(resolvedTenantId));
     }
 
     /**
      * Retorna el análisis de ventas cronológico, ventas por sucursal y top productos.
-     *
-     * <p>GET {@code /api/v1/admin/reportes/ventas-rendimiento?fechaInicio=...&fechaFin=...}</p>
      */
     @GetMapping("/ventas-rendimiento")
     public ResponseEntity<VentasRendimientoDTO> getVentasRendimiento(
@@ -59,13 +70,19 @@ public class ReporteController {
             @RequestParam(required = false) UUID tenantId) {
 
         UUID resolvedTenantId = fastApiClientService.resolverTenantId(usuarioAuth, tenantId);
-        return ResponseEntity.ok(fastApiClientService.obtenerVentasRendimiento(resolvedTenantId, fechaInicio, fechaFin));
+
+        if (fastApiEnabled) {
+            try {
+                return ResponseEntity.ok(fastApiClientService.obtenerVentasRendimiento(resolvedTenantId, fechaInicio, fechaFin));
+            } catch (Exception e) {
+                log.warn("FastAPI no disponible para ventas-rendimiento ({}), ejecutando cálculo nativo en Spring Boot", e.getMessage());
+            }
+        }
+        return ResponseEntity.ok(reporteAnaliticoNativeService.obtenerVentasRendimiento(resolvedTenantId, fechaInicio, fechaFin));
     }
 
     /**
      * Retorna el embudo de conversión de prospectos CRM (Pipeline Funnel).
-     *
-     * <p>GET {@code /api/v1/admin/reportes/crm-funnel}</p>
      */
     @GetMapping("/crm-funnel")
     public ResponseEntity<CrmFunnelDTO> getCrmFunnel(
@@ -73,13 +90,19 @@ public class ReporteController {
             @RequestParam(required = false) UUID tenantId) {
 
         UUID resolvedTenantId = fastApiClientService.resolverTenantId(usuarioAuth, tenantId);
-        return ResponseEntity.ok(fastApiClientService.obtenerCrmFunnel(resolvedTenantId));
+
+        if (fastApiEnabled) {
+            try {
+                return ResponseEntity.ok(fastApiClientService.obtenerCrmFunnel(resolvedTenantId));
+            } catch (Exception e) {
+                log.warn("FastAPI no disponible para crm-funnel ({}), ejecutando cálculo nativo en Spring Boot", e.getMessage());
+            }
+        }
+        return ResponseEntity.ok(reporteAnaliticoNativeService.obtenerCrmFunnel(resolvedTenantId));
     }
 
     /**
      * Retorna el ranking de clientes por Customer Lifetime Value (CLV).
-     *
-     * <p>GET {@code /api/v1/admin/reportes/clv?limit=10}</p>
      */
     @GetMapping("/clv")
     public ResponseEntity<ClvRankingDTO> getClv(
@@ -88,6 +111,14 @@ public class ReporteController {
             @RequestParam(required = false) UUID tenantId) {
 
         UUID resolvedTenantId = fastApiClientService.resolverTenantId(usuarioAuth, tenantId);
-        return ResponseEntity.ok(fastApiClientService.obtenerClv(resolvedTenantId, limit));
+
+        if (fastApiEnabled) {
+            try {
+                return ResponseEntity.ok(fastApiClientService.obtenerClv(resolvedTenantId, limit));
+            } catch (Exception e) {
+                log.warn("FastAPI no disponible para clv ({}), ejecutando cálculo nativo en Spring Boot", e.getMessage());
+            }
+        }
+        return ResponseEntity.ok(reporteAnaliticoNativeService.obtenerClv(resolvedTenantId, limit));
     }
 }

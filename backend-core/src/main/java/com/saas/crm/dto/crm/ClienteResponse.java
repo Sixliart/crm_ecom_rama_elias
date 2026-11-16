@@ -16,6 +16,7 @@ import java.util.UUID;
 public record ClienteResponse(
         UUID id,
         String razonSocialONombre,
+        @CampoProtegido("cliente.ciNit")
         String ciNit,
         @CampoProtegido("cliente.email")
         String email,

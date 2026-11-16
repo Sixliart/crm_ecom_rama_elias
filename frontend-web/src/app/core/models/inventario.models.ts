@@ -142,6 +142,7 @@ export interface Producto {
   categoriaId: number | null;
   nombre: string;
   descripcion: string | null;
+  imagenUrl?: string | null;
   activo: boolean;
   variantes: VarianteProducto[];
   createdAt: string; // ISO-8601
@@ -155,6 +156,7 @@ export interface ProductoCreateRequest {
   nombre: string;
   descripcion?: string;
   categoriaId?: number | null;
+  imagenUrl?: string | null;
   variantes: VarianteCreateRequest[];
 }
 
@@ -166,6 +168,7 @@ export interface ProductoUpdateRequest {
   nombre: string;
   descripcion?: string;
   categoriaId?: number | null;
+  imagenUrl?: string | null;
 }
 
 // ─── Stock por Sucursal ───────────────────────────────────────────────────────

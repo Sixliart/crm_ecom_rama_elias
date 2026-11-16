@@ -36,4 +36,9 @@ public interface TenantRepository extends JpaRepository<Tenant, UUID> {
      * @return tenant envuelto en Optional
      */
     Optional<Tenant> findBySubdominioIgnoreCase(String subdominio);
+
+    /**
+     * Cuenta cuántos tenants están suscritos a un plan específico.
+     */
+    long countByPlanSaaSId(Integer planId);
 }

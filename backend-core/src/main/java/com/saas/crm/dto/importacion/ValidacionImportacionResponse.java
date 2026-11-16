@@ -21,3 +21,4 @@ public class ValidacionImportacionResponse {
     private boolean tieneDatosExistentes;
     private Map<String, Long> resumenDatosExistentes;
 }
+

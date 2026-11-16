@@ -24,8 +24,10 @@ import java.util.UUID;
 public record VarianteResponse(
         UUID id,
         UUID productoId,
+        @CampoProtegido("producto.sku")
         String sku,
         String nombreVariante,
+        @CampoProtegido("producto.precio")
         BigDecimal precio,
         @CampoProtegido("producto.precioCosto")
         BigDecimal costo,

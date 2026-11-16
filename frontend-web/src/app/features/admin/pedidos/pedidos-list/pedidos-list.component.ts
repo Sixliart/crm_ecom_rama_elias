@@ -191,7 +191,7 @@ export class PedidosListComponent implements OnInit {
 
     return list.filter(p => {
       const matchEstado = estado === 'TODOS' || p.estado === estado;
-      const matchTexto = !texto || 
+      const matchTexto = !texto ||
         p.numeroPedido.toLowerCase().includes(texto) ||
         (p.clienteNombre && p.clienteNombre.toLowerCase().includes(texto)) ||
         (p.nombreComprador && p.nombreComprador.toLowerCase().includes(texto)) ||
@@ -288,7 +288,7 @@ export class PedidosListComponent implements OnInit {
     this.nuevoPedidoSucursalId.set(predeterminadaId);
     this.nuevoPedidoClienteId.set(null);
     this.nuevoPedidoMetodoPago.set('EFECTIVO');
-    
+
     // Iniciar con una línea vacía lista para agregar
     this.lineasPedido.set([{
       varianteId: '',
@@ -697,11 +697,11 @@ export class PedidosListComponent implements OnInit {
   }
 
   private generarHtmlTicket80mm(pedido: PedidoDetail): string {
-    const nombreComercial = this.tenantConfigService?.configuracion()?.nombreComercial 
-      || this.authService.currentUser()?.nombreTenant 
+    const nombreComercial = this.tenantConfigService?.configuracion()?.nombreComercial
+      || this.authService.currentUser()?.nombreTenant
       || 'COMERCIO SAAS';
     const logoUrl = this.tenantConfigService?.configuracion()?.logoUrl;
-    const fechaHora = pedido.createdAt 
+    const fechaHora = pedido.createdAt
       ? new Date(pedido.createdAt).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })
       : new Date().toLocaleString('es-ES');
 
@@ -830,12 +830,12 @@ export class PedidosListComponent implements OnInit {
   }
 
   private generarHtmlNotaVentaA4(pedido: PedidoDetail): string {
-    const nombreComercial = this.tenantConfigService?.configuracion()?.nombreComercial 
-      || this.authService.currentUser()?.nombreTenant 
+    const nombreComercial = this.tenantConfigService?.configuracion()?.nombreComercial
+      || this.authService.currentUser()?.nombreTenant
       || 'Comercio SaaS';
     const logoUrl = this.tenantConfigService?.configuracion()?.logoUrl;
     const subdominio = this.tenantConfigService?.configuracion()?.subdominio;
-    const fechaHora = pedido.createdAt 
+    const fechaHora = pedido.createdAt
       ? new Date(pedido.createdAt).toLocaleString('es-ES', { dateStyle: 'full', timeStyle: 'short' })
       : new Date().toLocaleString('es-ES');
 

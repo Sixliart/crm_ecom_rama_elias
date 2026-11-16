@@ -17,7 +17,13 @@ export function permisoGuard(permisoRequerido: string): CanActivateFn {
     const authService = inject(AuthService);
     const router = inject(Router);
 
-    const userPermisos = authService.currentUser()?.permisos || [];
+    const currentUser = authService.currentUser();
+    // SuperAdmin tiene acceso global a todos los módulos sin restricción por permiso modular
+    if (currentUser?.rol === 'ROLE_SUPER_ADMIN') {
+      return true;
+    }
+
+    const userPermisos = currentUser?.permisos || [];
     
     // Si el usuario tiene el permiso requerido, permitir acceso
     if (userPermisos.includes(permisoRequerido)) {

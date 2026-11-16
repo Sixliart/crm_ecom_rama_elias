@@ -1,0 +1,647 @@
+<div class="h-full flex flex-col overflow-hidden bg-slate-100">
+  <!-- Cabecera principal -->
+  <header class="bg-white border-b border-slate-200 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shrink-0 shadow-xs">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-blue-600/10 text-blue-600 flex items-center justify-center font-bold text-lg">
+        🎨
+      </div>
+      <div>
+        <h1 class="text-xl font-bold text-slate-900 leading-tight">Personalizar Tienda</h1>
+        <p class="text-xs text-slate-500">Diseña el tema visual, paleta de colores, tipografías y banners de tu tienda pública</p>
+      </div>
+    </div>
+
+    <!-- Botonera de acciones -->
+    <div class="flex items-center gap-3">
+      <button
+        type="button"
+        (click)="abrirTiendaPublica()"
+        class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl shadow-xs transition cursor-pointer"
+        title="Ver tienda pública en una pestaña nueva"
+      >
+        <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+        </svg>
+        <span>Ver mi tienda</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="restablecerValores()"
+        [disabled]="guardando()"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition cursor-pointer disabled:opacity-50"
+      >
+        <span>Restablecer por defecto</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="guardar()"
+        [disabled]="guardando() || cargando()"
+        class="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 active:scale-95 rounded-xl shadow-md transition cursor-pointer disabled:opacity-50"
+      >
+        @if (guardando()) {
+          <svg class="animate-spin -ml-1 mr-1 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+          </svg>
+          <span>Guardando...</span>
+        } @else {
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+          </svg>
+          <span>Guardar Cambios</span>
+        }
+      </button>
+    </div>
+  </header>
+
+  <!-- Mensajes de Alerta -->
+  @if (mensajeExito()) {
+    <div class="mx-6 mt-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between text-xs text-emerald-800 shadow-xs animate-fade-in">
+      <div class="flex items-center gap-2">
+        <span class="text-emerald-600 font-bold">✓</span>
+        <span>{{ mensajeExito() }}</span>
+      </div>
+      <button (click)="mensajeExito.set(null)" class="text-emerald-700 hover:text-emerald-900 font-bold ml-2">✕</button>
+    </div>
+  }
+
+  @if (mensajeError()) {
+    <div class="mx-6 mt-4 p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center justify-between text-xs text-rose-800 shadow-xs animate-fade-in">
+      <div class="flex items-center gap-2">
+        <span class="text-rose-600 font-bold">⚠️</span>
+        <span>{{ mensajeError() }}</span>
+      </div>
+      <button (click)="mensajeError.set(null)" class="text-rose-700 hover:text-rose-900 font-bold ml-2">✕</button>
+    </div>
+  }
+
+  <!-- Contenedor Dividido: Formulario a la izquierda y Previsualización a la derecha -->
+  <div class="flex-1 overflow-hidden flex flex-col lg:flex-row p-6 gap-6">
+
+    <!-- ─── PANEL DE EDICIÓN (IZQUIERDA) ─── -->
+    <div class="w-full lg:w-[480px] xl:w-[520px] bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden shrink-0">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+          <span>🛠️ Controles de Estilo</span>
+        </h2>
+        <span class="text-[11px] text-slate-400">Edición en tiempo real</span>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 space-y-6">
+
+        <!-- Sección: Paleta de Colores -->
+        <div>
+          <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+            <span>Paleta de Colores Básica</span>
+          </h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <!-- Primario -->
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Color Primario</label>
+              <div class="flex items-center gap-2">
+                <input
+                  type="color"
+                  [ngModel]="tema().colorPrimario"
+                  (ngModelChange)="actualizarColor('colorPrimario', $event)"
+                  class="w-9 h-9 rounded-lg border border-slate-300 cursor-pointer color-picker-input shrink-0"
+                />
+                <input
+                  type="text"
+                  [ngModel]="tema().colorPrimario"
+                  (ngModelChange)="actualizarColor('colorPrimario', $event)"
+                  class="flex-1 text-xs font-mono font-medium px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg uppercase"
+                />
+              </div>
+              <p class="text-[10px] text-slate-400 mt-1">Botones principales, tags activos, acentos</p>
+            </div>
+
+            <!-- Secundario -->
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Color Secundario</label>
+              <div class="flex items-center gap-2">
+                <input
+                  type="color"
+                  [ngModel]="tema().colorSecundario"
+                  (ngModelChange)="actualizarColor('colorSecundario', $event)"
+                  class="w-9 h-9 rounded-lg border border-slate-300 cursor-pointer color-picker-input shrink-0"
+                />
+                <input
+                  type="text"
+                  [ngModel]="tema().colorSecundario"
+                  (ngModelChange)="actualizarColor('colorSecundario', $event)"
+                  class="flex-1 text-xs font-mono font-medium px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg uppercase"
+                />
+              </div>
+              <p class="text-[10px] text-slate-400 mt-1">Bordes secundarios, barras o contrastes</p>
+            </div>
+
+            <!-- Acento -->
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Color de Acento</label>
+              <div class="flex items-center gap-2">
+                <input
+                  type="color"
+                  [ngModel]="tema().colorAcento"
+                  (ngModelChange)="actualizarColor('colorAcento', $event)"
+                  class="w-9 h-9 rounded-lg border border-slate-300 cursor-pointer color-picker-input shrink-0"
+                />
+                <input
+                  type="text"
+                  [ngModel]="tema().colorAcento"
+                  (ngModelChange)="actualizarColor('colorAcento', $event)"
+                  class="flex-1 text-xs font-mono font-medium px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg uppercase"
+                />
+              </div>
+              <p class="text-[10px] text-slate-400 mt-1">Detalles luminosos e íconos destacados</p>
+            </div>
+
+            <!-- Fondo -->
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Color de Fondo</label>
+              <div class="flex items-center gap-2">
+                <input
+                  type="color"
+                  [ngModel]="tema().colorFondo"
+                  (ngModelChange)="actualizarColor('colorFondo', $event)"
+                  class="w-9 h-9 rounded-lg border border-slate-300 cursor-pointer color-picker-input shrink-0"
+                />
+                <input
+                  type="text"
+                  [ngModel]="tema().colorFondo"
+                  (ngModelChange)="actualizarColor('colorFondo', $event)"
+                  class="flex-1 text-xs font-mono font-medium px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg uppercase"
+                />
+              </div>
+              <p class="text-[10px] text-slate-400 mt-1">Fondo general de la tienda</p>
+            </div>
+
+            <!-- Texto -->
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 sm:col-span-2">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Color de Texto</label>
+              <div class="flex items-center gap-2">
+                <input
+                  type="color"
+                  [ngModel]="tema().colorTexto"
+                  (ngModelChange)="actualizarColor('colorTexto', $event)"
+                  class="w-9 h-9 rounded-lg border border-slate-300 cursor-pointer color-picker-input shrink-0"
+                />
+                <input
+                  type="text"
+                  [ngModel]="tema().colorTexto"
+                  (ngModelChange)="actualizarColor('colorTexto', $event)"
+                  class="flex-1 text-xs font-mono font-medium px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg uppercase"
+                />
+              </div>
+              <p class="text-[10px] text-slate-400 mt-1">Color tipográfico principal para textos y párrafos</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sección: Degradado del Hero Banner -->
+        <div>
+          <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+            <span>Degradado del Hero Banner</span>
+          </h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Color Inicio</label>
+              <div class="flex items-center gap-2">
+                <input
+                  type="color"
+                  [ngModel]="tema().heroColorInicio"
+                  (ngModelChange)="actualizarColor('heroColorInicio', $event)"
+                  class="w-9 h-9 rounded-lg border border-slate-300 cursor-pointer color-picker-input shrink-0"
+                />
+                <input
+                  type="text"
+                  [ngModel]="tema().heroColorInicio"
+                  (ngModelChange)="actualizarColor('heroColorInicio', $event)"
+                  class="flex-1 text-xs font-mono font-medium px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg uppercase"
+                />
+              </div>
+            </div>
+
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Color Fin</label>
+              <div class="flex items-center gap-2">
+                <input
+                  type="color"
+                  [ngModel]="tema().heroColorFin"
+                  (ngModelChange)="actualizarColor('heroColorFin', $event)"
+                  class="w-9 h-9 rounded-lg border border-slate-300 cursor-pointer color-picker-input shrink-0"
+                />
+                <input
+                  type="text"
+                  [ngModel]="tema().heroColorFin"
+                  (ngModelChange)="actualizarColor('heroColorFin', $event)"
+                  class="flex-1 text-xs font-mono font-medium px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg uppercase"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Muestra rápida del degradado generado -->
+          <div
+            class="h-9 mt-3 rounded-xl border border-slate-300 shadow-inner flex items-center justify-center text-[11px] font-semibold text-white drop-shadow"
+            [style.background]="'linear-gradient(135deg, ' + tema().heroColorInicio + ', ' + tema().heroColorFin + ')'"
+          >
+            Vista previa del degradado
+          </div>
+        </div>
+
+        <!-- Sección: Tipografías (Google Fonts) -->
+        <div>
+          <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+            <span>Tipografía (Google Fonts)</span>
+          </h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Fuente de Títulos</label>
+              <select
+                [(ngModel)]="tema().fuenteTitulos"
+                (ngModelChange)="onFuenteChange()"
+                class="w-full text-xs font-semibold bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                @for (font of fontsList; track font.nombre) {
+                  <option [value]="font.nombre">{{ font.nombre }} ({{ font.categoria }})</option>
+                }
+              </select>
+            </div>
+
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Fuente de Texto</label>
+              <select
+                [(ngModel)]="tema().fuenteTexto"
+                (ngModelChange)="onFuenteChange()"
+                class="w-full text-xs font-semibold bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                @for (font of fontsList; track font.nombre) {
+                  <option [value]="font.nombre">{{ font.nombre }} ({{ font.categoria }})</option>
+                }
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sección: Logotipo e Imagen de Banner -->
+        <div>
+          <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span>Multimedia (Logo y Banner)</span>
+          </h3>
+
+          <!-- Subida de Logo -->
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 mb-3.5">
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-bold text-slate-700">Logo de la Tienda</label>
+              @if (tema().logoUrl) {
+                <button
+                  type="button"
+                  (click)="eliminarLogo()"
+                  class="text-[11px] font-semibold text-rose-600 hover:text-rose-800 cursor-pointer"
+                >
+                  Quitar logo
+                </button>
+              }
+            </div>
+
+            <div class="flex items-center gap-3">
+              @if (logoUrlResuelto()) {
+                <img
+                  [src]="logoUrlResuelto()"
+                  alt="Logo Tienda"
+                  class="w-14 h-14 rounded-xl object-contain bg-white border border-slate-200 p-1 shadow-xs shrink-0"
+                />
+              } @else {
+                <div class="w-14 h-14 rounded-xl bg-white border border-dashed border-slate-300 flex items-center justify-center text-xl text-slate-400 shrink-0">
+                  🏪
+                </div>
+              }
+
+              <div class="flex-1">
+                <input
+                  #logoFileInput
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  (change)="onLogoSeleccionado($event)"
+                  class="hidden"
+                />
+                <button
+                  type="button"
+                  (click)="logoFileInput.click()"
+                  [disabled]="subiendoLogo()"
+                  class="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-semibold text-slate-700 shadow-2xs transition cursor-pointer disabled:opacity-50"
+                >
+                  @if (subiendoLogo()) {
+                    <span>Subiendo logo...</span>
+                  } @else {
+                    <span>{{ tema().logoUrl ? 'Cambiar logo' : 'Subir logo (PNG, JPG, WEBP)' }}</span>
+                  }
+                </button>
+                <p class="text-[10px] text-slate-400 mt-1">Máx. 2 MB. Aparece en el encabezado de la tienda pública.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subida de Banner -->
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-bold text-slate-700">Banner de Fondo para el Hero</label>
+              @if (tema().heroImagenUrl) {
+                <button
+                  type="button"
+                  (click)="eliminarBanner()"
+                  class="text-[11px] font-semibold text-rose-600 hover:text-rose-800 cursor-pointer"
+                >
+                  Quitar banner
+                </button>
+              }
+            </div>
+
+            <!-- Recomendación de Dimensiones y Ajuste Automático -->
+            <div class="mb-3 px-3 py-2 bg-blue-50/70 border border-blue-200/80 rounded-lg text-[11px] text-blue-900 flex items-start gap-2">
+              <span class="text-blue-600 font-bold shrink-0">📐</span>
+              <div>
+                <p class="font-semibold text-blue-950">Dimensiones recomendadas: 1920 × 600 px (o relación 16:9 / 3:1).</p>
+                <p class="text-blue-800/90 text-[10px] mt-0.5">
+                  <strong>Ajuste inteligente:</strong> Si usas una foto cuadrada o vertical, el hero aplicará un recorte centrado automático (cover) adaptándose a cualquier pantalla sin deformar la imagen.
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+              @if (heroImagenUrlResuelta()) {
+                <div
+                  class="w-24 h-14 rounded-xl bg-cover bg-center border border-slate-200 shadow-xs shrink-0"
+                  [style.backgroundImage]="'url(&quot;' + heroImagenUrlResuelta() + '&quot;)'"
+                ></div>
+              } @else {
+                <div class="w-24 h-14 rounded-xl bg-white border border-dashed border-slate-300 flex items-center justify-center text-xs text-slate-400 shrink-0">
+                  Sin imagen
+                </div>
+              }
+
+              <div class="flex-1">
+                <input
+                  #bannerFileInput
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  (change)="onBannerSeleccionado($event)"
+                  class="hidden"
+                />
+                <button
+                  type="button"
+                  (click)="bannerFileInput.click()"
+                  [disabled]="subiendoBanner()"
+                  class="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-semibold text-slate-700 shadow-2xs transition cursor-pointer disabled:opacity-50"
+                >
+                  @if (subiendoBanner()) {
+                    <span>Subiendo banner...</span>
+                  } @else {
+                    <span>{{ tema().heroImagenUrl ? 'Cambiar banner' : 'Subir banner (PNG, JPG, WEBP)' }}</span>
+                  }
+                </button>
+                <p class="text-[10px] text-slate-400 mt-1">Máx. 2 MB. Sustituye el fondo del hero con overlay para legibilidad.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ─── PREVISUALIZACIÓN EN VIVO (DERECHA) ─── -->
+    <div class="flex-1 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+      <!-- Barra superior de la vista previa -->
+      <div class="p-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>Vista Previa en Vivo</span>
+          </span>
+          <span class="text-xs text-slate-400 hidden sm:inline">| /tienda/{{ tenantSlug() }}</span>
+        </div>
+
+        <div class="flex items-center gap-1 bg-slate-200/80 p-1 rounded-xl">
+          <button
+            type="button"
+            (click)="previewMode.set('desktop')"
+            [class]="previewMode() === 'desktop' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'"
+            class="px-2.5 py-1 text-xs rounded-lg transition flex items-center gap-1.5 cursor-pointer"
+          >
+            <span>🖥️</span>
+            <span class="hidden md:inline">Desktop</span>
+          </button>
+          <button
+            type="button"
+            (click)="previewMode.set('mobile')"
+            [class]="previewMode() === 'mobile' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'"
+            class="px-2.5 py-1 text-xs rounded-lg transition flex items-center gap-1.5 cursor-pointer"
+          >
+            <span>📱</span>
+            <span class="hidden md:inline">Móvil</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Lienzo de renderizado de la tienda pública con variables CSS aplicadas -->
+      <div class="flex-1 overflow-y-auto p-4 flex justify-center bg-slate-200/60">
+        <div
+          [class]="previewMode() === 'mobile' ? 'w-[375px] max-w-full shadow-2xl rounded-3xl border-8 border-slate-800 overflow-hidden' : 'w-full shadow-md rounded-xl'"
+          class="bg-white flex flex-col transition-all duration-300 overflow-x-hidden min-h-[620px]"
+          [style.--color-primario]="tema().colorPrimario"
+          [style.--color-secundario]="tema().colorSecundario"
+          [style.--color-acento]="tema().colorAcento"
+          [style.--color-fondo]="tema().colorFondo"
+          [style.--color-texto]="tema().colorTexto"
+          [style.--hero-inicio]="tema().heroColorInicio"
+          [style.--hero-fin]="tema().heroColorFin"
+          [style.--fuente-titulos]="tema().fuenteTitulos + ', sans-serif'"
+          [style.--fuente-texto]="tema().fuenteTexto + ', sans-serif'"
+          [style.backgroundColor]="tema().colorFondo"
+          [style.color]="tema().colorTexto"
+          [style.fontFamily]="tema().fuenteTexto + ', sans-serif'"
+        >
+          <!-- HEADER DE LA TIENDA -->
+          <header class="sticky top-0 z-10 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 flex items-center justify-between shadow-2xs">
+            <div class="flex items-center gap-2.5">
+              @if (logoUrlResuelto()) {
+                <img
+                  [src]="logoUrlResuelto()"
+                  alt="Logo"
+                  class="w-9 h-9 rounded-xl object-contain shadow-xs border border-slate-100 bg-white p-0.5"
+                />
+              } @else {
+                <div
+                  class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-xs"
+                  [style.backgroundColor]="tema().colorPrimario"
+                >
+                  🛍️
+                </div>
+              }
+              <div>
+                <h2
+                  class="text-sm font-extrabold leading-none"
+                  [style.fontFamily]="'&quot;' + tema().fuenteTitulos + '&quot;, sans-serif'"
+                  [style.color]="tema().colorTexto"
+                >
+                  Mi Tienda Oficial
+                </h2>
+                <p class="text-[10px] text-slate-400 font-medium mt-0.5 flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <span>{{ tenantSlug() }} • Online</span>
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-white font-semibold text-xs shadow-xs"
+                [style.backgroundColor]="tema().colorPrimario"
+              >
+                <span>🛒 Cesta</span>
+                <span class="bg-white/20 px-1 rounded text-[10px]">2</span>
+              </button>
+            </div>
+          </header>
+
+          <!-- HERO BANNER -->
+          <section
+            class="relative py-10 px-5 text-white overflow-hidden min-h-[170px] flex items-center"
+            [style.background]="heroImagenUrlResuelta() ? 'transparent' : 'linear-gradient(135deg, ' + tema().heroColorInicio + ', ' + tema().heroColorFin + ')'"
+          >
+            @if (heroImagenUrlResuelta()) {
+              <!-- Imagen de Fondo + Overlay semi-oscuro para legibilidad con auto-fit y cover -->
+              <div
+                class="absolute inset-0 bg-cover bg-center bg-no-repeat transition-all duration-300"
+                [style.backgroundImage]="'url(&quot;' + heroImagenUrlResuelta() + '&quot;)'"
+              ></div>
+              <div class="absolute inset-0 bg-slate-950/70 backdrop-blur-2xs"></div>
+            }
+
+            <div class="relative z-10 max-w-xl">
+              <span
+                class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase mb-2 border"
+                [style.backgroundColor]="tema().colorPrimario + '33'"
+                [style.borderColor]="tema().colorAcento"
+                [style.color]="tema().colorAcento"
+              >
+                Catálogo Exclusivo
+              </span>
+              <h1
+                class="text-xl sm:text-2xl font-black leading-tight"
+                [style.fontFamily]="'&quot;' + tema().fuenteTitulos + '&quot;, sans-serif'"
+              >
+                Bienvenido a nuestra tienda
+              </h1>
+              <p class="mt-1.5 text-xs text-slate-200 leading-relaxed max-w-md">
+                Reserva de stock en tiempo real y compras garantizadas.
+              </p>
+
+              <!-- Barra de búsqueda simulada -->
+              <div class="mt-4 flex gap-2">
+                <input
+                  type="text"
+                  placeholder="Buscar productos..."
+                  disabled
+                  class="w-full text-xs px-3 py-2 bg-white/20 text-white placeholder-slate-300 rounded-xl border border-white/20 backdrop-blur-xs"
+                />
+              </div>
+            </div>
+          </section>
+
+          <!-- TARJETAS DE PRODUCTOS DE MUESTRA -->
+          <main class="p-5 flex-1" [style.backgroundColor]="tema().colorFondo">
+            <div class="flex items-center justify-between mb-4">
+              <h3
+                class="text-xs font-black uppercase tracking-wider"
+                [style.fontFamily]="'&quot;' + tema().fuenteTitulos + '&quot;, sans-serif'"
+                [style.color]="tema().colorTexto"
+              >
+                Productos Destacados
+              </h3>
+              <span class="text-[11px] font-semibold text-slate-400">4 artículos</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- Tarjeta 1 -->
+              <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col p-3">
+                <div class="h-28 bg-slate-100 rounded-xl flex items-center justify-center text-3xl mb-3 relative">
+                  📱
+                  <span
+                    class="absolute top-2 left-2 text-[9px] font-bold px-2 py-0.5 rounded-md uppercase text-white shadow-2xs"
+                    [style.backgroundColor]="tema().colorPrimario"
+                  >
+                    Nuevo
+                  </span>
+                </div>
+                <h4
+                  class="font-bold text-xs leading-snug"
+                  [style.fontFamily]="'&quot;' + tema().fuenteTitulos + '&quot;, sans-serif'"
+                  [style.color]="tema().colorTexto"
+                >
+                  Smartphone Galaxy X 256GB
+                </h4>
+                <p class="text-[10px] text-slate-500 mt-0.5">Tecnología de última generación con cámara pro.</p>
+                <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between">
+                  <span class="text-xs font-black" [style.color]="tema().colorTexto">Bs. 3,450.00</span>
+                  <button
+                    class="px-2.5 py-1.5 rounded-lg text-white font-bold text-[11px] shadow-2xs"
+                    [style.backgroundColor]="tema().colorPrimario"
+                  >
+                    Añadir +
+                  </button>
+                </div>
+              </div>
+
+              <!-- Tarjeta 2 -->
+              <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col p-3">
+                <div class="h-28 bg-slate-100 rounded-xl flex items-center justify-center text-3xl mb-3 relative">
+                  💻
+                  <span
+                    class="absolute top-2 left-2 text-[9px] font-bold px-2 py-0.5 rounded-md uppercase text-white shadow-2xs"
+                    [style.backgroundColor]="tema().colorAcento"
+                  >
+                    Top
+                  </span>
+                </div>
+                <h4
+                  class="font-bold text-xs leading-snug"
+                  [style.fontFamily]="'&quot;' + tema().fuenteTitulos + '&quot;, sans-serif'"
+                  [style.color]="tema().colorTexto"
+                >
+                  Laptop UltraBook Pro 16"
+                </h4>
+                <p class="text-[10px] text-slate-500 mt-0.5">Alto rendimiento para profesionales y creadores.</p>
+                <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between">
+                  <span class="text-xs font-black" [style.color]="tema().colorTexto">Bs. 7,200.00</span>
+                  <button
+                    class="px-2.5 py-1.5 rounded-lg text-white font-bold text-[11px] shadow-2xs"
+                    [style.backgroundColor]="tema().colorPrimario"
+                  >
+                    Añadir +
+                  </button>
+                </div>
+              </div>
+            </div>
+          </main>
+
+          <!-- FOOTER DE LA TIENDA -->
+          <footer class="bg-white border-t border-slate-200/80 py-3 text-center text-[10px] text-slate-400">
+            © 2026 Mi Tienda Oficial • Plataforma SaaS
+          </footer>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+

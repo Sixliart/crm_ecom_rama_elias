@@ -54,6 +54,7 @@ public class Usuario implements UserDetails {
     @Column(name = "avatar_url", columnDefinition = "TEXT")
     private String avatarUrl;
 
+    @CampoProtegido("empleado.telefono")
     @Column(name = "telefono", length = 50)
     private String telefono;
 

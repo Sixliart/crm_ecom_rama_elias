@@ -115,6 +115,38 @@ export class InventarioService {
   }
 
   /**
+   * Resuelve URLs relativas de uploads (/uploads/...) anteponiendo el host del backend http://localhost:8080
+   * para que las imágenes carguen sin importar si se navega desde Angular (puerto 4200) o producción.
+   */
+  resolverImagenUrl(url?: string | null): string | null {
+    if (!url || !url.trim()) return null;
+    const trimmed = url.trim();
+    if (trimmed.startsWith('data:') || trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    if (trimmed.startsWith('/uploads/')) {
+      return `http://localhost:8080${trimmed}`;
+    }
+    if (trimmed.startsWith('uploads/')) {
+      return `http://localhost:8080/${trimmed}`;
+    }
+    return `http://localhost:8080/${trimmed}`;
+  }
+
+  /**
+   * Sube una imagen de producto (acepta PNG, JPG y JPEG).
+   * POST /api/v1/admin/productos/imagen
+   */
+  subirImagenProducto(file: File): Observable<{ url: string; fileName: string; size: number; contentType: string }> {
+    const formData = new FormData();
+    formData.append('archivo', file);
+    return this.http.post<{ url: string; fileName: string; size: number; contentType: string }>(
+      `${BASE}/productos/imagen`,
+      formData
+    );
+  }
+
+  /**
    * Crea un producto con sus variantes e inicializa el stock si se especifica.
    * Aplica el candado SaaS en el backend (HTTP 400 si se supera el límite).
    * POST /api/v1/admin/productos

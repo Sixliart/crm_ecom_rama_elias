@@ -91,6 +91,21 @@ class DashboardServiceTest {
     }
 
     @Test
+    @DisplayName("Super Admin SaaS debe tener permiso para acceder a todos los widgets y configurar sin tenantId")
+    void testSuperAdminAccesoGlobal() {
+        TenantContext.setTenantId(null);
+        TenantContext.setUserRole("ROLE_SUPER_ADMIN");
+
+        for (Widget w : Widget.values()) {
+            assertThat(w.esPermitidoParaRol("ROLE_SUPER_ADMIN")).isTrue();
+        }
+
+        List<DashboardConfigItemDTO> config = dashboardService.obtenerConfiguracionUsuario();
+        assertThat(config).isNotEmpty();
+        assertThat(config).allMatch(DashboardConfigItemDTO::getPermitido);
+    }
+
+    @Test
     @DisplayName("Listar catálogo de widgets debe marcar permitidos según el rol activo")
     void testListarCatalogoWidgets() {
         TenantContext.setUserRole("ROLE_VENDEDOR");

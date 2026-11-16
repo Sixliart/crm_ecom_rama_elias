@@ -40,11 +40,20 @@ public class DashboardController {
     public ResponseEntity<DashboardWidgetResponseDTO> obtenerWidget(
             @PathVariable String widget,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaInicio,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaFin) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaFin,
+            @RequestParam(required = false) java.util.UUID tenantId) {
 
-        log.debug("GET /api/dashboard/{} - fechas: [{} a {}]", widget, fechaInicio, fechaFin);
-        DashboardWidgetResponseDTO dto = dashboardService.obtenerDatosWidget(widget, fechaInicio, fechaFin);
+        log.debug("GET /api/dashboard/{} - fechas: [{} a {}], tenantId: {}", widget, fechaInicio, fechaFin, tenantId);
+        DashboardWidgetResponseDTO dto = (tenantId != null)
+                ? dashboardService.obtenerDatosWidget(widget, fechaInicio, fechaFin, tenantId)
+                : dashboardService.obtenerDatosWidget(widget, fechaInicio, fechaFin);
         return ResponseEntity.ok(dto);
+    }
+
+    /** Sobrecarga para compatibilidad directa de tests y llamadas internas */
+    public ResponseEntity<DashboardWidgetResponseDTO> obtenerWidget(
+            String widget, LocalDate fechaInicio, LocalDate fechaFin) {
+        return obtenerWidget(widget, fechaInicio, fechaFin, null);
     }
 
     /**

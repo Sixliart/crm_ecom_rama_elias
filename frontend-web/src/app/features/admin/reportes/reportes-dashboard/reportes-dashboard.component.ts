@@ -1,6 +1,8 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { forkJoin, of } from 'rxjs';
+import { catchError, finalize } from 'rxjs/operators';
 import { ReporteService } from '../../../../core/services/reporte.service';
 import { TenantBrandingService, TenantCurrencyPipe } from '../../../../core/services/tenant-branding.service';
 import {
@@ -31,7 +33,8 @@ export class ReportesDashboardComponent implements OnInit {
   readonly funnel = signal<CrmFunnelReporte | null>(null);
   readonly clvRanking = signal<ClvRankingReporte | null>(null);
 
-  // Filtros de fecha del Dashboard Tradicional
+  // Filtros de fecha y escala temporal rápida (Hoy, 7 Días, Este Mes)
+  readonly activePreset = signal<'hoy' | '7dias' | 'mes' | 'personalizado'>('mes');
   fechaInicio: string = '';
   fechaFin: string = '';
 
@@ -71,36 +74,68 @@ export class ReportesDashboardComponent implements OnInit {
     this.cargando.set(true);
     this.errorMsg.set(null);
 
-    // Cargar en paralelo
-    this.reporteService.getKpisResumen().subscribe({
-      next: (data) => this.kpis.set(data),
-      error: (err) => console.error('Error cargando KPIs:', err)
-    });
+    forkJoin({
+      kpis: this.reporteService.getKpisResumen().pipe(catchError((err) => {
+        console.error('Error cargando KPIs:', err);
+        return of(null);
+      })),
+      ventas: this.reporteService.getVentasRendimiento(this.fechaInicio, this.fechaFin).pipe(catchError((err) => {
+        console.error('Error cargando ventas:', err);
+        return of(null);
+      })),
+      funnel: this.reporteService.getCrmFunnel().pipe(catchError((err) => {
+        console.error('Error cargando funnel:', err);
+        return of(null);
+      })),
+      clv: this.reporteService.getClv(5).pipe(catchError((err) => {
+        console.error('Error cargando CLV:', err);
+        return of(null);
+      }))
+    }).pipe(
+      finalize(() => this.cargando.set(false))
+    ).subscribe({
+      next: (res) => {
+        if (res.kpis) this.kpis.set(res.kpis);
+        if (res.ventas) this.ventas.set(res.ventas);
+        if (res.funnel) this.funnel.set(res.funnel);
+        if (res.clv) this.clvRanking.set(res.clv);
 
-    this.reporteService.getVentasRendimiento(this.fechaInicio, this.fechaFin).subscribe({
-      next: (data) => this.ventas.set(data),
-      error: (err) => console.error('Error cargando ventas:', err)
-    });
-
-    this.reporteService.getCrmFunnel().subscribe({
-      next: (data) => this.funnel.set(data),
-      error: (err) => console.error('Error cargando funnel:', err)
-    });
-
-    this.reporteService.getClv(5).subscribe({
-      next: (data) => {
-        this.clvRanking.set(data);
-        this.cargando.set(false);
+        if (!res.kpis && !res.ventas && !res.clv) {
+          this.errorMsg.set('No se pudieron obtener las métricas del tablero analítico.');
+        }
       },
       error: (err) => {
-        console.error('Error cargando CLV:', err);
-        this.errorMsg.set('No se pudo comunicar con el microservicio analítico FastAPI (puerto 8000). Verifique que FastAPI esté en ejecución si desea ver las tarjetas visuales del Bento Grid.');
-        this.cargando.set(false);
+        console.error('Error en carga de datos:', err);
+        this.errorMsg.set('Error general al cargar el tablero de reportes.');
       }
     });
   }
 
+  aplicarPresetFechas(preset: 'hoy' | '7dias' | 'mes'): void {
+    this.activePreset.set(preset);
+    const hoy = new Date();
+    const fFin = hoy.toISOString().split('T')[0];
+    let fInicio = fFin;
+
+    if (preset === 'hoy') {
+      fInicio = fFin;
+    } else if (preset === '7dias') {
+      const hace7Dias = new Date();
+      hace7Dias.setDate(hoy.getDate() - 7);
+      fInicio = hace7Dias.toISOString().split('T')[0];
+    } else if (preset === 'mes') {
+      const hace30Dias = new Date();
+      hace30Dias.setDate(hoy.getDate() - 30);
+      fInicio = hace30Dias.toISOString().split('T')[0];
+    }
+
+    this.fechaInicio = fInicio;
+    this.fechaFin = fFin;
+    this.cargarDatos();
+  }
+
   aplicarFiltro(): void {
+    this.activePreset.set('personalizado');
     this.cargando.set(true);
     this.reporteService.getVentasRendimiento(this.fechaInicio, this.fechaFin).subscribe({
       next: (data) => {

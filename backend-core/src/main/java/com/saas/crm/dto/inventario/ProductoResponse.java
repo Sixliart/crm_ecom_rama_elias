@@ -12,6 +12,7 @@ import java.util.UUID;
  * @param categoriaId ID de la categoría (puede ser {@code null}).
  * @param nombre      Nombre del producto.
  * @param descripcion Descripción del producto.
+ * @param imagenUrl   URL o path de la imagen del producto.
  * @param activo      Estado de activación.
  * @param variantes   Lista de variantes de compra.
  * @param createdAt   Fecha de creación.
@@ -23,6 +24,7 @@ public record ProductoResponse(
         Integer categoriaId,
         String nombre,
         String descripcion,
+        String imagenUrl,
         Boolean activo,
         List<VarianteResponse> variantes,
         LocalDateTime createdAt,

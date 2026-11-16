@@ -1,0 +1,647 @@
+<div class="p-6 space-y-6">
+
+  <!-- ── CABECERA DE PÁGINA ─────────────────────────────────────────── -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
+        Clientes
+      </h1>
+      <p class="mt-1 text-sm text-slate-500">
+        Gestiona los clientes registrados, compradores de la tienda online y cuentas del portal de clientes.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <!-- Botón recargar -->
+      <button id="btn-recargar-clientes" type="button" (click)="cargarDatos()" [disabled]="cargando()"
+        class="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2
+               text-sm font-medium text-slate-700 shadow-sm transition-all duration-150
+               hover:bg-slate-50 disabled:opacity-50" aria-label="Recargar clientes">
+        <svg class="h-4 w-4" [class.animate-spin]="cargando()" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+          stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+        </svg>
+        <span class="hidden sm:inline">Recargar</span>
+      </button>
+
+      <!-- Botón nuevo cliente -->
+      <button id="btn-nuevo-cliente" type="button" (click)="abrirModalNuevo()"
+        class="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2
+               text-sm font-semibold text-white shadow-sm transition-all duration-150
+               hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        Nuevo Cliente
+      </button>
+    </div>
+  </div>
+
+  <!-- ── KPIS RESUMEN ────────────────────────────────────────────────── -->
+  @if (estadisticas()) {
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <!-- Total Clientes -->
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Clientes</p>
+        <span class="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
+          {{ estadisticas()!.clientesActivos }} activos
+        </span>
+      </div>
+      <p class="mt-2 text-2xl font-black text-slate-900">{{ estadisticas()!.totalClientes }}</p>
+      <p class="mt-1 text-xs text-slate-400">Registrados en la plataforma</p>
+    </div>
+
+    <!-- Clientes con Compras -->
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Compradores Activos</p>
+        <span class="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
+          Tienda & POS
+        </span>
+      </div>
+      <p class="mt-2 text-2xl font-black text-emerald-600">{{ estadisticas()!.clientesConCompras }}</p>
+      <p class="mt-1 text-xs text-slate-400">Han generado al menos 1 pedido</p>
+    </div>
+
+    <!-- Total Facturado a Clientes -->
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">LTV / Total Facturado</p>
+        <span class="inline-flex items-center rounded-full bg-purple-50 px-2 py-0.5 text-xs font-medium text-purple-700">
+          Ventas
+        </span>
+      </div>
+      <p class="mt-2 text-2xl font-black text-slate-900">
+        {{ estadisticas()!.totalFacturadoClientes | tenantCurrency }}
+      </p>
+      <p class="mt-1 text-xs text-slate-400">Ingresos consolidados por clientes</p>
+    </div>
+
+    <!-- Ticket Promedio General -->
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Ticket Promedio</p>
+        <span class="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">
+          Por Comprador
+        </span>
+      </div>
+      <p class="mt-2 text-2xl font-black text-slate-900">
+        {{ estadisticas()!.ticketPromedioGeneral | tenantCurrency }}
+      </p>
+      <p class="mt-1 text-xs text-slate-400">Promedio de consumo acumulado</p>
+    </div>
+  </div>
+  }
+
+  <!-- ── BARRA DE BÚSQUEDA Y FILTROS ─────────────────────────────────── -->
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+    <!-- Input de Búsqueda -->
+    <div class="relative flex-1 max-w-md">
+      <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+        <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+        </svg>
+      </div>
+      <input type="text" [ngModel]="filtroTexto()" (ngModelChange)="filtroTexto.set($event)"
+        placeholder="Buscar por nombre, correo, CI/NIT o teléfono…"
+        class="block w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2 pl-9 pr-3 text-sm text-slate-800 placeholder-slate-400
+               transition focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
+    </div>
+
+    <!-- Pestañas de Filtro Rápido -->
+    <div class="flex flex-wrap items-center gap-1 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100">
+      <button type="button" (click)="aplicarFiltroTipo('TODOS')"
+        [class]="filtroTipo() === 'TODOS'
+          ? 'bg-blue-600 text-white shadow-sm'
+          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+        class="rounded-lg px-3 py-1.5 text-xs font-semibold transition">
+        Todos
+      </button>
+      <button type="button" (click)="aplicarFiltroTipo('CON_COMPRAS')"
+        [class]="filtroTipo() === 'CON_COMPRAS'
+          ? 'bg-blue-600 text-white shadow-sm'
+          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+        class="rounded-lg px-3 py-1.5 text-xs font-semibold transition">
+        Con Compras
+      </button>
+      <button type="button" (click)="aplicarFiltroTipo('SIN_COMPRAS')"
+        [class]="filtroTipo() === 'SIN_COMPRAS'
+          ? 'bg-blue-600 text-white shadow-sm'
+          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+        class="rounded-lg px-3 py-1.5 text-xs font-semibold transition">
+        Sin Compras
+      </button>
+      <button type="button" (click)="aplicarFiltroTipo('PORTAL_WEB')"
+        [class]="filtroTipo() === 'PORTAL_WEB'
+          ? 'bg-blue-600 text-white shadow-sm'
+          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+        class="rounded-lg px-3 py-1.5 text-xs font-semibold transition">
+        Portal Web
+      </button>
+      <button type="button" (click)="aplicarFiltroTipo('ACTIVOS')"
+        [class]="filtroTipo() === 'ACTIVOS'
+          ? 'bg-blue-600 text-white shadow-sm'
+          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+        class="rounded-lg px-3 py-1.5 text-xs font-semibold transition">
+        Activos
+      </button>
+    </div>
+  </div>
+
+  <!-- ── ERROR GLOBAL ────────────────────────────────────────────────── -->
+  @if (errorMsg()) {
+  <div class="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+    <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round"
+        d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+    </svg>
+    <span>{{ errorMsg() }}</span>
+    <button type="button" (click)="cargarDatos()" class="ml-auto underline underline-offset-2 hover:text-red-900 font-medium">
+      Reintentar
+    </button>
+  </div>
+  }
+
+  <!-- ── ESTADO DE CARGA ─────────────────────────────────────────────── -->
+  @if (cargando()) {
+  <div class="flex items-center justify-center py-20 text-slate-400">
+    <svg class="mr-3 h-6 w-6 animate-spin text-blue-600" viewBox="0 0 24 24" fill="none">
+      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+    </svg>
+    <span class="text-sm font-medium text-slate-600">Cargando módulo de clientes…</span>
+  </div>
+  }
+
+  <!-- ── TABLA PRINCIPAL DE CLIENTES ─────────────────────────────────── -->
+  @if (!cargando() && !errorMsg()) {
+  <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+
+    <!-- Estado vacío -->
+    @if (clientesFiltrados().length === 0) {
+    <div class="flex flex-col items-center justify-center py-20 text-center px-4">
+      <div class="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50">
+        <svg class="h-8 w-8 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+        </svg>
+      </div>
+      <p class="text-base font-semibold text-slate-800">No se encontraron clientes</p>
+      <p class="mt-1 text-sm text-slate-500 max-w-sm">
+        @if (filtroTexto()) {
+          No hay resultados para "{{ filtroTexto() }}". Intenta con otro término de búsqueda.
+        } @else {
+          Aún no hay clientes registrados. Los clientes aparecerán aquí automáticamente cuando compren en la tienda o puedes registrar uno nuevo.
+        }
+      </p>
+      <button type="button" (click)="abrirModalNuevo()"
+        class="mt-5 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        Nuevo Cliente
+      </button>
+    </div>
+    }
+
+    <!-- Tabla con datos -->
+    @if (clientesFiltrados().length > 0) {
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-100 text-left text-sm text-slate-600">
+        <thead class="bg-slate-50/75 text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <tr>
+            <th scope="col" class="py-3.5 pl-6 pr-3">Cliente</th>
+            <th scope="col" class="px-3 py-3.5">Contacto</th>
+            <th scope="col" class="px-3 py-3.5">Origen</th>
+            <th scope="col" class="px-3 py-3.5 text-center">Pedidos</th>
+            <th scope="col" class="px-3 py-3.5 text-right">Total Compras</th>
+            <th scope="col" class="px-3 py-3.5">Última Compra</th>
+            <th scope="col" class="px-3 py-3.5 text-center">Estado</th>
+            <th scope="col" class="py-3.5 pl-3 pr-6 text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 bg-white">
+          @for (cli of clientesFiltrados(); track cli.id) {
+          <tr class="hover:bg-slate-50/60 transition-colors">
+            <!-- Cliente (Avatar + Nombre + CI/NIT) -->
+            <td class="py-4 pl-6 pr-3 whitespace-nowrap">
+              <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-bold text-xs shadow-sm bg-gradient-to-br from-blue-500 to-indigo-600 text-white">
+                  {{ getIniciales(cli.razonSocialONombre) }}
+                </div>
+                <div class="min-w-0">
+                  <button type="button" (click)="abrirDetalle(cli.id)"
+                    class="font-semibold text-slate-900 hover:text-blue-600 transition text-left truncate block max-w-xs">
+                    {{ cli.razonSocialONombre }}
+                  </button>
+                  <p class="text-xs text-slate-400">
+                    {{ cli.ciNit ? 'CI/NIT: ' + cli.ciNit : 'Sin CI/NIT' }}
+                  </p>
+                </div>
+              </div>
+            </td>
+
+            <!-- Contacto (Email + Teléfono) -->
+            <td class="px-3 py-4 whitespace-nowrap">
+              <div class="space-y-0.5">
+                <div class="flex items-center gap-1.5 text-xs text-slate-700">
+                  <svg class="h-3.5 w-3.5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
+                  </svg>
+                  <span>{{ cli.email || '—' }}</span>
+                </div>
+                <div class="flex items-center gap-1.5 text-xs text-slate-500">
+                  <svg class="h-3.5 w-3.5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z" />
+                  </svg>
+                  <span>{{ cli.telefono || '—' }}</span>
+                </div>
+              </div>
+            </td>
+
+            <!-- Origen -->
+            <td class="px-3 py-4 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium border"
+                [class]="getBadgeColor(cli.origen)">
+                {{ getOrigenLabel(cli.origen) }}
+              </span>
+            </td>
+
+            <!-- Pedidos -->
+            <td class="px-3 py-4 whitespace-nowrap text-center">
+              <span class="inline-flex items-center justify-center rounded-lg px-2.5 py-1 text-xs font-bold"
+                [class]="cli.totalPedidos > 0 ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500'">
+                {{ cli.totalPedidos }}
+              </span>
+            </td>
+
+            <!-- Total Compras (CLV) -->
+            <td class="px-3 py-4 whitespace-nowrap text-right font-semibold text-slate-900">
+              {{ cli.clvAcumulado | tenantCurrency }}
+            </td>
+
+            <!-- Última Compra -->
+            <td class="px-3 py-4 whitespace-nowrap text-xs text-slate-500">
+              @if (cli.fechaUltimaCompra) {
+                {{ cli.fechaUltimaCompra | date:'dd/MM/yyyy HH:mm' }}
+              } @else {
+                <span class="text-slate-400">Sin compras</span>
+              }
+            </td>
+
+            <!-- Estado -->
+            <td class="px-3 py-4 whitespace-nowrap text-center">
+              <button type="button" (click)="toggleEstado(cli)"
+                class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium border transition cursor-pointer"
+                [class]="cli.activo
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                  : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200'">
+                <span class="h-1.5 w-1.5 rounded-full" [class]="cli.activo ? 'bg-emerald-500' : 'bg-slate-400'"></span>
+                {{ cli.activo ? 'Activo' : 'Inactivo' }}
+              </button>
+            </td>
+
+            <!-- Acciones -->
+            <td class="py-4 pl-3 pr-6 whitespace-nowrap text-right">
+              <div class="flex items-center justify-end gap-1">
+                <!-- Ver Detalle / Historial -->
+                <button type="button" (click)="abrirDetalle(cli.id)" title="Ver Perfil y Compras"
+                  class="rounded-lg p-1.5 text-slate-400 hover:bg-blue-50 hover:text-blue-600 transition">
+                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                </button>
+
+                <!-- Editar -->
+                <button type="button" (click)="abrirModalEditar(cli)" title="Editar Información"
+                  class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition">
+                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    }
+  </div>
+  }
+
+  <!-- ── MODAL DETALLE & HISTORIAL DE COMPRAS ────────────────────────── -->
+  @if (isDetalleModalOpen()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
+    (click)="cerrarDetalle()" role="dialog" aria-modal="true">
+    <div class="relative w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden"
+      (click)="$event.stopPropagation()">
+
+      <!-- Cabecera del Modal -->
+      <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-slate-50/50">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white font-bold text-sm">
+            {{ clienteDetalle() ? getIniciales(clienteDetalle()!.razonSocialONombre) : 'C' }}
+          </div>
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">
+              {{ clienteDetalle()?.razonSocialONombre || 'Cargando cliente…' }}
+            </h2>
+            <p class="text-xs text-slate-500">
+              Ficha integral del cliente y trazabilidad de compras
+            </p>
+          </div>
+        </div>
+
+        <button type="button" (click)="cerrarDetalle()"
+          class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Contenido Scrolleable -->
+      <div class="flex-1 overflow-y-auto p-6 space-y-6">
+        @if (cargandoDetalle()) {
+        <div class="flex items-center justify-center py-20 text-slate-400">
+          <svg class="h-6 w-6 animate-spin text-blue-600 mr-2" viewBox="0 0 24 24" fill="none">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+          </svg>
+          <span class="text-sm font-medium text-slate-600">Obteniendo expediente del cliente…</span>
+        </div>
+        }
+
+        @if (!cargandoDetalle() && clienteDetalle()) {
+        <!-- Tarjeta de Datos de Contacto y Perfil -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 rounded-xl bg-slate-50 p-4 border border-slate-100 text-sm">
+          <div>
+            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Documento / CI / NIT</p>
+            <p class="mt-0.5 font-medium text-slate-800">
+              {{ clienteDetalle()!.ciNit || 'No registrado' }}
+            </p>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Correo Electrónico</p>
+            <p class="mt-0.5 font-medium text-slate-800 truncate">
+              {{ clienteDetalle()!.email || 'No registrado' }}
+            </p>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Teléfono / WhatsApp</p>
+            <p class="mt-0.5 font-medium text-slate-800">
+              {{ clienteDetalle()!.telefono || 'No registrado' }}
+            </p>
+          </div>
+          <div class="md:col-span-2">
+            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Dirección de Despacho</p>
+            <p class="mt-0.5 font-medium text-slate-800">
+              {{ clienteDetalle()!.direccion || 'Sin dirección registrada' }}
+            </p>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Portal de Compras</p>
+            <p class="mt-0.5 font-medium">
+              @if (clienteDetalle()!.tienePortalAuth) {
+                <span class="text-purple-600 font-semibold">Cuenta activa con acceso web</span>
+              } @else {
+                <span class="text-slate-400">Sin credenciales web</span>
+              }
+            </p>
+          </div>
+        </div>
+
+        <!-- Métricas Rápidas del Cliente -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="rounded-xl border border-slate-100 bg-white p-3 shadow-xs">
+            <p class="text-xs text-slate-400">Total Pedidos</p>
+            <p class="text-xl font-bold text-slate-900 mt-1">{{ clienteDetalle()!.totalPedidos }}</p>
+          </div>
+          <div class="rounded-xl border border-slate-100 bg-white p-3 shadow-xs">
+            <p class="text-xs text-slate-400">LTV / Total Comprado</p>
+            <p class="text-xl font-bold text-emerald-600 mt-1">
+              {{ clienteDetalle()!.clvAcumulado | tenantCurrency }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-slate-100 bg-white p-3 shadow-xs">
+            <p class="text-xs text-slate-400">Ticket Promedio</p>
+            <p class="text-xl font-bold text-slate-900 mt-1">
+              {{ clienteDetalle()!.ticketPromedio | tenantCurrency }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-slate-100 bg-white p-3 shadow-xs">
+            <p class="text-xs text-slate-400">Fecha Registro</p>
+            <p class="text-sm font-semibold text-slate-700 mt-1">
+              {{ clienteDetalle()!.createdAt | date:'dd/MM/yyyy' }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Historial de Pedidos -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <svg class="h-5 w-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25c-.669 0-1.189-.578-1.119-1.243l1.263-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+              </svg>
+              Historial de Pedidos y Compras ({{ clienteDetalle()!.pedidos.length }})
+            </h3>
+          </div>
+
+          @if (clienteDetalle()!.pedidos.length === 0) {
+          <div class="rounded-xl border border-dashed border-slate-200 p-8 text-center text-slate-400">
+            <p class="text-sm">Este cliente aún no ha realizado compras ni generado pedidos en el sistema.</p>
+          </div>
+          } @else {
+          <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <table class="min-w-full divide-y divide-slate-100 text-left text-xs">
+              <thead class="bg-slate-50 font-semibold uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th scope="col" class="py-3 pl-4 pr-2">N° Pedido</th>
+                  <th scope="col" class="px-2 py-3">Fecha</th>
+                  <th scope="col" class="px-2 py-3">Canal</th>
+                  <th scope="col" class="px-2 py-3">Método Pago</th>
+                  <th scope="col" class="px-2 py-3">Productos</th>
+                  <th scope="col" class="px-2 py-3 text-right">Total</th>
+                  <th scope="col" class="py-3 pl-2 pr-4 text-center">Estado</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                @for (ped of clienteDetalle()!.pedidos; track ped.id) {
+                <tr class="hover:bg-slate-50/50">
+                  <td class="py-3 pl-4 pr-2 font-bold text-blue-600 whitespace-nowrap">
+                    {{ ped.numeroPedido }}
+                  </td>
+                  <td class="px-2 py-3 text-slate-500 whitespace-nowrap">
+                    {{ ped.createdAt | date:'dd/MM/yyyy HH:mm' }}
+                  </td>
+                  <td class="px-2 py-3 whitespace-nowrap">
+                    <span class="inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                      {{ ped.canalOrigen }}
+                    </span>
+                  </td>
+                  <td class="px-2 py-3 text-slate-700 whitespace-nowrap">
+                    {{ ped.metodoPago }}
+                  </td>
+                  <td class="px-2 py-3 text-slate-600 max-w-xs truncate" [title]="ped.productosResumen">
+                    {{ ped.productosResumen || 'Detalles no disponibles' }}
+                  </td>
+                  <td class="px-2 py-3 text-right font-bold text-slate-900 whitespace-nowrap">
+                    {{ ped.total | tenantCurrency }}
+                  </td>
+                  <td class="py-3 pl-2 pr-4 text-center whitespace-nowrap">
+                    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold border"
+                      [class]="getEstadoPedidoClass(ped.estado)">
+                      {{ ped.estado }}
+                    </span>
+                  </td>
+                </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          }
+        </div>
+        }
+      </div>
+
+      <!-- Pie del Modal -->
+      <div class="border-t border-slate-100 px-6 py-3 bg-slate-50/50 flex justify-end">
+        <button type="button" (click)="cerrarDetalle()"
+          class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 shadow-xs transition">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- ── MODAL CREAR / EDITAR CLIENTE ────────────────────────────────── -->
+  @if (isFormModalOpen()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
+    (click)="cerrarFormModal()" role="dialog" aria-modal="true">
+    <div class="relative w-full max-w-lg rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden"
+      (click)="$event.stopPropagation()">
+
+      <!-- Cabecera -->
+      <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-slate-50/50">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">
+            {{ isEditMode() ? 'Editar Cliente' : 'Nuevo Cliente' }}
+          </h2>
+          <p class="text-xs text-slate-500">
+            {{ isEditMode() ? 'Actualiza los datos del cliente registrado' : 'Ingresa la información básica del cliente' }}
+          </p>
+        </div>
+        <button type="button" (click)="cerrarFormModal()"
+          class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Formulario -->
+      <form [formGroup]="clienteForm" (ngSubmit)="guardarCliente()" class="p-6 space-y-4">
+        @if (formError()) {
+        <div class="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+          {{ formError() }}
+        </div>
+        }
+
+        <!-- Nombre / Razón Social -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+            Nombre Completo / Razón Social <span class="text-red-500">*</span>
+          </label>
+          <input type="text" formControlName="razonSocialONombre" placeholder="Ej. Juan Pérez o Comercial Gómez SRL"
+            class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 placeholder-slate-400
+                   focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
+          @if (clienteForm.get('razonSocialONombre')?.touched && clienteForm.get('razonSocialONombre')?.invalid) {
+          <p class="text-[11px] text-red-600 mt-1">El nombre es requerido.</p>
+          }
+        </div>
+
+        <!-- CI / NIT -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+            CI / NIT / Documento
+          </label>
+          <input type="text" formControlName="ciNit" placeholder="Ej. 1234567 LP"
+            class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 placeholder-slate-400
+                   focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
+        </div>
+
+        <!-- Email y Teléfono -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              Correo Electrónico
+            </label>
+            <input type="email" formControlName="email" placeholder="cliente@correo.com"
+              class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 placeholder-slate-400
+                     focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
+            @if (clienteForm.get('email')?.touched && clienteForm.get('email')?.hasError('email')) {
+            <p class="text-[11px] text-red-600 mt-1">Formato de correo no válido.</p>
+            }
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              Teléfono / WhatsApp
+            </label>
+            <input type="text" formControlName="telefono" placeholder="+591 70000000"
+              class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 placeholder-slate-400
+                     focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
+          </div>
+        </div>
+
+        <!-- Dirección -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+            Dirección de Despacho / Domicilio
+          </label>
+          <textarea formControlName="direccion" rows="2" placeholder="Calle, número, zona o referencias de entrega…"
+            class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 placeholder-slate-400
+                   focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"></textarea>
+        </div>
+
+        <!-- Activo (solo en edición) -->
+        @if (isEditMode()) {
+        <div class="flex items-center gap-3 pt-2">
+          <input type="checkbox" id="check-activo" formControlName="activo"
+            class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+          <label for="check-activo" class="text-sm font-medium text-slate-700">
+            Cliente Activo en la plataforma
+          </label>
+        </div>
+        }
+
+        <!-- Botones de Acción -->
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+          <button type="button" (click)="cerrarFormModal()" [disabled]="guardando()"
+            class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
+            Cancelar
+          </button>
+          <button type="submit" [disabled]="guardando() || clienteForm.invalid"
+            class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 transition">
+            @if (guardando()) {
+            <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+            </svg>
+            }
+            {{ isEditMode() ? 'Actualizar Cliente' : 'Guardar Cliente' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+  }
+
+</div>

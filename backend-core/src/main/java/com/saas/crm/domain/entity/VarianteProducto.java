@@ -45,12 +45,14 @@ public class VarianteProducto {
     @JoinColumn(name = "producto_id", nullable = false)
     private Producto producto;
 
+    @CampoProtegido("producto.sku")
     @Column(name = "sku", nullable = false, length = 60)
     private String sku;
 
     @Column(name = "nombre_variante", nullable = false, length = 100)
     private String nombreVariante;
 
+    @CampoProtegido("producto.precio")
     @Column(name = "precio", nullable = false, precision = 12, scale = 2)
     private BigDecimal precio = BigDecimal.ZERO;
 

@@ -15,6 +15,7 @@ export interface CatalogoProducto {
   nombre: string;
   descripcion: string;
   categoriaNombre: string;
+  imagenUrl?: string | null;
   variantes: CatalogoVariante[];
 }
 

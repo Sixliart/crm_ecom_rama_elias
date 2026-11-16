@@ -2,14 +2,17 @@ package com.saas.crm.controller.admin;
 
 import com.saas.crm.domain.entity.Usuario;
 import com.saas.crm.dto.inventario.*;
+import com.saas.crm.dto.tema.ImagenUploadResponse;
 import com.saas.crm.service.CatalogoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
@@ -73,6 +76,26 @@ public class CatalogoController {
         UUID tenantId = usuarioAuth.getTenant().getId();
         ProductoResponse created = catalogoService.crearProducto(tenantId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    // ─── POST /imagen ─────────────────────────────────────────────────────────
+
+    /**
+     * Sube una imagen de producto (acepta únicamente PNG, JPG y JPEG).
+     *
+     * <p>POST {@code /api/v1/admin/productos/imagen}</p>
+     *
+     * @param usuarioAuth usuario autenticado
+     * @param archivo     archivo de imagen multipart
+     * @return HTTP 200 con la URL y metadatos de la imagen subida
+     */
+    @PostMapping(value = "/imagen", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ImagenUploadResponse> subirImagenProducto(
+            @AuthenticationPrincipal Usuario usuarioAuth,
+            @RequestParam("archivo") MultipartFile archivo) {
+
+        UUID tenantId = usuarioAuth.getTenant().getId();
+        return ResponseEntity.ok(catalogoService.subirImagenProducto(tenantId, archivo));
     }
 
     // ─── PUT /{id} ────────────────────────────────────────────────────────────

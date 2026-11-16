@@ -47,11 +47,16 @@ public class DashboardService {
      */
     @Transactional(readOnly = true)
     public DashboardWidgetResponseDTO obtenerDatosWidget(String widgetParam, LocalDate fechaInicio, LocalDate fechaFin) {
+        return obtenerDatosWidget(widgetParam, fechaInicio, fechaFin, null);
+    }
+
+    @Transactional(readOnly = true)
+    public DashboardWidgetResponseDTO obtenerDatosWidget(String widgetParam, LocalDate fechaInicio, LocalDate fechaFin, UUID tenantIdOverride) {
         Widget widget = Widget.fromString(widgetParam)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
                         "Widget no reconocido: '" + widgetParam + "'. Widgets válidos: " + Arrays.toString(Widget.values())));
 
-        ContextoUsuario ctx = resolverContextoUsuario();
+        ContextoUsuario ctx = resolverContextoUsuario(tenantIdOverride);
 
         // 1. Validar permisos del rol sobre el widget
         if (!widget.esPermitidoParaRol(ctx.rol())) {
@@ -112,6 +117,10 @@ public class DashboardService {
     public List<DashboardConfigItemDTO> obtenerConfiguracionUsuario() {
         ContextoUsuario ctx = resolverContextoUsuario();
 
+        if (ctx.tenantId() == null) {
+            return listarCatalogoWidgets();
+        }
+
         List<DashboardConfig> configsExistentes = dashboardConfigRepository
                 .findByTenantIdAndUsuarioIdOrderByOrdenAsc(ctx.tenantId(), ctx.usuarioId());
 
@@ -168,6 +177,10 @@ public class DashboardService {
 
         if (items == null || items.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La lista de configuración no puede estar vacía.");
+        }
+
+        if (ctx.tenantId() == null) {
+            return items;
         }
 
         Tenant tenantRef = tenantRepository.getReferenceById(ctx.tenantId());
@@ -347,9 +360,14 @@ public class DashboardService {
      */
     private Map<String, Object> calcularBalanceDelMes(ContextoUsuario ctx, RangoComparativo rango) {
         MapSqlParameterSource params = new MapSqlParameterSource()
-                .addValue("tenantId", ctx.tenantId())
                 .addValue("desde", Timestamp.valueOf(rango.desdeActual()))
                 .addValue("hasta", Timestamp.valueOf(rango.hastaActual()));
+
+        String filtroTenant = "";
+        if (ctx.tenantId() != null) {
+            filtroTenant = " AND p.tenant_id = :tenantId ";
+            params.addValue("tenantId", ctx.tenantId());
+        }
 
         String filtroVendedor = "";
         if (ctx.esVendedor()) {
@@ -359,7 +377,7 @@ public class DashboardService {
 
         // Ventas y pedidos completados
         String sqlVentas = "SELECT COALESCE(SUM(p.total), 0) AS total_ventas, COUNT(p.id) AS cantidad_pedidos " +
-                "FROM pedido p WHERE p.tenant_id = :tenantId AND p.estado = 'COMPLETADO' " +
+                "FROM pedido p WHERE p.estado = 'COMPLETADO' " + filtroTenant +
                 "AND p.created_at >= :desde AND p.created_at <= :hasta" + filtroVendedor;
         Map<String, Object> resVentas = jdbcTemplate.queryForMap(sqlVentas, params);
         BigDecimal totalVentas = (BigDecimal) resVentas.get("total_ventas");
@@ -367,8 +385,7 @@ public class DashboardService {
 
         // Reembolsos / cancelaciones
         String sqlReembolsos = "SELECT COALESCE(SUM(p.total), 0) AS total_reembolsos, COUNT(p.id) AS cantidad_reembolsos " +
-                "FROM pedido p WHERE p.tenant_id = :tenantId " +
-                "AND p.estado IN ('REEMBOLSADO', 'CANCELADO', 'CANCELADO_EXPIRADO') " +
+                "FROM pedido p WHERE p.estado IN ('REEMBOLSADO', 'CANCELADO', 'CANCELADO_EXPIRADO') " + filtroTenant +
                 "AND p.created_at >= :desde AND p.created_at <= :hasta" + filtroVendedor;
         Map<String, Object> resReembolsos = jdbcTemplate.queryForMap(sqlReembolsos, params);
         BigDecimal totalReembolsos = (BigDecimal) resReembolsos.get("total_reembolsos");
@@ -377,22 +394,24 @@ public class DashboardService {
         // Costos consolidados
         String sqlCostos = "SELECT COALESCE(SUM(pd.costo_unitario_snapshot * pd.cantidad), 0) AS total_costos " +
                 "FROM pedido_detalle pd JOIN pedido p ON pd.pedido_id = p.id " +
-                "WHERE p.tenant_id = :tenantId AND p.estado = 'COMPLETADO' " +
+                "WHERE p.estado = 'COMPLETADO' " + filtroTenant +
                 "AND p.created_at >= :desde AND p.created_at <= :hasta" + filtroVendedor;
         BigDecimal totalCostos = jdbcTemplate.queryForObject(sqlCostos, params, BigDecimal.class);
         if (totalCostos == null) totalCostos = BigDecimal.ZERO;
 
         // Comparativa contra período anterior de exactamente la misma duración
         MapSqlParameterSource paramsAnt = new MapSqlParameterSource()
-                .addValue("tenantId", ctx.tenantId())
                 .addValue("desdeAnt", Timestamp.valueOf(rango.desdeAnterior()))
                 .addValue("hastaAnt", Timestamp.valueOf(rango.hastaAnterior()));
+        if (ctx.tenantId() != null) {
+            paramsAnt.addValue("tenantId", ctx.tenantId());
+        }
         if (ctx.esVendedor()) {
             paramsAnt.addValue("usuarioId", ctx.usuarioId());
         }
 
         String sqlVentasAnt = "SELECT COALESCE(SUM(p.total), 0) AS total_ventas_ant " +
-                "FROM pedido p WHERE p.tenant_id = :tenantId AND p.estado = 'COMPLETADO' " +
+                "FROM pedido p WHERE p.estado = 'COMPLETADO' " + filtroTenant +
                 "AND p.created_at >= :desdeAnt AND p.created_at <= :hastaAnt" + filtroVendedor;
         BigDecimal ventasAnterior = jdbcTemplate.queryForObject(sqlVentasAnt, paramsAnt, BigDecimal.class);
         if (ventasAnterior == null) ventasAnterior = BigDecimal.ZERO;
@@ -434,21 +453,32 @@ public class DashboardService {
      */
     private Map<String, Object> calcularVentasComparativas(ContextoUsuario ctx, RangoComparativo rango) {
         MapSqlParameterSource params = new MapSqlParameterSource()
-                .addValue("tenantId", ctx.tenantId())
                 .addValue("desde", Timestamp.valueOf(rango.desdeActual()))
-                .addValue("hasta", Timestamp.valueOf(rango.hastaActual()))
+                .addValue("hasta", Timestamp.valueOf(rango.hastaActual()));
+
+        String filtroTenant = "";
+        if (ctx.tenantId() != null) {
+            filtroTenant = " AND p.tenant_id = :tenantId ";
+            params.addValue("tenantId", ctx.tenantId());
+        }
+
+        MapSqlParameterSource paramsAnt = new MapSqlParameterSource()
                 .addValue("desdeAnt", Timestamp.valueOf(rango.desdeAnterior()))
                 .addValue("hastaAnt", Timestamp.valueOf(rango.hastaAnterior()));
+        if (ctx.tenantId() != null) {
+            paramsAnt.addValue("tenantId", ctx.tenantId());
+        }
 
         String filtroVendedor = "";
         if (ctx.esVendedor()) {
             filtroVendedor = " AND p.vendedor_id = :usuarioId ";
             params.addValue("usuarioId", ctx.usuarioId());
+            paramsAnt.addValue("usuarioId", ctx.usuarioId());
         }
 
         // 1. Totales período actual
         String sqlActual = "SELECT COALESCE(SUM(p.total), 0) AS ventas_actual, COUNT(p.id) AS pedidos_actual " +
-                "FROM pedido p WHERE p.tenant_id = :tenantId AND p.estado = 'COMPLETADO' " +
+                "FROM pedido p WHERE p.estado = 'COMPLETADO' " + filtroTenant +
                 "AND p.created_at >= :desde AND p.created_at <= :hasta" + filtroVendedor;
         Map<String, Object> resActual = jdbcTemplate.queryForMap(sqlActual, params);
         BigDecimal ventasActual = (BigDecimal) resActual.get("ventas_actual");
@@ -456,9 +486,9 @@ public class DashboardService {
 
         // 2. Totales período anterior
         String sqlAnterior = "SELECT COALESCE(SUM(p.total), 0) AS ventas_ant, COUNT(p.id) AS pedidos_ant " +
-                "FROM pedido p WHERE p.tenant_id = :tenantId AND p.estado = 'COMPLETADO' " +
+                "FROM pedido p WHERE p.estado = 'COMPLETADO' " + filtroTenant +
                 "AND p.created_at >= :desdeAnt AND p.created_at <= :hastaAnt" + filtroVendedor;
-        Map<String, Object> resAnterior = jdbcTemplate.queryForMap(sqlAnterior, params);
+        Map<String, Object> resAnterior = jdbcTemplate.queryForMap(sqlAnterior, paramsAnt);
         BigDecimal ventasAnterior = (BigDecimal) resAnterior.get("ventas_ant");
         long pedidosAnterior = ((Number) resAnterior.get("pedidos_ant")).longValue();
 
@@ -477,12 +507,12 @@ public class DashboardService {
         if (rango.diasRango() == 1) {
             // Hoy vs Ayer (24 horas)
             String sqlHorasActual = "SELECT EXTRACT(HOUR FROM p.created_at) AS hora, COALESCE(SUM(p.total), 0) AS total " +
-                    "FROM pedido p WHERE p.tenant_id = :tenantId AND p.estado = 'COMPLETADO' " +
+                    "FROM pedido p WHERE p.estado = 'COMPLETADO' " + filtroTenant +
                     "AND p.created_at >= :desde AND p.created_at <= :hasta" + filtroVendedor +
                     " GROUP BY EXTRACT(HOUR FROM p.created_at) ORDER BY hora";
 
             String sqlHorasAnt = "SELECT EXTRACT(HOUR FROM p.created_at) AS hora, COALESCE(SUM(p.total), 0) AS total " +
-                    "FROM pedido p WHERE p.tenant_id = :tenantId AND p.estado = 'COMPLETADO' " +
+                    "FROM pedido p WHERE p.estado = 'COMPLETADO' " + filtroTenant +
                     "AND p.created_at >= :desdeAnt AND p.created_at <= :hastaAnt" + filtroVendedor +
                     " GROUP BY EXTRACT(HOUR FROM p.created_at) ORDER BY hora";
 
@@ -492,7 +522,7 @@ public class DashboardService {
             });
 
             Map<Integer, BigDecimal> horasAntMap = new HashMap<>();
-            jdbcTemplate.query(sqlHorasAnt, params, rs -> {
+            jdbcTemplate.query(sqlHorasAnt, paramsAnt, rs -> {
                 horasAntMap.put(rs.getInt("hora"), rs.getBigDecimal("total"));
             });
 
@@ -504,12 +534,12 @@ public class DashboardService {
         } else {
             // Comparación día a día para 7 días, mes o período personalizado
             String sqlDiasActual = "SELECT CAST(p.created_at AS DATE) AS dia, COALESCE(SUM(p.total), 0) AS total " +
-                    "FROM pedido p WHERE p.tenant_id = :tenantId AND p.estado = 'COMPLETADO' " +
+                    "FROM pedido p WHERE p.estado = 'COMPLETADO' " + filtroTenant +
                     "AND p.created_at >= :desde AND p.created_at <= :hasta" + filtroVendedor +
                     " GROUP BY CAST(p.created_at AS DATE) ORDER BY dia";
 
             String sqlDiasAnt = "SELECT CAST(p.created_at AS DATE) AS dia, COALESCE(SUM(p.total), 0) AS total " +
-                    "FROM pedido p WHERE p.tenant_id = :tenantId AND p.estado = 'COMPLETADO' " +
+                    "FROM pedido p WHERE p.estado = 'COMPLETADO' " + filtroTenant +
                     "AND p.created_at >= :desdeAnt AND p.created_at <= :hastaAnt" + filtroVendedor +
                     " GROUP BY CAST(p.created_at AS DATE) ORDER BY dia";
 
@@ -519,7 +549,7 @@ public class DashboardService {
             });
 
             Map<LocalDate, BigDecimal> diasAntMap = new HashMap<>();
-            jdbcTemplate.query(sqlDiasAnt, params, rs -> {
+            jdbcTemplate.query(sqlDiasAnt, paramsAnt, rs -> {
                 diasAntMap.put(rs.getDate("dia").toLocalDate(), rs.getBigDecimal("total"));
             });
 
@@ -586,9 +616,14 @@ public class DashboardService {
      */
     private Map<String, Object> calcularTicketPromedio(ContextoUsuario ctx, LocalDateTime desde, LocalDateTime hasta, long diasRango) {
         MapSqlParameterSource params = new MapSqlParameterSource()
-                .addValue("tenantId", ctx.tenantId())
                 .addValue("desde", Timestamp.valueOf(desde))
                 .addValue("hasta", Timestamp.valueOf(hasta));
+
+        String filtroTenant = "";
+        if (ctx.tenantId() != null) {
+            filtroTenant = " AND p.tenant_id = :tenantId ";
+            params.addValue("tenantId", ctx.tenantId());
+        }
 
         String filtroVendedor = "";
         if (ctx.esVendedor()) {
@@ -598,7 +633,7 @@ public class DashboardService {
 
         String sql = "SELECT COALESCE(SUM(p.total), 0) AS total_ventas, COUNT(p.id) AS cantidad_pedidos, " +
                 "COALESCE(MIN(p.total), 0) AS pedido_min, COALESCE(MAX(p.total), 0) AS pedido_max " +
-                "FROM pedido p WHERE p.tenant_id = :tenantId AND p.estado = 'COMPLETADO' " +
+                "FROM pedido p WHERE p.estado = 'COMPLETADO' " + filtroTenant +
                 "AND p.created_at >= :desde AND p.created_at <= :hasta" + filtroVendedor;
 
         Map<String, Object> res = jdbcTemplate.queryForMap(sql, params);
@@ -617,7 +652,7 @@ public class DashboardService {
         if (diasRango == 1) {
             String sqlHoras = "SELECT EXTRACT(HOUR FROM p.created_at) AS hora, " +
                     "COALESCE(SUM(p.total), 0) AS ventas_h, COUNT(p.id) AS pedidos_h " +
-                    "FROM pedido p WHERE p.tenant_id = :tenantId AND p.estado = 'COMPLETADO' " +
+                    "FROM pedido p WHERE p.estado = 'COMPLETADO' " + filtroTenant +
                     "AND p.created_at >= :desde AND p.created_at <= :hasta" + filtroVendedor +
                     " GROUP BY EXTRACT(HOUR FROM p.created_at) ORDER BY hora";
 
@@ -636,7 +671,7 @@ public class DashboardService {
         } else {
             String sqlDiario = "SELECT CAST(p.created_at AS DATE) AS dia, " +
                     "COALESCE(SUM(p.total), 0) AS ventas_dia, COUNT(p.id) AS pedidos_dia " +
-                    "FROM pedido p WHERE p.tenant_id = :tenantId AND p.estado = 'COMPLETADO' " +
+                    "FROM pedido p WHERE p.estado = 'COMPLETADO' " + filtroTenant +
                     "AND p.created_at >= :desde AND p.created_at <= :hasta" + filtroVendedor +
                     " GROUP BY CAST(p.created_at AS DATE) ORDER BY dia ASC";
 
@@ -666,9 +701,14 @@ public class DashboardService {
      */
     private Map<String, Object> calcularMargenPorProducto(ContextoUsuario ctx, LocalDateTime desde, LocalDateTime hasta) {
         MapSqlParameterSource params = new MapSqlParameterSource()
-                .addValue("tenantId", ctx.tenantId())
                 .addValue("desde", Timestamp.valueOf(desde))
                 .addValue("hasta", Timestamp.valueOf(hasta));
+
+        String filtroTenant = "";
+        if (ctx.tenantId() != null) {
+            filtroTenant = " AND p.tenant_id = :tenantId ";
+            params.addValue("tenantId", ctx.tenantId());
+        }
 
         String filtroVendedor = "";
         if (ctx.esVendedor()) {
@@ -686,7 +726,7 @@ public class DashboardService {
                 "FROM pedido_detalle pd " +
                 "JOIN pedido p ON pd.pedido_id = p.id " +
                 "JOIN producto pr ON pd.producto_id = pr.id " +
-                "WHERE p.tenant_id = :tenantId AND p.estado = 'COMPLETADO' " +
+                "WHERE p.estado = 'COMPLETADO' " + filtroTenant +
                 "AND p.created_at >= :desde AND p.created_at <= :hasta" + filtroVendedor +
                 " GROUP BY pr.id, pr.nombre ORDER BY ganancia_bruta DESC LIMIT 10";
 
@@ -734,9 +774,14 @@ public class DashboardService {
      */
     private Map<String, Object> calcularTopProductos(ContextoUsuario ctx, LocalDateTime desde, LocalDateTime hasta) {
         MapSqlParameterSource params = new MapSqlParameterSource()
-                .addValue("tenantId", ctx.tenantId())
                 .addValue("desde", Timestamp.valueOf(desde))
                 .addValue("hasta", Timestamp.valueOf(hasta));
+
+        String filtroTenant = "";
+        if (ctx.tenantId() != null) {
+            filtroTenant = " AND p.tenant_id = :tenantId ";
+            params.addValue("tenantId", ctx.tenantId());
+        }
 
         String filtroVendedor = "";
         if (ctx.esVendedor()) {
@@ -750,7 +795,7 @@ public class DashboardService {
                 "FROM pedido_detalle pd " +
                 "JOIN pedido p ON pd.pedido_id = p.id " +
                 "JOIN producto pr ON pd.producto_id = pr.id " +
-                "WHERE p.tenant_id = :tenantId AND p.estado = 'COMPLETADO' " +
+                "WHERE p.estado = 'COMPLETADO' " + filtroTenant +
                 "AND p.created_at >= :desde AND p.created_at <= :hasta" + filtroVendedor +
                 " GROUP BY pr.id, pr.nombre ORDER BY total_facturado DESC LIMIT 10";
 
@@ -788,9 +833,14 @@ public class DashboardService {
      */
     private Map<String, Object> calcularProductosMasReembolsados(ContextoUsuario ctx, LocalDateTime desde, LocalDateTime hasta) {
         MapSqlParameterSource params = new MapSqlParameterSource()
-                .addValue("tenantId", ctx.tenantId())
                 .addValue("desde", Timestamp.valueOf(desde))
                 .addValue("hasta", Timestamp.valueOf(hasta));
+
+        String filtroTenant = "";
+        if (ctx.tenantId() != null) {
+            filtroTenant = " AND p.tenant_id = :tenantId ";
+            params.addValue("tenantId", ctx.tenantId());
+        }
 
         String filtroVendedor = "";
         if (ctx.esVendedor()) {
@@ -805,8 +855,7 @@ public class DashboardService {
                 "FROM pedido_detalle pd " +
                 "JOIN pedido p ON pd.pedido_id = p.id " +
                 "JOIN producto pr ON pd.producto_id = pr.id " +
-                "WHERE p.tenant_id = :tenantId " +
-                "AND p.estado IN ('REEMBOLSADO', 'CANCELADO', 'CANCELADO_EXPIRADO') " +
+                "WHERE p.estado IN ('REEMBOLSADO', 'CANCELADO', 'CANCELADO_EXPIRADO') " + filtroTenant +
                 "AND p.created_at >= :desde AND p.created_at <= :hasta" + filtroVendedor +
                 " GROUP BY pr.id, pr.nombre ORDER BY monto_reembolsado DESC, unidades_devueltas DESC LIMIT 10";
 
@@ -831,8 +880,12 @@ public class DashboardService {
      * 7. STOCK BAJO: Variantes en alerta de reabastecimiento o agotadas.
      */
     private Map<String, Object> calcularStockBajo(ContextoUsuario ctx) {
-        MapSqlParameterSource params = new MapSqlParameterSource()
-                .addValue("tenantId", ctx.tenantId());
+        MapSqlParameterSource params = new MapSqlParameterSource();
+        String filtroTenant = "";
+        if (ctx.tenantId() != null) {
+            filtroTenant = " WHERE ss.tenant_id = :tenantId ";
+            params.addValue("tenantId", ctx.tenantId());
+        }
 
         String sql = "SELECT pr.nombre AS producto_nombre, vp.nombre_variante, vp.sku, s.nombre AS sucursal_nombre, " +
                 "ss.stock_fisico, ss.stock_reservado, (ss.stock_fisico - ss.stock_reservado) AS stock_disponible, " +
@@ -844,8 +897,9 @@ public class DashboardService {
                 "JOIN variante_producto vp ON ss.variante_producto_id = vp.id " +
                 "JOIN producto pr ON vp.producto_id = pr.id " +
                 "JOIN sucursal s ON ss.sucursal_id = s.id " +
-                "WHERE ss.tenant_id = :tenantId " +
-                "AND (ss.stock_fisico - ss.stock_reservado) <= ss.stock_minimo " +
+                filtroTenant +
+                (filtroTenant.isEmpty() ? " WHERE " : " AND ") +
+                "(ss.stock_fisico - ss.stock_reservado) <= ss.stock_minimo " +
                 "AND pr.activo = TRUE AND vp.activo = TRUE " +
                 "ORDER BY stock_disponible ASC, ss.stock_minimo DESC LIMIT 15";
 
@@ -874,8 +928,14 @@ public class DashboardService {
      * 8. PRODUCTOS SIN VENTAS (30 DÍAS): Inventario inmovilizado (Dead Stock).
      */
     private Map<String, Object> calcularProductosSinVentas30Dias(ContextoUsuario ctx) {
-        MapSqlParameterSource params = new MapSqlParameterSource()
-                .addValue("tenantId", ctx.tenantId());
+        MapSqlParameterSource params = new MapSqlParameterSource();
+        String filtroTenantPr = "";
+        String filtroTenantP = "";
+        if (ctx.tenantId() != null) {
+            filtroTenantPr = " AND pr.tenant_id = :tenantId ";
+            filtroTenantP = " AND p.tenant_id = :tenantId ";
+            params.addValue("tenantId", ctx.tenantId());
+        }
 
         String sql = "SELECT pr.id AS producto_id, pr.nombre AS producto_nombre, pr.created_at AS fecha_creacion, " +
                 "COALESCE(SUM(ss.stock_fisico - ss.stock_reservado), 0) AS stock_inmovilizado, " +
@@ -883,11 +943,11 @@ public class DashboardService {
                 "FROM producto pr " +
                 "LEFT JOIN variante_producto vp ON pr.id = vp.producto_id AND vp.activo = TRUE " +
                 "LEFT JOIN stock_sucursal ss ON vp.id = ss.variante_producto_id " +
-                "WHERE pr.tenant_id = :tenantId AND pr.activo = TRUE " +
+                "WHERE pr.activo = TRUE " + filtroTenantPr +
                 "AND pr.id NOT IN ( " +
                 "  SELECT DISTINCT pd.producto_id FROM pedido_detalle pd " +
                 "  JOIN pedido p ON pd.pedido_id = p.id " +
-                "  WHERE p.tenant_id = :tenantId AND p.estado = 'COMPLETADO' " +
+                "  WHERE p.estado = 'COMPLETADO' " + filtroTenantP +
                 "  AND p.created_at >= (NOW() - INTERVAL '30 days') " +
                 "  AND pd.producto_id IS NOT NULL " +
                 ") " +
@@ -916,18 +976,25 @@ public class DashboardService {
      */
     private Map<String, Object> calcularVentasPorVendedor(ContextoUsuario ctx, LocalDateTime desde, LocalDateTime hasta) {
         MapSqlParameterSource params = new MapSqlParameterSource()
-                .addValue("tenantId", ctx.tenantId())
                 .addValue("desde", Timestamp.valueOf(desde))
                 .addValue("hasta", Timestamp.valueOf(hasta));
+
+        String filtroTenantP = "";
+        String filtroTenantU = "";
+        if (ctx.tenantId() != null) {
+            filtroTenantP = " AND p.tenant_id = :tenantId ";
+            filtroTenantU = " AND u.tenant_id = :tenantId ";
+            params.addValue("tenantId", ctx.tenantId());
+        }
 
         String sql = "SELECT u.id AS vendedor_id, u.nombre_completo AS vendedor_nombre, u.email AS vendedor_email, " +
                 "COUNT(p.id) AS cantidad_pedidos, " +
                 "COALESCE(SUM(p.total), 0) AS total_ventas, " +
                 "CASE WHEN COUNT(p.id) > 0 THEN ROUND(COALESCE(SUM(p.total), 0) / COUNT(p.id), 2) ELSE 0.00 END AS ticket_promedio " +
                 "FROM usuario u " +
-                "LEFT JOIN pedido p ON u.id = p.vendedor_id AND p.tenant_id = :tenantId " +
+                "LEFT JOIN pedido p ON u.id = p.vendedor_id " + filtroTenantP +
                 "  AND p.estado = 'COMPLETADO' AND p.created_at >= :desde AND p.created_at <= :hasta " +
-                "WHERE u.tenant_id = :tenantId AND u.activo = TRUE " +
+                "WHERE u.activo = TRUE " + filtroTenantU +
                 "GROUP BY u.id, u.nombre_completo, u.email " +
                 "ORDER BY total_ventas DESC, cantidad_pedidos DESC";
 
@@ -969,9 +1036,14 @@ public class DashboardService {
      */
     private Map<String, Object> calcularPedidosPorEstado(ContextoUsuario ctx, LocalDateTime desde, LocalDateTime hasta) {
         MapSqlParameterSource params = new MapSqlParameterSource()
-                .addValue("tenantId", ctx.tenantId())
                 .addValue("desde", Timestamp.valueOf(desde))
                 .addValue("hasta", Timestamp.valueOf(hasta));
+
+        String filtroTenant = "";
+        if (ctx.tenantId() != null) {
+            filtroTenant = " AND p.tenant_id = :tenantId ";
+            params.addValue("tenantId", ctx.tenantId());
+        }
 
         String filtroVendedor = "";
         if (ctx.esVendedor()) {
@@ -980,8 +1052,7 @@ public class DashboardService {
         }
 
         String sql = "SELECT p.estado, COUNT(p.id) AS cantidad, COALESCE(SUM(p.total), 0) AS total_monto " +
-                "FROM pedido p WHERE p.tenant_id = :tenantId " +
-                "AND p.created_at >= :desde AND p.created_at <= :hasta" + filtroVendedor +
+                "FROM pedido p WHERE p.created_at >= :desde AND p.created_at <= :hasta " + filtroTenant + filtroVendedor +
                 " GROUP BY p.estado ORDER BY cantidad DESC";
 
         List<String> labels = new ArrayList<>();
@@ -1094,6 +1165,10 @@ public class DashboardService {
     }
 
     private ContextoUsuario resolverContextoUsuario() {
+        return resolverContextoUsuario(null);
+    }
+
+    private ContextoUsuario resolverContextoUsuario(UUID tenantIdOverride) {
         UUID tenantId = TenantContext.getTenantId();
         UUID userId = TenantContext.getUserId();
         String rol = TenantContext.getUserRole();
@@ -1126,7 +1201,12 @@ public class DashboardService {
             }
         }
 
-        if (tenantId == null) {
+        boolean esSuperAdmin = "ROLE_SUPER_ADMIN".equalsIgnoreCase(rol);
+        if (esSuperAdmin && tenantIdOverride != null) {
+            tenantId = tenantIdOverride;
+        }
+
+        if (tenantId == null && !esSuperAdmin) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
                     "No se pudo resolver el Tenant ID del usuario en sesión.");
         }

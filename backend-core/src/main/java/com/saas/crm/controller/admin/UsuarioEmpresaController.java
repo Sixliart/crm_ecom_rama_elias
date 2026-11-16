@@ -16,7 +16,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/admin/usuarios")
-@PreAuthorize("hasRole('ADMIN_EMPRESA')")
+@PreAuthorize("hasAnyRole('ADMIN_EMPRESA', 'SUPER_ADMIN')")
 @RequiredArgsConstructor
 public class UsuarioEmpresaController {
 
@@ -25,7 +25,8 @@ public class UsuarioEmpresaController {
     @GetMapping
     public List<UsuarioResponse> listarUsuarios(
             @AuthenticationPrincipal Usuario usuarioAuth) {
-        return usuarioEmpresaService.listarUsuariosPorTenant(usuarioAuth.getTenant().getId());
+        UUID tenantId = usuarioAuth.getTenant() != null ? usuarioAuth.getTenant().getId() : null;
+        return usuarioEmpresaService.listarUsuariosPorTenant(tenantId);
     }
 
     @PostMapping
@@ -33,14 +34,16 @@ public class UsuarioEmpresaController {
     public UsuarioResponse crearVendedor(
             @AuthenticationPrincipal Usuario usuarioAuth,
             @Valid @RequestBody UsuarioCreateRequest request) {
-        return usuarioEmpresaService.crearVendedor(usuarioAuth.getTenant().getId(), request);
+        UUID tenantId = usuarioAuth.getTenant() != null ? usuarioAuth.getTenant().getId() : null;
+        return usuarioEmpresaService.crearVendedor(tenantId, request);
     }
 
     @PatchMapping("/{id}/toggle-activo")
     public UsuarioResponse toggleActivo(
             @AuthenticationPrincipal Usuario usuarioAuth,
             @PathVariable UUID id) {
-        return usuarioEmpresaService.cambiarEstadoActivo(usuarioAuth.getTenant().getId(), id, usuarioAuth);
+        UUID tenantId = usuarioAuth.getTenant() != null ? usuarioAuth.getTenant().getId() : null;
+        return usuarioEmpresaService.cambiarEstadoActivo(tenantId, id, usuarioAuth);
     }
 
     @PutMapping("/{id}")
@@ -48,7 +51,8 @@ public class UsuarioEmpresaController {
             @AuthenticationPrincipal Usuario usuarioAuth,
             @PathVariable UUID id,
             @Valid @RequestBody UsuarioCreateRequest request) {
-        return usuarioEmpresaService.actualizarUsuario(usuarioAuth.getTenant().getId(), id, request, usuarioAuth);
+        UUID tenantId = usuarioAuth.getTenant() != null ? usuarioAuth.getTenant().getId() : null;
+        return usuarioEmpresaService.actualizarUsuario(tenantId, id, request, usuarioAuth);
     }
 
     @DeleteMapping("/{id}")
@@ -56,6 +60,7 @@ public class UsuarioEmpresaController {
     public void eliminarUsuario(
             @AuthenticationPrincipal Usuario usuarioAuth,
             @PathVariable UUID id) {
-        usuarioEmpresaService.eliminarUsuario(usuarioAuth.getTenant().getId(), id, usuarioAuth);
+        UUID tenantId = usuarioAuth.getTenant() != null ? usuarioAuth.getTenant().getId() : null;
+        usuarioEmpresaService.eliminarUsuario(tenantId, id, usuarioAuth);
     }
 }

@@ -62,4 +62,46 @@ public interface PedidoRepository extends JpaRepository<Pedido, UUID> {
     long countPendientesByTenantId(@Param("tenantId") UUID tenantId);
 
     long countByTenantIdAndEstadoIn(UUID tenantId, List<String> estados);
+
+    @Query("SELECT p FROM Pedido p WHERE p.tenant.id = :tenantId AND p.cliente IS NULL")
+    List<Pedido> findUnlinkedPedidosByTenantId(@Param("tenantId") UUID tenantId);
+
+    long countByTenantIdAndClienteId(UUID tenantId, UUID clienteId);
+
+    Page<Pedido> findByTenantIdAndClienteIdOrderByCreatedAtDesc(UUID tenantId, UUID clienteId, Pageable pageable);
+
+    List<Pedido> findByTenantIdAndClienteIdOrderByCreatedAtDesc(UUID tenantId, UUID clienteId);
+
+    @Query("SELECT p FROM Pedido p " +
+           "LEFT JOIN FETCH p.cliente " +
+           "LEFT JOIN FETCH p.sucursal " +
+           "WHERE p.tenant.id = :tenantId AND (p.cliente.id = :clienteId OR (p.emailComprador IS NOT NULL AND LOWER(p.emailComprador) = LOWER(:email))) " +
+           "ORDER BY p.createdAt DESC")
+    List<Pedido> findByTenantIdAndClienteIdOrEmail(
+            @Param("tenantId") UUID tenantId,
+            @Param("clienteId") UUID clienteId,
+            @Param("email") String email);
+
+    @Query("SELECT p FROM Pedido p " +
+           "LEFT JOIN FETCH p.detalles d " +
+           "LEFT JOIN FETCH d.producto " +
+           "LEFT JOIN FETCH d.variante " +
+           "LEFT JOIN FETCH p.sucursal " +
+           "WHERE p.id = :id AND p.tenant.id = :tenantId AND p.cliente.id = :clienteId")
+    Optional<Pedido> findByIdAndTenantIdAndClienteIdWithRelations(
+            @Param("id") UUID id,
+            @Param("tenantId") UUID tenantId,
+            @Param("clienteId") UUID clienteId);
+
+    @Query("SELECT p FROM Pedido p " +
+           "LEFT JOIN FETCH p.detalles d " +
+           "LEFT JOIN FETCH d.producto " +
+           "LEFT JOIN FETCH d.variante " +
+           "LEFT JOIN FETCH p.sucursal " +
+           "WHERE p.id = :id AND p.tenant.id = :tenantId AND (p.cliente.id = :clienteId OR (p.emailComprador IS NOT NULL AND LOWER(p.emailComprador) = LOWER(:email)))")
+    Optional<Pedido> findByIdAndTenantIdAndClienteIdOrEmailWithRelations(
+            @Param("id") UUID id,
+            @Param("tenantId") UUID tenantId,
+            @Param("clienteId") UUID clienteId,
+            @Param("email") String email);
 }

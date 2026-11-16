@@ -45,9 +45,14 @@ public class SecurityConfig {
                 // Reglas de autorización
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/api/v1/auth/**", "/api/v1/public/**", "/api/v1/tienda/**", "/error").permitAll()
-                        .requestMatchers("/api/v1/usuarios/me", "/api/v1/usuarios/me/**").authenticated()
-                        .requestMatchers("/api/permisos/campos/me", "/api/v1/permisos/campos/me").authenticated()
+                        .requestMatchers("/api/v1/auth/**", "/api/v1/public/**", "/api/public/**", "/api/v1/tienda/**", "/uploads/**", "/error").permitAll()
+                        .requestMatchers("/api/cliente/**", "/api/v1/cliente/**").hasRole("CLIENTE")
+                        .requestMatchers("/api/admin/tema", "/api/admin/tema/**")
+                                .hasRole("ADMIN_EMPRESA")
+                        .requestMatchers("/api/v1/usuarios/me", "/api/v1/usuarios/me/**")
+                                .hasAnyRole("ADMIN_EMPRESA", "VENDEDOR", "SUPER_ADMIN")
+                        .requestMatchers("/api/permisos/campos/me", "/api/v1/permisos/campos/me")
+                                .hasAnyRole("ADMIN_EMPRESA", "VENDEDOR", "SUPER_ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/permisos/campos", "/api/v1/permisos/campos")
                                 .hasAnyRole("ADMIN_EMPRESA", "SUPER_ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/permisos/campos", "/api/v1/permisos/campos")
@@ -66,7 +71,7 @@ public class SecurityConfig {
                                 .hasAnyRole("ADMIN_EMPRESA", "VENDEDOR", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/admin/importacion", "/api/v1/admin/importacion/**")
                                 .hasRole("ADMIN_EMPRESA")
-                        .requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN_EMPRESA", "SUPER_ADMIN")
+                        .requestMatchers("/api/admin/**", "/api/v1/admin/**").hasAnyRole("ADMIN_EMPRESA", "SUPER_ADMIN", "VENDEDOR")
                         .anyRequest().authenticated())
 
                 // Registrar el filtro JWT antes del filtro de autenticación estándar

@@ -11,3 +11,4 @@ import java.util.UUID;
 public interface ImportacionAuditoriaRepository extends JpaRepository<ImportacionAuditoria, UUID> {
     List<ImportacionAuditoria> findByTenantIdOrderByFechaHoraDesc(UUID tenantId);
 }
+

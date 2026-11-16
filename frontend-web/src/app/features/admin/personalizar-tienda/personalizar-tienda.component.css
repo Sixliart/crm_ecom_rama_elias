@@ -1,0 +1,9 @@
+/* Estilos base para la pantalla de personalización */
+.color-picker-input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.color-picker-input::-webkit-color-swatch {
+  border: none;
+  border-radius: 0.5rem;
+}
+

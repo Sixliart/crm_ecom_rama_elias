@@ -11,10 +11,14 @@ import {
 } from '@angular/core';
 import { CommonModule, NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import Chart from 'chart.js/auto';
 import { AuthService } from '../../../core/services/auth.service';
 import { TenantBrandingService, TenantCurrencyPipe } from '../../../core/services/tenant-branding.service';
 import { DashboardService } from '../../../core/services/dashboard.service';
+import { SaasService } from '../../../core/services/saas.service';
+import { SaasDashboardMetricas } from '../../../core/models/saas.models';
+import { finalize } from 'rxjs';
 import {
   DashboardConfigItem,
   DashboardWidgetResponse,
@@ -35,7 +39,7 @@ type DatePreset = 'hoy' | 'semana' | 'mes' | 'custom';
 @Component({
   selector: 'app-dashboard-home',
   standalone: true,
-  imports: [CommonModule, NgClass, FormsModule, TenantCurrencyPipe],
+  imports: [CommonModule, NgClass, FormsModule, RouterLink, TenantCurrencyPipe],
   templateUrl: './dashboard-home.component.html'
 })
 export class DashboardHomeComponent implements OnInit, OnDestroy, AfterViewChecked {
@@ -46,6 +50,11 @@ export class DashboardHomeComponent implements OnInit, OnDestroy, AfterViewCheck
   private readonly authService = inject(AuthService);
   private readonly brandingService = inject(TenantBrandingService);
   private readonly dashboardService = inject(DashboardService);
+  private readonly saasService = inject(SaasService);
+
+  /** Métricas ejecutivas SaaS */
+  readonly saasMetricas = signal<SaasDashboardMetricas | null>(null);
+  readonly isLoadingSaas = signal<boolean>(false);
 
   /** Usuario autenticado */
   protected readonly currentUser = this.authService.currentUser;
@@ -98,8 +107,28 @@ export class DashboardHomeComponent implements OnInit, OnDestroy, AfterViewCheck
   private pendingChartsToRender = new Set<string>();
 
   ngOnInit(): void {
+    if (this.isSuperAdmin()) {
+      this.cargarMetricasSaas();
+    }
     this.aplicarPresetFechas('mes', false);
     this.cargarConfiguracionYDatos();
+  }
+
+  cargarMetricasSaas(): void {
+    this.isLoadingSaas.set(true);
+    this.saasService.getDashboardMetricas()
+      .pipe(finalize(() => this.isLoadingSaas.set(false)))
+      .subscribe({
+        next: (metricas) => this.saasMetricas.set(metricas),
+        error: (err) => console.error('Error cargando métricas SaaS', err),
+      });
+  }
+
+  calcularPorcentajeAltura(monto: number): number {
+    const list = this.saasMetricas()?.mrrHistorico6Meses || [];
+    const max = Math.max(...list.map(i => Number(i.montoMrr)), 100);
+    const pct = Math.round((Number(monto) / max) * 100);
+    return Math.max(12, Math.min(pct, 100));
   }
 
   ngAfterViewChecked(): void {

@@ -38,6 +38,9 @@ public class PlanSaaS {
     @Column(name = "limite_sucursales")
     private Integer limiteSucursales;
 
+    @Column(name = "limite_consultas_ia")
+    private Integer limiteConsultasIa = 500;
+
     @Column(name = "activo", nullable = false)
     private Boolean activo;
 }

@@ -4,36 +4,31 @@
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <div>
       <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Ventas &amp; Pedidos</h1>
-      <p class="mt-1 text-sm text-slate-500">Historial transaccional, trazabilidad de clientes y emisión de venta de mostrador multi-sucursal</p>
+      <p class="mt-1 text-sm text-slate-500">Historial transaccional, trazabilidad de clientes y emisión de venta de
+        mostrador multi-sucursal</p>
     </div>
 
     <!-- Acciones superiores a la derecha -->
     <div class="flex items-center gap-3">
       <!-- Botón secundario blanco de recarga -->
-      <button 
-        type="button"
-        id="btn-recargar-pedidos"
-        (click)="cargarPedidos()" 
-        [disabled]="cargando()"
+      <button type="button" id="btn-recargar-pedidos" (click)="cargarPedidos()" [disabled]="cargando()"
         class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 transition disabled:opacity-50">
         @if (cargando()) {
-          <svg class="animate-spin h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-          </svg>
+        <svg class="animate-spin h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+        </svg>
         } @else {
-          <svg class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
-          </svg>
+        <svg class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+        </svg>
         }
         Recargar
       </button>
 
       <!-- Botón primario azul para abrir modal transaccional -->
-      <button 
-        type="button"
-        id="btn-nuevo-pedido"
-        (click)="abrirNuevoPedido()"
+      <button type="button" id="btn-nuevo-pedido" (click)="abrirNuevoPedido()"
         class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 active:bg-blue-800 transition">
         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -45,46 +40,48 @@
 
   <!-- Mensaje de Confirmación de Creación de Orden -->
   @if (mensajeConfirmacion()) {
-    <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-800 text-xs flex items-center justify-between gap-3 shadow-sm transition-all animate-fade-in">
-      <div class="flex items-center gap-2.5">
-        <div class="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 shrink-0">
-          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-          </svg>
-        </div>
-        <span class="font-semibold">{{ mensajeConfirmacion() }}</span>
-      </div>
-      <button 
-        type="button" 
-        (click)="mensajeConfirmacion.set(null)" 
-        class="text-emerald-600 hover:text-emerald-900 p-1 rounded-lg hover:bg-emerald-100 transition">
-        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+  <div
+    class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-800 text-xs flex items-center justify-between gap-3 shadow-sm transition-all animate-fade-in">
+    <div class="flex items-center gap-2.5">
+      <div class="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 shrink-0">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
         </svg>
-      </button>
+      </div>
+      <span class="font-semibold">{{ mensajeConfirmacion() }}</span>
     </div>
+    <button type="button" (click)="mensajeConfirmacion.set(null)"
+      class="text-emerald-600 hover:text-emerald-900 p-1 rounded-lg hover:bg-emerald-100 transition">
+      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+  </div>
   }
 
   <!-- Alerta de Error si ocurre en la lista principal -->
   @if (errorMsg()) {
-    <div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-700 text-xs flex items-center gap-3 shadow-sm">
-      <svg class="h-5 w-5 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-      </svg>
-      <span>{{ errorMsg() }}</span>
-    </div>
+  <div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-700 text-xs flex items-center gap-3 shadow-sm">
+    <svg class="h-5 w-5 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+        d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+    </svg>
+    <span>{{ errorMsg() }}</span>
+  </div>
   }
 
   <!-- ── TARJETAS DE MÉTRICAS RÁPIDAS (ESBELTAS) ── -->
   <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 
     <!-- KPI 1: Órdenes Totales -->
-    <div class="relative overflow-hidden rounded-xl bg-white px-4 py-3 border border-slate-200/80 shadow-sm hover:border-slate-300 transition-all flex flex-col justify-between">
+    <div
+      class="relative overflow-hidden rounded-xl bg-white px-4 py-3 border border-slate-200/80 shadow-sm hover:border-slate-300 transition-all flex flex-col justify-between">
       <div class="flex items-center justify-between">
         <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Órdenes Totales</span>
         <div class="rounded-lg bg-blue-50 p-2 text-blue-600 border border-blue-100 shrink-0">
           <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25c-.669 0-1.189-.578-1.119-1.243l1.263-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25c-.669 0-1.189-.578-1.119-1.243l1.263-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
           </svg>
         </div>
       </div>
@@ -95,12 +92,14 @@
     </div>
 
     <!-- KPI 2: Total Facturado (Usa tenantCurrency pipe) -->
-    <div class="relative overflow-hidden rounded-xl bg-white px-4 py-3 border border-slate-200/80 shadow-sm hover:border-slate-300 transition-all flex flex-col justify-between">
+    <div
+      class="relative overflow-hidden rounded-xl bg-white px-4 py-3 border border-slate-200/80 shadow-sm hover:border-slate-300 transition-all flex flex-col justify-between">
       <div class="flex items-center justify-between">
         <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Facturado</span>
         <div class="rounded-lg bg-emerald-50 p-2 text-emerald-600 border border-emerald-100 shrink-0">
           <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
         </div>
       </div>
@@ -111,12 +110,14 @@
     </div>
 
     <!-- KPI 3: Completados -->
-    <div class="relative overflow-hidden rounded-xl bg-white px-4 py-3 border border-slate-200/80 shadow-sm hover:border-slate-300 transition-all flex flex-col justify-between">
+    <div
+      class="relative overflow-hidden rounded-xl bg-white px-4 py-3 border border-slate-200/80 shadow-sm hover:border-slate-300 transition-all flex flex-col justify-between">
       <div class="flex items-center justify-between">
         <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Completados</span>
         <div class="rounded-lg bg-indigo-50 p-2 text-indigo-600 border border-indigo-100 shrink-0">
           <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
         </div>
       </div>
@@ -127,7 +128,8 @@
     </div>
 
     <!-- KPI 4: Pendientes -->
-    <div class="relative overflow-hidden rounded-xl bg-white px-4 py-3 border border-slate-200/80 shadow-sm hover:border-slate-300 transition-all flex flex-col justify-between">
+    <div
+      class="relative overflow-hidden rounded-xl bg-white px-4 py-3 border border-slate-200/80 shadow-sm hover:border-slate-300 transition-all flex flex-col justify-between">
       <div class="flex items-center justify-between">
         <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pendientes</span>
         <div class="rounded-lg bg-amber-50 p-2 text-amber-600 border border-amber-100 shrink-0">
@@ -145,19 +147,18 @@
   </div>
 
   <!-- ── BARRA DE FILTROS Y BÚSQUEDA ── -->
-  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl bg-white p-4 border border-slate-200/80 shadow-sm">
-    
+  <div
+    class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl bg-white p-4 border border-slate-200/80 shadow-sm">
+
     <!-- Input de Búsqueda -->
     <div class="relative flex-1 max-w-md">
       <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
         <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
         </svg>
       </div>
-      <input 
-        type="text" 
-        [ngModel]="filtroTexto()"
-        (ngModelChange)="filtroTexto.set($event)"
+      <input type="text" [ngModel]="filtroTexto()" (ngModelChange)="filtroTexto.set($event)"
         placeholder="Buscar por N° pedido, cliente, sucursal o vendedor..."
         class="w-full rounded-lg border border-slate-200 bg-slate-50/70 py-2 pl-9 pr-3 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-600">
     </div>
@@ -165,9 +166,7 @@
     <!-- Filtro por Estado -->
     <div class="flex items-center gap-2">
       <span class="text-xs font-medium text-slate-500">Estado:</span>
-      <select 
-        [ngModel]="filtroEstado()"
-        (ngModelChange)="filtroEstado.set($event)"
+      <select [ngModel]="filtroEstado()" (ngModelChange)="filtroEstado.set($event)"
         class="rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-medium text-slate-700 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-600">
         <option value="TODOS">Todos los Estados</option>
         <option value="COMPLETADO">Completado</option>
@@ -182,1180 +181,1148 @@
 
   <!-- ── TABLA BLANCA CORPORATIVA DE PEDIDOS ── -->
   <div class="overflow-hidden rounded-xl bg-white border border-slate-200/80 shadow-sm">
-    
+
     @if (cargando()) {
-      <div class="flex flex-col items-center justify-center py-16 text-slate-500">
-        <svg class="animate-spin h-8 w-8 text-blue-600 mb-3" fill="none" viewBox="0 0 24 24">
-          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-        </svg>
-        <p class="text-xs font-medium">Cargando pedidos de la empresa...</p>
-      </div>
+    <div class="flex flex-col items-center justify-center py-16 text-slate-500">
+      <svg class="animate-spin h-8 w-8 text-blue-600 mb-3" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+      </svg>
+      <p class="text-xs font-medium">Cargando pedidos de la empresa...</p>
+    </div>
     } @else if (pedidosFiltrados().length === 0) {
-      <div class="py-16 text-center">
-        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400 mb-3">
-          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
-          </svg>
-        </div>
-        <p class="text-sm font-bold text-slate-800">No se encontraron órdenes</p>
-        <p class="text-xs text-slate-400 mt-1">No hay registros que coincidan con los filtros aplicados.</p>
+    <div class="py-16 text-center">
+      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400 mb-3">
+        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+        </svg>
       </div>
+      <p class="text-sm font-bold text-slate-800">No se encontraron órdenes</p>
+      <p class="text-xs text-slate-400 mt-1">No hay registros que coincidan con los filtros aplicados.</p>
+    </div>
     } @else {
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
-          <thead class="bg-slate-50/75 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-            <tr>
-              <th scope="col" class="py-3 px-4">N° Pedido</th>
-              <th scope="col" class="py-3 px-4">Cliente</th>
-              <th scope="col" class="py-3 px-4">Sucursal / Almacén</th>
-              <th scope="col" class="py-3 px-4">Vendedor</th>
-              <th scope="col" class="py-3 px-4 text-center">Método de Pago</th>
-              <th scope="col" class="py-3 px-4 text-right">Total</th>
-              <th scope="col" class="py-3 px-4 text-center">Estado</th>
-              <th scope="col" class="py-3 px-4">Fecha</th>
-              <th scope="col" class="py-3 px-4 text-right">Acciones</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            @for (pedido of pedidosFiltrados(); track pedido.id) {
-              <tr 
-                (click)="verDetalle(pedido)"
-                class="hover:bg-slate-50/70 transition cursor-pointer group">
-                
-                <!-- N° Pedido -->
-                <td class="py-3.5 px-4 whitespace-nowrap">
-                  <span class="font-mono text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-200/60 inline-flex items-center">
-                    {{ pedido.numeroPedido }}
-                  </span>
-                </td>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead
+          class="bg-slate-50/75 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+          <tr>
+            <th scope="col" class="py-3 px-4">N° Pedido</th>
+            <th scope="col" class="py-3 px-4">Cliente</th>
+            <th scope="col" class="py-3 px-4">Sucursal / Almacén</th>
+            <th scope="col" class="py-3 px-4">Vendedor</th>
+            <th scope="col" class="py-3 px-4 text-center">Método de Pago</th>
+            <th scope="col" class="py-3 px-4 text-right">Total</th>
+            <th scope="col" class="py-3 px-4 text-center">Estado</th>
+            <th scope="col" class="py-3 px-4">Fecha</th>
+            <th scope="col" class="py-3 px-4 text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (pedido of pedidosFiltrados(); track pedido.id) {
+          <tr (click)="verDetalle(pedido)" class="hover:bg-slate-50/70 transition cursor-pointer group">
 
-                <!-- Cliente -->
-                <td class="py-3.5 px-4">
-                  <div class="flex items-center gap-2.5">
-                    <div class="flex h-7 w-7 items-center justify-center rounded-full bg-blue-50 text-blue-700 font-bold text-[11px] border border-blue-100 shrink-0">
-                      {{ obtenerInicial(pedido.nombreComprador || pedido.clienteNombre) }}
-                    </div>
-                    <div>
-                      <p class="font-bold text-slate-900 group-hover:text-blue-600 transition-colors">{{ pedido.nombreComprador || pedido.clienteNombre }}</p>
-                      @if (permisoService.puedeVer('cliente.email') && (pedido.emailComprador || pedido.clienteEmail)) {
-                        <p class="text-[10px] text-slate-400">{{ pedido.emailComprador || pedido.clienteEmail }}</p>
-                      }
-                    </div>
-                  </div>
-                </td>
+            <!-- N° Pedido -->
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span
+                class="font-mono text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-200/60 inline-flex items-center">
+                {{ pedido.numeroPedido }}
+              </span>
+            </td>
 
-                <!-- Sucursal -->
-                <td class="py-3.5 px-4 font-medium text-slate-700 whitespace-nowrap">
-                  <span class="inline-flex items-center gap-1.5">
-                    <svg class="h-3.5 w-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 01.75-.75h3a.75.75 0 01.75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349m-16.5 11.65V9.35m0 0a3.001 3.001 0 003.75-.615A2.993 2.993 0 009 9.35c.69 0 1.341-.235 1.867-.633m0 0a3.004 3.004 0 004.266 0m0 0A2.993 2.993 0 0017 9.35a3.001 3.001 0 003.75.615m-18.75 0v-4.5a.75.75 0 01.75-.75h17.25a.75.75 0 01.75.75v4.5" />
-                    </svg>
-                    {{ pedido.sucursalNombre }}
-                  </span>
-                </td>
+            <!-- Cliente -->
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-2.5">
+                <div
+                  class="flex h-7 w-7 items-center justify-center rounded-full bg-blue-50 text-blue-700 font-bold text-[11px] border border-blue-100 shrink-0">
+                  {{ obtenerInicial(pedido.nombreComprador || pedido.clienteNombre) }}
+                </div>
+                <div>
+                  <p class="font-bold text-slate-900 group-hover:text-blue-600 transition-colors">{{
+                    pedido.nombreComprador || pedido.clienteNombre }}</p>
+                  @if (permisoService.puedeVer('cliente.email') && (pedido.emailComprador || pedido.clienteEmail)) {
+                  <p class="text-[10px] text-slate-400">{{ pedido.emailComprador || pedido.clienteEmail }}</p>
+                  }
+                </div>
+              </div>
+            </td>
 
-                <!-- Vendedor -->
-                <td class="py-3.5 px-4 font-medium text-slate-600 whitespace-nowrap">
-                  {{ pedido.vendedorNombre }}
-                </td>
+            <!-- Sucursal -->
+            <td class="py-3.5 px-4 font-medium text-slate-700 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1.5">
+                <svg class="h-3.5 w-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                  stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M13.5 21v-7.5a.75.75 0 01.75-.75h3a.75.75 0 01.75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349m-16.5 11.65V9.35m0 0a3.001 3.001 0 003.75-.615A2.993 2.993 0 009 9.35c.69 0 1.341-.235 1.867-.633m0 0a3.004 3.004 0 004.266 0m0 0A2.993 2.993 0 0017 9.35a3.001 3.001 0 003.75.615m-18.75 0v-4.5a.75.75 0 01.75-.75h17.25a.75.75 0 01.75.75v4.5" />
+                </svg>
+                {{ pedido.sucursalNombre }}
+              </span>
+            </td>
 
-                <!-- Método de Pago -->
-                <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                  @let mp = obtenerBadgeMetodoPago(pedido.metodoPago);
-                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shadow-2xs" [ngClass]="mp.clase">
-                    <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                      <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="mp.icon" />
-                    </svg>
-                    {{ mp.texto }}
-                  </span>
-                </td>
+            <!-- Vendedor -->
+            <td class="py-3.5 px-4 font-medium text-slate-600 whitespace-nowrap">
+              {{ pedido.vendedorNombre }}
+            </td>
 
-                <!-- Total con tenantCurrency pipe -->
-                <td class="py-3.5 px-4 text-right font-bold text-slate-900 whitespace-nowrap">
-                  {{ pedido.total | tenantCurrency }}
-                </td>
+            <!-- Método de Pago -->
+            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+              @let mp = obtenerBadgeMetodoPago(pedido.metodoPago);
+              <span
+                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shadow-2xs"
+                [ngClass]="mp.clase">
+                <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="mp.icon" />
+                </svg>
+                {{ mp.texto }}
+              </span>
+            </td>
 
-                <!-- Estado -->
-                <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border" [ngClass]="obtenerBadgeEstado(pedido.estado)">
-                    <span class="h-1.5 w-1.5 rounded-full" [ngClass]="obtenerPuntoEstado(pedido.estado)"></span>
-                    {{ pedido.estado }}
-                  </span>
-                </td>
+            <!-- Total con tenantCurrency pipe -->
+            <td class="py-3.5 px-4 text-right font-bold text-slate-900 whitespace-nowrap">
+              {{ pedido.total | tenantCurrency }}
+            </td>
 
-                <!-- Fecha -->
-                <td class="py-3.5 px-4 text-slate-500 font-mono text-xs whitespace-nowrap">
-                  {{ pedido.createdAt | date:'dd/MM/yyyy HH:mm' }}
-                </td>
+            <!-- Estado -->
+            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
+                [ngClass]="obtenerBadgeEstado(pedido.estado)">
+                <span class="h-1.5 w-1.5 rounded-full" [ngClass]="obtenerPuntoEstado(pedido.estado)"></span>
+                {{ pedido.estado }}
+              </span>
+            </td>
 
-                <!-- Botón de acción -->
-                <td class="py-3.5 px-4 text-right whitespace-nowrap" (click)="$event.stopPropagation()">
-                  <div class="flex items-center justify-end gap-1.5">
-                    <button 
-                      type="button"
-                      [id]="'btn-ver-detalle-' + pedido.id"
-                      (click)="verDetalle(pedido)" 
-                      class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-sm transition">
-                      <svg class="h-3.5 w-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                      </svg>
-                      Ver Detalle
-                    </button>
+            <!-- Fecha -->
+            <td class="py-3.5 px-4 text-slate-500 font-mono text-xs whitespace-nowrap">
+              {{ pedido.createdAt | date:'dd/MM/yyyy HH:mm' }}
+            </td>
 
-                    @if (!['CANCELADO', 'CANCELADO_EXPIRADO', 'COMPLETADO_ENTREGADO'].includes(pedido.estado) && esAdminEmpresa()) {
-                      <button 
-                        type="button"
-                        [id]="'btn-anular-fila-' + pedido.id"
-                        (click)="abrirConfirmacionAnular(pedido, $event)" 
-                        title="Anular pedido y reingresar stock" 
-                        class="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50/50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100/80 hover:border-rose-300 shadow-sm transition">
-                        <svg class="h-3.5 w-3.5 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-                        </svg>
-                        Anular
-                      </button>
-                    }
-                  </div>
-                </td>
+            <!-- Botón de acción -->
+            <td class="py-3.5 px-4 text-right whitespace-nowrap" (click)="$event.stopPropagation()">
+              <div class="flex items-center justify-end gap-1.5">
+                <button type="button" [id]="'btn-ver-detalle-' + pedido.id" (click)="verDetalle(pedido)"
+                  class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-sm transition">
+                  <svg class="h-3.5 w-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                    stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  Ver Detalle
+                </button>
 
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+                @if (!['CANCELADO', 'CANCELADO_EXPIRADO', 'COMPLETADO_ENTREGADO'].includes(pedido.estado) &&
+                esAdminEmpresa()) {
+                <button type="button" [id]="'btn-anular-fila-' + pedido.id"
+                  (click)="abrirConfirmacionAnular(pedido, $event)" title="Anular pedido y reingresar stock"
+                  class="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50/50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100/80 hover:border-rose-300 shadow-sm transition">
+                  <svg class="h-3.5 w-3.5 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                    stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                  </svg>
+                  Anular
+                </button>
+                }
+              </div>
+            </td>
+
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
     }
 
   </div>
 
   <!-- ── MODAL TRANSACCIONAL (+ NUEVO PEDIDO / VENTA DE MOSTRADOR) ── -->
   @if (isNuevoPedidoModalOpen()) {
-    <div 
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in"
-      (click)="cerrarNuevoPedidoModal()">
-      
-      <div 
-        class="relative w-full max-w-3xl rounded-2xl bg-white border border-slate-200/90 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
-        (click)="$event.stopPropagation()">
-        
-        <!-- Cabecera del Modal -->
-        <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4 bg-slate-50/70">
-          <div class="flex items-center gap-3">
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-500/20">
-              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />
-              </svg>
-            </div>
-            <div>
-              <div class="flex items-center gap-2">
-                <h3 class="text-base font-bold text-slate-900">Nuevo Pedido &bull; Venta de Mostrador</h3>
-                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                  POS Transaccional
-                </span>
-              </div>
-              <p class="text-xs text-slate-500">
-                Emisión inmediata de orden directa con descuento atómico de existencias
-              </p>
-            </div>
-          </div>
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in"
+    (click)="cerrarNuevoPedidoModal()">
 
-          <!-- Botón Cerrar (X) -->
-          <button 
-            type="button"
-            id="btn-cerrar-nuevo-pedido-modal"
-            (click)="cerrarNuevoPedidoModal()"
-            class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition">
+    <div
+      class="relative w-full max-w-3xl rounded-2xl bg-white border border-slate-200/90 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
+      (click)="$event.stopPropagation()">
+
+      <!-- Cabecera del Modal -->
+      <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4 bg-slate-50/70">
+        <div class="flex items-center gap-3">
+          <div
+            class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-500/20">
             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />
             </svg>
-          </button>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-base font-bold text-slate-900">Nuevo Pedido &bull; Venta de Mostrador</h3>
+              <span
+                class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                POS Transaccional
+              </span>
+            </div>
+            <p class="text-xs text-slate-500">
+              Emisión inmediata de orden directa con descuento atómico de existencias
+            </p>
+          </div>
         </div>
 
-        <!-- Alerta de Error dentro del Modal -->
-        @if (nuevoPedidoError()) {
-          <div class="mx-6 mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-rose-700 text-xs flex items-center gap-3">
-            <svg class="h-5 w-5 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-            </svg>
-            <span class="font-medium">{{ nuevoPedidoError() }}</span>
-          </div>
-        }
+        <!-- Botón Cerrar (X) -->
+        <button type="button" id="btn-cerrar-nuevo-pedido-modal" (click)="cerrarNuevoPedidoModal()"
+          class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
 
-        <!-- Contenido / Formulario del Modal -->
-        <div class="flex-1 overflow-y-auto p-6 space-y-6">
+      <!-- Alerta de Error dentro del Modal -->
+      @if (nuevoPedidoError()) {
+      <div
+        class="mx-6 mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-rose-700 text-xs flex items-center gap-3">
+        <svg class="h-5 w-5 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+        </svg>
+        <span class="font-medium">{{ nuevoPedidoError() }}</span>
+      </div>
+      }
 
-          <!-- 1. SELECTORES DE SUCURSAL Y CLIENTE -->
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <!-- Contenido / Formulario del Modal -->
+      <div class="flex-1 overflow-y-auto p-6 space-y-6">
 
-            <!-- Selector de Sucursal Emisora (Obligatorio - Solo Activas) -->
-            <div>
-              <label for="select-sucursal-pedido" class="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
-                <span>Sucursal Emisora <span class="text-rose-500">*</span></span>
-                <span class="text-[10px] text-slate-400 font-normal">Solo sucursales activas</span>
-              </label>
-              <div class="relative">
-                <select 
-                  id="select-sucursal-pedido"
-                  [ngModel]="nuevoPedidoSucursalId()"
-                  (ngModelChange)="seleccionarSucursal($event)"
-                  class="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 px-3 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600">
-                  <option [value]="null" disabled>Seleccione una sucursal activa...</option>
-                  @for (suc of sucursalesActivas(); track suc.id) {
-                    <option [value]="suc.id">
-                      {{ suc.nombre }} @if (suc.direccion) { - {{ suc.direccion }} }
-                    </option>
-                  }
-                </select>
-              </div>
-              @if (sucursalesActivas().length === 0) {
-                <p class="text-[11px] text-amber-600 mt-1 font-medium">
-                  Atención: No hay sucursales activas registradas en el sistema.
-                </p>
-              }
-            </div>
+        <!-- 1. SELECTORES DE SUCURSAL Y CLIENTE -->
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
-            <!-- Selector de Cliente (Opcional / Venta Rápida) -->
-            <div>
-              <label for="select-cliente-pedido" class="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
-                <span>Cliente Receptor</span>
-                <span class="text-[10px] text-blue-600 font-normal">Opcional</span>
-              </label>
-              <select 
-                id="select-cliente-pedido"
-                [ngModel]="nuevoPedidoClienteId()"
-                (ngModelChange)="nuevoPedidoClienteId.set($event)"
+          <!-- Selector de Sucursal Emisora (Obligatorio - Solo Activas) -->
+          <div>
+            <label for="select-sucursal-pedido"
+              class="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
+              <span>Sucursal Emisora <span class="text-rose-500">*</span></span>
+              <span class="text-[10px] text-slate-400 font-normal">Solo sucursales activas</span>
+            </label>
+            <div class="relative">
+              <select id="select-sucursal-pedido" [ngModel]="nuevoPedidoSucursalId()"
+                (ngModelChange)="seleccionarSucursal($event)"
                 class="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 px-3 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600">
-                <option [value]="null">Cliente Mostrador / Venta Rápida (Sin registrar)</option>
-                @for (cli of clientes(); track cli.id) {
-                  <option [value]="cli.id">
-                    {{ cli.razonSocialONombre }} @if (cli.ciNit) { (NIT/CI: {{ cli.ciNit }}) }
-                  </option>
+                <option [value]="null" disabled>Seleccione una sucursal activa...</option>
+                @for (suc of sucursalesActivas(); track suc.id) {
+                <option [value]="suc.id">
+                  {{ suc.nombre }} @if (suc.direccion) { - {{ suc.direccion }} }
+                </option>
                 }
               </select>
             </div>
-
+            @if (sucursalesActivas().length === 0) {
+            <p class="text-[11px] text-amber-600 mt-1 font-medium">
+              Atención: No hay sucursales activas registradas en el sistema.
+            </p>
+            }
           </div>
 
-          <!-- 2. SECCIÓN DINÁMICA DE ARTÍCULOS Y VARIANTES CON STOCK -->
-          <div class="space-y-3 pt-2">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-              <div class="flex items-center gap-2">
-                <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Líneas de la Orden</h4>
-                <span class="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100">
-                  {{ lineasPedido().length }} {{ lineasPedido().length === 1 ? 'artículo' : 'artículos' }}
-                </span>
-              </div>
-              <button 
-                type="button"
-                id="btn-agregar-linea-pedido"
-                (click)="agregarLinea()"
-                [disabled]="!nuevoPedidoSucursalId()"
-                class="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 transition disabled:opacity-50 disabled:cursor-not-allowed">
-                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                </svg>
-                <span>Agregar Artículo</span>
-              </button>
+          <!-- Selector de Cliente (Opcional / Venta Rápida) -->
+          <div>
+            <label for="select-cliente-pedido"
+              class="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
+              <span>Cliente Receptor</span>
+              <span class="text-[10px] text-blue-600 font-normal">Opcional</span>
+            </label>
+            <select id="select-cliente-pedido" [ngModel]="nuevoPedidoClienteId()"
+              (ngModelChange)="nuevoPedidoClienteId.set($event)"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 px-3 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600">
+              <option [value]="null">Cliente Mostrador / Venta Rápida (Sin registrar)</option>
+              @for (cli of clientes(); track cli.id) {
+              <option [value]="cli.id">
+                {{ cli.razonSocialONombre }} @if (cli.ciNit) { (NIT/CI: {{ cli.ciNit }}) }
+              </option>
+              }
+            </select>
+          </div>
+
+        </div>
+
+        <!-- 2. SECCIÓN DINÁMICA DE ARTÍCULOS Y VARIANTES CON STOCK -->
+        <div class="space-y-3 pt-2">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <div class="flex items-center gap-2">
+              <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Líneas de la Orden</h4>
+              <span
+                class="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100">
+                {{ lineasPedido().length }} {{ lineasPedido().length === 1 ? 'artículo' : 'artículos' }}
+              </span>
             </div>
+            <button type="button" id="btn-agregar-linea-pedido" (click)="agregarLinea()"
+              [disabled]="!nuevoPedidoSucursalId()"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 transition disabled:opacity-50 disabled:cursor-not-allowed">
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              <span>Agregar Artículo</span>
+            </button>
+          </div>
 
-            <!-- Si no ha seleccionado sucursal -->
-            @if (!nuevoPedidoSucursalId()) {
-              <div class="rounded-xl border border-dashed border-slate-200 p-6 text-center text-slate-400 bg-slate-50/50">
-                <svg class="mx-auto h-8 w-8 text-slate-300 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13.5 21v-7.5a.75.75 0 01.75-.75h3a.75.75 0 01.75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349m-16.5 11.65V9.35m0 0a3.001 3.001 0 003.75-.615A2.993 2.993 0 009 9.35c.69 0 1.341-.235 1.867-.633m0 0a3.004 3.004 0 004.266 0m0 0A2.993 2.993 0 0017 9.35a3.001 3.001 0 003.75.615m-18.75 0v-4.5a.75.75 0 01.75-.75h17.25a.75.75 0 01.75.75v4.5" />
-                </svg>
-                <p class="text-xs font-medium text-slate-600">Seleccione primero una sucursal emisora</p>
-                <p class="text-[11px] text-slate-400 mt-0.5">El catálogo calculará el stock disponible en la sede seleccionada.</p>
-              </div>
-            } @else {
+          <!-- Si no ha seleccionado sucursal -->
+          @if (!nuevoPedidoSucursalId()) {
+          <div class="rounded-xl border border-dashed border-slate-200 p-6 text-center text-slate-400 bg-slate-50/50">
+            <svg class="mx-auto h-8 w-8 text-slate-300 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                d="M13.5 21v-7.5a.75.75 0 01.75-.75h3a.75.75 0 01.75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349m-16.5 11.65V9.35m0 0a3.001 3.001 0 003.75-.615A2.993 2.993 0 009 9.35c.69 0 1.341-.235 1.867-.633m0 0a3.004 3.004 0 004.266 0m0 0A2.993 2.993 0 0017 9.35a3.001 3.001 0 003.75.615m-18.75 0v-4.5a.75.75 0 01.75-.75h17.25a.75.75 0 01.75.75v4.5" />
+            </svg>
+            <p class="text-xs font-medium text-slate-600">Seleccione primero una sucursal emisora</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">El catálogo calculará el stock disponible en la sede
+              seleccionada.</p>
+          </div>
+          } @else {
 
-              <!-- Lista de Líneas Dinámicas -->
-              <div class="space-y-2.5">
-                @for (linea of lineasPedido(); track $index) {
-                  <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 rounded-xl border border-slate-200/90 bg-white p-3 shadow-sm hover:border-slate-300 transition">
-                    
-                    <!-- Selector de Variante de Producto -->
-                    <div class="flex-1 w-full min-w-0">
-                      <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                        Producto / Variante <span class="text-rose-500">*</span>
-                      </label>
-                      <select 
-                        [ngModel]="linea.varianteId"
-                        (ngModelChange)="onVarianteSeleccionada($index, $event)"
-                        class="w-full rounded-lg border border-slate-200 bg-slate-50/70 py-1.5 px-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-600">
-                        <option value="" disabled>Seleccione producto y variante...</option>
-                        @for (v of variantesDisponibles(); track v.varianteId) {
-                          <option [value]="v.varianteId" [disabled]="v.stockDisponible <= 0">
-                            {{ v.productoNombre }} &bull; {{ v.varianteNombre }} (SKU: {{ v.sku }}) — Stock: {{ v.stockDisponible }} — {{ v.precio | tenantCurrency }}
-                          </option>
-                        }
-                      </select>
-                      
-                      <!-- Badge de disponibilidad de stock -->
-                      @if (linea.varianteId) {
-                        <div class="mt-1 flex items-center gap-2">
-                          <span 
-                            class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md border"
-                            [ngClass]="linea.stockDisponible > 5 
+          <!-- Lista de Líneas Dinámicas -->
+          <div class="space-y-2.5">
+            @for (linea of lineasPedido(); track $index) {
+            <div
+              class="flex flex-col sm:flex-row items-start sm:items-center gap-3 rounded-xl border border-slate-200/90 bg-white p-3 shadow-sm hover:border-slate-300 transition">
+
+              <!-- Selector de Variante de Producto -->
+              <div class="flex-1 w-full min-w-0">
+                <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                  Producto / Variante <span class="text-rose-500">*</span>
+                </label>
+                <select [ngModel]="linea.varianteId" (ngModelChange)="onVarianteSeleccionada($index, $event)"
+                  class="w-full rounded-lg border border-slate-200 bg-slate-50/70 py-1.5 px-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-600">
+                  <option value="" disabled>Seleccione producto y variante...</option>
+                  @for (v of variantesDisponibles(); track v.varianteId) {
+                  <option [value]="v.varianteId" [disabled]="v.stockDisponible <= 0">
+                    {{ v.productoNombre }} &bull; {{ v.varianteNombre }} (SKU: {{ v.sku }}) — Stock: {{
+                    v.stockDisponible }} — {{ v.precio | tenantCurrency }}
+                  </option>
+                  }
+                </select>
+
+                <!-- Badge de disponibilidad de stock -->
+                @if (linea.varianteId) {
+                <div class="mt-1 flex items-center gap-2">
+                  <span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md border"
+                    [ngClass]="linea.stockDisponible > 5 
                               ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
                               : linea.stockDisponible > 0 
                                 ? 'bg-amber-50 text-amber-700 border-amber-200' 
                                 : 'bg-rose-50 text-rose-700 border-rose-200'">
-                            <span class="h-1.5 w-1.5 rounded-full" [ngClass]="linea.stockDisponible > 0 ? 'bg-emerald-500' : 'bg-rose-500'"></span>
-                            Stock en sucursal: {{ linea.stockDisponible }} unid.
-                          </span>
-                          
-                          @if (linea.cantidad > linea.stockDisponible) {
-                            <span class="text-[10px] font-bold text-rose-600 flex items-center gap-1 animate-pulse">
-                              <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                              </svg>
-                              Supera el stock disponible
-                            </span>
-                          }
-                        </div>
-                      }
-                    </div>
+                    <span class="h-1.5 w-1.5 rounded-full"
+                      [ngClass]="linea.stockDisponible > 0 ? 'bg-emerald-500' : 'bg-rose-500'"></span>
+                    Stock en sucursal: {{ linea.stockDisponible }} unid.
+                  </span>
 
-                    <!-- Cantidad con Validación <= StockDisponible -->
-                    <div class="w-28 shrink-0">
-                      <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                        Cantidad <span class="text-rose-500">*</span>
-                      </label>
-                      <input 
-                        type="number"
-                        min="1"
-                        [max]="linea.stockDisponible"
-                        [ngModel]="linea.cantidad"
-                        (ngModelChange)="onCantidadCambio($index, $event)"
-                        [disabled]="!linea.varianteId"
-                        class="w-full rounded-lg border py-1.5 px-2.5 text-xs text-center font-bold focus:outline-none focus:ring-1"
-                        [ngClass]="linea.cantidad > linea.stockDisponible 
-                          ? 'border-rose-400 bg-rose-50 text-rose-900 focus:ring-rose-500' 
-                          : 'border-slate-200 bg-slate-50/70 text-slate-800 focus:bg-white focus:ring-blue-600'">
-                    </div>
-
-                    <!-- Precio Unitario -->
-                    <div class="w-28 shrink-0 text-right">
-                      <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                        Precio Unit.
-                      </label>
-                      <p class="py-1.5 px-2 font-mono text-xs font-semibold text-slate-700">
-                        {{ linea.precioUnitario | tenantCurrency }}
-                      </p>
-                    </div>
-
-                    <!-- Subtotal de Línea -->
-                    <div class="w-32 shrink-0 text-right">
-                      <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                        Subtotal
-                      </label>
-                      <p class="py-1.5 px-2 font-mono text-xs font-bold text-slate-900">
-                        {{ (linea.cantidad * linea.precioUnitario) | tenantCurrency }}
-                      </p>
-                    </div>
-
-                    <!-- Botón Eliminar Línea -->
-                    <div class="shrink-0 pt-4 sm:pt-4">
-                      <button 
-                        type="button"
-                        (click)="eliminarLinea($index)"
-                        [disabled]="lineasPedido().length <= 1"
-                        title="Eliminar artículo"
-                        class="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400">
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
-                        </svg>
-                      </button>
-                    </div>
-
-                  </div>
+                  @if (linea.cantidad > linea.stockDisponible) {
+                  <span class="text-[10px] font-bold text-rose-600 flex items-center gap-1 animate-pulse">
+                    <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    Supera el stock disponible
+                  </span>
+                  }
+                </div>
                 }
               </div>
 
+              <!-- Cantidad con Validación <= StockDisponible -->
+              <div class="w-28 shrink-0">
+                <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                  Cantidad <span class="text-rose-500">*</span>
+                </label>
+                <input type="number" min="1" [max]="linea.stockDisponible" [ngModel]="linea.cantidad"
+                  (ngModelChange)="onCantidadCambio($index, $event)" [disabled]="!linea.varianteId"
+                  class="w-full rounded-lg border py-1.5 px-2.5 text-xs text-center font-bold focus:outline-none focus:ring-1"
+                  [ngClass]="linea.cantidad > linea.stockDisponible 
+                          ? 'border-rose-400 bg-rose-50 text-rose-900 focus:ring-rose-500' 
+                          : 'border-slate-200 bg-slate-50/70 text-slate-800 focus:bg-white focus:ring-blue-600'">
+              </div>
+
+              <!-- Precio Unitario -->
+              <div class="w-28 shrink-0 text-right">
+                <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                  Precio Unit.
+                </label>
+                <p class="py-1.5 px-2 font-mono text-xs font-semibold text-slate-700">
+                  {{ linea.precioUnitario | tenantCurrency }}
+                </p>
+              </div>
+
+              <!-- Subtotal de Línea -->
+              <div class="w-32 shrink-0 text-right">
+                <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                  Subtotal
+                </label>
+                <p class="py-1.5 px-2 font-mono text-xs font-bold text-slate-900">
+                  {{ (linea.cantidad * linea.precioUnitario) | tenantCurrency }}
+                </p>
+              </div>
+
+              <!-- Botón Eliminar Línea -->
+              <div class="shrink-0 pt-4 sm:pt-4">
+                <button type="button" (click)="eliminarLinea($index)" [disabled]="lineasPedido().length <= 1"
+                  title="Eliminar artículo"
+                  class="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400">
+                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                  </svg>
+                </button>
+              </div>
+
+            </div>
             }
           </div>
 
-          <!-- 3. SELECTOR DE MÉTODO DE PAGO -->
-          <div class="space-y-2 pt-2 border-t border-slate-100">
-            <label class="block text-xs font-semibold text-slate-700">
-              Método de Pago <span class="text-rose-500">*</span>
-            </label>
-            <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              @for (metodo of metodosPago; track metodo.id) {
-                <button 
-                  type="button"
-                  (click)="seleccionarMetodoPago(metodo.id)"
-                  class="flex items-center gap-2.5 rounded-xl border p-2.5 text-left text-xs font-semibold transition"
-                  [ngClass]="nuevoPedidoMetodoPago() === metodo.id 
-                    ? 'border-blue-600 bg-blue-50/80 text-blue-700 ring-1 ring-blue-600 shadow-sm' 
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'">
-                  <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="metodo.icon" />
-                  </svg>
-                  <span>{{ metodo.label }}</span>
-                </button>
-              }
-            </div>
-          </div>
-
-          <!-- 4. TOTAL ACUMULADO Y DESGLOSE -->
-          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-4">
-            <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div class="space-y-1 text-xs text-slate-600">
-                <div class="flex items-center gap-2">
-                  <span class="font-medium">Total Artículos:</span>
-                  <span class="font-bold text-slate-900">{{ lineasPedido().length }}</span>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="font-medium">Forma de Pago:</span>
-                  <span class="font-bold text-slate-900">{{ nuevoPedidoMetodoPago() }}</span>
-                </div>
-              </div>
-
-              <!-- Total General con tenantCurrency -->
-              <div class="text-right">
-                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-                  Total Acumulado a Pagar
-                </span>
-                <span class="text-2xl font-extrabold text-blue-700 tracking-tight">
-                  {{ totalNuevoPedido() | tenantCurrency }}
-                </span>
-              </div>
-            </div>
-          </div>
-
+          }
         </div>
 
-        <!-- Footer de Acciones del Modal -->
-        <div class="border-t border-slate-200 px-6 py-4 bg-slate-50/70 flex items-center justify-between">
-          <button 
-            type="button"
-            (click)="cerrarNuevoPedidoModal()"
-            [disabled]="guardandoPedido()"
-            class="rounded-lg bg-white border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm transition disabled:opacity-50">
-            Cancelar
-          </button>
-
-          <button 
-            type="button"
-            id="btn-confirmar-nuevo-pedido"
-            (click)="onSubmitNuevoPedido()"
-            [disabled]="!isFormValido() || guardandoPedido()"
-            class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 active:bg-blue-800 transition disabled:opacity-50 disabled:cursor-not-allowed">
-            @if (guardandoPedido()) {
-              <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+        <!-- 3. SELECTOR DE MÉTODO DE PAGO -->
+        <div class="space-y-2 pt-2 border-t border-slate-100">
+          <label class="block text-xs font-semibold text-slate-700">
+            Método de Pago <span class="text-rose-500">*</span>
+          </label>
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            @for (metodo of metodosPago; track metodo.id) {
+            <button type="button" (click)="seleccionarMetodoPago(metodo.id)"
+              class="flex items-center gap-2.5 rounded-xl border p-2.5 text-left text-xs font-semibold transition"
+              [ngClass]="nuevoPedidoMetodoPago() === metodo.id 
+                    ? 'border-blue-600 bg-blue-50/80 text-blue-700 ring-1 ring-blue-600 shadow-sm' 
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'">
+              <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="metodo.icon" />
               </svg>
-              <span>Procesando Venta...</span>
-            } @else {
-              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-              </svg>
-              <span>Completar Venta &bull; Emitir Pedido</span>
+              <span>{{ metodo.label }}</span>
+            </button>
             }
-          </button>
+          </div>
+        </div>
+
+        <!-- 4. TOTAL ACUMULADO Y DESGLOSE -->
+        <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-4">
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="space-y-1 text-xs text-slate-600">
+              <div class="flex items-center gap-2">
+                <span class="font-medium">Total Artículos:</span>
+                <span class="font-bold text-slate-900">{{ lineasPedido().length }}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="font-medium">Forma de Pago:</span>
+                <span class="font-bold text-slate-900">{{ nuevoPedidoMetodoPago() }}</span>
+              </div>
+            </div>
+
+            <!-- Total General con tenantCurrency -->
+            <div class="text-right">
+              <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+                Total Acumulado a Pagar
+              </span>
+              <span class="text-2xl font-extrabold text-blue-700 tracking-tight">
+                {{ totalNuevoPedido() | tenantCurrency }}
+              </span>
+            </div>
+          </div>
         </div>
 
       </div>
 
+      <!-- Footer de Acciones del Modal -->
+      <div class="border-t border-slate-200 px-6 py-4 bg-slate-50/70 flex items-center justify-between">
+        <button type="button" (click)="cerrarNuevoPedidoModal()" [disabled]="guardandoPedido()"
+          class="rounded-lg bg-white border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm transition disabled:opacity-50">
+          Cancelar
+        </button>
+
+        <button type="button" id="btn-confirmar-nuevo-pedido" (click)="onSubmitNuevoPedido()"
+          [disabled]="!isFormValido() || guardandoPedido()"
+          class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 active:bg-blue-800 transition disabled:opacity-50 disabled:cursor-not-allowed">
+          @if (guardandoPedido()) {
+          <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+          </svg>
+          <span>Procesando Venta...</span>
+          } @else {
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+          </svg>
+          <span>Completar Venta &bull; Emitir Pedido</span>
+          }
+        </button>
+      </div>
+
     </div>
+
+  </div>
   }
 
   <!-- ── MODAL DETALLE DE PEDIDO EXISTENTE ── -->
   @if (modalAbierto()) {
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" (click)="cerrarModal()">
-      
-      <div 
-        class="relative w-full max-w-2xl rounded-2xl bg-white border border-slate-200/80 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
-        (click)="$event.stopPropagation()">
-        
-        <!-- Cabecera del Modal -->
-        <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4 bg-slate-50/50">
-          <div class="flex items-center gap-3">
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-100">
-              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25c-.669 0-1.189-.578-1.119-1.243l1.263-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
-              </svg>
-            </div>
-            <div>
-              <div class="flex items-center gap-2">
-                <h3 class="text-base font-bold text-slate-900">
-                  Orden: {{ pedidoSeleccionado()?.numeroPedido || 'Cargando...' }}
-                </h3>
-                @if (pedidoSeleccionado()?.estado; as est) {
-                  <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold border" [ngClass]="obtenerBadgeEstado(est)">
-                    <span class="h-1.5 w-1.5 rounded-full" [ngClass]="obtenerPuntoEstado(est)"></span>
-                    {{ est }}
-                  </span>
-                }
-              </div>
-              <p class="text-xs text-slate-500">
-                Fecha de Emisión: {{ pedidoSeleccionado()?.createdAt | date:'dd/MM/yyyy HH:mm:ss' }}
-              </p>
-            </div>
-          </div>
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
+    (click)="cerrarModal()">
 
-          <!-- Botón Cerrar -->
-          <button 
-            (click)="cerrarModal()"
-            class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition">
+    <div
+      class="relative w-full max-w-2xl rounded-2xl bg-white border border-slate-200/80 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+      (click)="$event.stopPropagation()">
+
+      <!-- Cabecera del Modal -->
+      <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4 bg-slate-50/50">
+        <div class="flex items-center gap-3">
+          <div
+            class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-100">
             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25c-.669 0-1.189-.578-1.119-1.243l1.263-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
             </svg>
-          </button>
-        </div>
-
-        <!-- Contenido del Modal -->
-        <div class="flex-1 overflow-y-auto p-6 space-y-6">
-
-          @if (cargandoDetalle()) {
-            <div class="flex flex-col items-center justify-center py-12 text-slate-500">
-              <svg class="animate-spin h-7 w-7 text-blue-600 mb-3" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-              </svg>
-              <p class="text-xs font-medium">Recuperando desglose de la orden...</p>
-            </div>
-          } @else {
-            @if (pedidoSeleccionado(); as ord) {
-            
-            <!-- Resumen de Cliente, Sucursal y Método de Pago -->
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3 rounded-xl bg-slate-50/80 p-4 border border-slate-200/70 text-xs">
-              <div>
-                <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Cliente</span>
-                <p class="font-bold text-slate-900 mt-0.5">{{ ord.nombreComprador || ord.clienteNombre }}</p>
-                <p class="text-slate-500">
-                  <span class="font-medium text-slate-600">CI/NIT:</span> {{ ord.ciNitComprador || ord.clienteCiNit || 'Sin identificación fiscal' }}
-                </p>
-                @if (permisoService.puedeVer('cliente.email') && (ord.emailComprador || ord.clienteEmail)) {
-                  <p class="text-slate-500 truncate">{{ ord.emailComprador || ord.clienteEmail }}</p>
-                }
-                @if (permisoService.puedeVer('cliente.telefono') && (ord.telefonoComprador || ord.clienteTelefono)) {
-                  <p class="text-slate-500">Tel: {{ ord.telefonoComprador || ord.clienteTelefono }}</p>
-                }
-              </div>
-              <div>
-                <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Punto de Venta / Emisión</span>
-                <p class="font-bold text-slate-900 mt-0.5">{{ ord.sucursalNombre }}</p>
-                <p class="text-slate-500">Atendido por: <span class="font-medium text-slate-700">{{ ord.vendedorNombre }}</span></p>
-              </div>
-              <div>
-                <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Método de Pago</span>
-                <div class="mt-1">
-                  @let mpDetalle = obtenerBadgeMetodoPago(ord.metodoPago);
-                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border shadow-2xs" [ngClass]="mpDetalle.clase">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                      <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="mpDetalle.icon" />
-                    </svg>
-                    {{ obtenerTextoLargoMetodoPago(ord.metodoPago) }}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Sección Ejecutiva: Seguimiento Logístico & Despacho -->
-            @if (!['CANCELADO', 'CANCELADO_EXPIRADO'].includes(ord.estado)) {
-              <div class="rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50/40 via-white to-slate-50/60 p-4 shadow-xs space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                  <div class="flex items-center gap-2">
-                    <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 text-blue-600">
-                      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.25V3.75m0 3.75a2.25 2.25 0 01-2.25 2.25H9M14.25 3.75h-4.5A2.25 2.25 0 007.5 6v1.5" />
-                      </svg>
-                    </div>
-                    <div>
-                      <h4 class="text-xs font-bold text-slate-900 tracking-wide">Seguimiento Logístico & Despacho</h4>
-                      <p class="text-[11px] text-slate-500">
-                        Modalidad: <span class="font-semibold text-slate-700">{{ ord.modalidadEntrega === 'DELIVERY_DOMICILIO' ? 'Delivery a Domicilio' : 'Retiro en Sucursal' }}</span>
-                        @if (ord.direccionEntrega) {
-                          • <span class="text-slate-600 truncate">{{ ord.direccionEntrega }}</span>
-                        }
-                      </p>
-                    </div>
-                  </div>
-
-                  <!-- Botón Rápido: Copiar Enlace de Rastreo -->
-                  <button
-                    type="button"
-                    (click)="copiarEnlaceRastreo(ord.numeroPedido)"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition shadow-xs shrink-0 cursor-pointer"
-                    [ngClass]="copiadoExito() ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-blue-600'">
-                    @if (copiadoExito()) {
-                      <svg class="h-3.5 w-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                      </svg>
-                      <span>¡Enlace Copiado!</span>
-                    } @else {
-                      <svg class="h-3.5 w-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-3.03a4.5 4.5 0 00-1.242-7.244l-4.5-4.5a4.5 4.5 0 00-6.364 6.364l1.757 1.757" />
-                      </svg>
-                      <span>Copiar enlace de rastreo</span>
-                    }
-                  </button>
-                </div>
-
-                <!-- Línea de Progreso Visual de 3 Pasos -->
-                <div class="px-2 py-1">
-                  <div class="flex items-center justify-between relative">
-                    <!-- Barra de progreso de fondo -->
-                    <div class="absolute left-6 right-6 top-1/2 -translate-y-1/2 h-1 bg-slate-200 z-0"></div>
-                    <!-- Barra de progreso activa -->
-                    <div 
-                      class="absolute left-6 top-1/2 -translate-y-1/2 h-1 bg-blue-600 transition-all duration-300 z-0"
-                      [style.width]="(ord.estadoEnvio || estadoEnvioForm()) === 'ENTREGADO' ? 'calc(100% - 3rem)' : ((ord.estadoEnvio || estadoEnvioForm()) === 'EN_CAMINO' ? '50%' : '0%')">
-                    </div>
-
-                    <!-- Paso 1: En Preparación -->
-                    <div class="relative z-10 flex flex-col items-center">
-                      <div 
-                        class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition shadow-xs"
-                        [ngClass]="esPasoLogisticoActivo(ord.estadoEnvio, 1) ? 'bg-blue-600 text-white ring-4 ring-blue-100' : 'bg-slate-200 text-slate-600'">
-                        @if (esPasoLogisticoActivo(ord.estadoEnvio, 2)) {
-                          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                          </svg>
-                        } @else {
-                          <span>1</span>
-                        }
-                      </div>
-                      <span class="text-[11px] font-semibold mt-1.5" [ngClass]="esPasoLogisticoActivo(ord.estadoEnvio, 1) ? 'text-blue-700' : 'text-slate-400'">
-                        1. En Preparación
-                      </span>
-                    </div>
-
-                    <!-- Paso 2: En Camino -->
-                    <div class="relative z-10 flex flex-col items-center">
-                      <div 
-                        class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition shadow-xs"
-                        [ngClass]="esPasoLogisticoActivo(ord.estadoEnvio, 2) ? 'bg-blue-600 text-white ring-4 ring-blue-100' : 'bg-slate-200 text-slate-600'">
-                        @if (esPasoLogisticoActivo(ord.estadoEnvio, 3)) {
-                          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                          </svg>
-                        } @else {
-                          <span>2</span>
-                        }
-                      </div>
-                      <span class="text-[11px] font-semibold mt-1.5" [ngClass]="esPasoLogisticoActivo(ord.estadoEnvio, 2) ? 'text-blue-700' : 'text-slate-400'">
-                        2. En Camino
-                      </span>
-                    </div>
-
-                    <!-- Paso 3: Entregado -->
-                    <div class="relative z-10 flex flex-col items-center">
-                      <div 
-                        class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition shadow-xs"
-                        [ngClass]="esPasoLogisticoActivo(ord.estadoEnvio, 3) ? 'bg-emerald-600 text-white ring-4 ring-emerald-100' : 'bg-slate-200 text-slate-600'">
-                        @if (esPasoLogisticoActivo(ord.estadoEnvio, 3)) {
-                          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                          </svg>
-                        } @else {
-                          <span>3</span>
-                        }
-                      </div>
-                      <span class="text-[11px] font-semibold mt-1.5" [ngClass]="esPasoLogisticoActivo(ord.estadoEnvio, 3) ? 'text-emerald-700' : 'text-slate-400'">
-                        3. Entregado
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Formulario de Edición Logística -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-                  <div>
-                    <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                      Transportista / Courier
-                    </label>
-                    <input
-                      type="text"
-                      [ngModel]="transportistaForm()"
-                      (ngModelChange)="transportistaForm.set($event)"
-                      placeholder="Ej: DHL, FedEx, Propio"
-                      class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                      N° de Guía / Tracking
-                    </label>
-                    <input
-                      type="text"
-                      [ngModel]="numeroGuiaForm()"
-                      (ngModelChange)="numeroGuiaForm.set($event)"
-                      placeholder="Ej: TRK-2026-9901"
-                      class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 font-mono focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                      Estado del Envío
-                    </label>
-                    <select
-                      [ngModel]="estadoEnvioForm()"
-                      (ngModelChange)="estadoEnvioForm.set($event)"
-                      class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 font-semibold focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer">
-                      <option value="PREPARACION">1. En Preparación</option>
-                      <option value="EN_CAMINO">2. En Camino / Despachado</option>
-                      <option value="ENTREGADO">3. Entregado</option>
-                      <option value="DEVUELTO">Devuelto</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div class="flex items-center justify-between pt-1">
-                  <div class="flex-1 mr-3">
-                    @if (logisticaExito()) {
-                      <div class="text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1 inline-flex items-center gap-1.5">
-                        <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                        </svg>
-                        <span>{{ logisticaExito() }}</span>
-                      </div>
-                    }
-                    @if (logisticaError()) {
-                      <div class="text-[11px] font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1 inline-flex items-center gap-1.5">
-                        <svg class="w-3.5 h-3.5 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-                        </svg>
-                        <span>{{ logisticaError() }}</span>
-                      </div>
-                    }
-                  </div>
-
-                  <button
-                    type="button"
-                    (click)="guardarLogistica()"
-                    [disabled]="guardandoLogistica()"
-                    class="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 active:bg-blue-800 transition disabled:opacity-50 cursor-pointer shrink-0">
-                    @if (guardandoLogistica()) {
-                      <svg class="animate-spin h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                      </svg>
-                      <span>Guardando...</span>
-                    } @else {
-                      <svg class="h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                      </svg>
-                      <span>Guardar Logística</span>
-                    }
-                  </button>
-                </div>
-              </div>
-            }
-
-            @if (cancelarError()) {
-              <div class="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-rose-700 text-xs flex items-center gap-2.5">
-                <svg class="h-4 w-4 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-                </svg>
-                <span>{{ cancelarError() }}</span>
-              </div>
-            }
-
-            <!-- Tabla de Líneas de Productos -->
-            <div>
-              <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">Artículos del Pedido</h4>
-              
-              <div class="overflow-hidden rounded-xl border border-slate-200">
-                <table class="w-full text-left text-xs">
-                  <thead class="bg-slate-50/75 border-b border-slate-200 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
-                    <tr>
-                      <th scope="col" class="py-2.5 px-3">Producto / Variante</th>
-                      <th scope="col" class="py-2.5 px-3">SKU</th>
-                      <th scope="col" class="py-2.5 px-3 text-center">Cant.</th>
-                      <th scope="col" class="py-2.5 px-3 text-right">Precio Unit.</th>
-                      <th scope="col" class="py-2.5 px-3 text-right">Subtotal</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-100">
-                    @for (item of ord.detalles; track item.id) {
-                      <tr>
-                        <td class="py-2.5 px-3">
-                          <p class="font-bold text-slate-900">{{ item.productoNombre }}</p>
-                          @if (item.varianteNombre) {
-                            <p class="text-[10px] text-slate-500">{{ item.varianteNombre }}</p>
-                          }
-                        </td>
-                        <td class="py-2.5 px-3 font-mono text-[11px] text-slate-500">
-                          {{ item.sku || '—' }}
-                        </td>
-                        <td class="py-2.5 px-3 text-center font-semibold text-slate-700">
-                          {{ item.cantidad }}
-                        </td>
-                        <td class="py-2.5 px-3 text-right text-slate-600">
-                          {{ item.precioUnitario | tenantCurrency }}
-                        </td>
-                        <td class="py-2.5 px-3 text-right font-bold text-slate-900">
-                          {{ item.subtotal | tenantCurrency }}
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <!-- Desglose Monetario Final -->
-            <div class="flex justify-end pt-2">
-              <div class="w-64 space-y-2 text-xs">
-                <div class="flex justify-between text-slate-500">
-                  <span>Subtotal:</span>
-                  <span class="font-semibold text-slate-800">{{ ord.total | tenantCurrency }}</span>
-                </div>
-                @if (permisoService.puedeVer('venta.utilidad') && ord.utilidad != null) {
-                <div class="flex justify-between text-slate-600 bg-emerald-50/60 p-1.5 rounded-lg border border-emerald-100">
-                  <span class="flex items-center gap-1 font-medium text-emerald-800">
-                    <svg class="h-3.5 w-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" />
-                    </svg>
-                    Utilidad / Margen:
-                  </span>
-                  <span class="font-bold text-emerald-700">{{ ord.utilidad | tenantCurrency }}</span>
-                </div>
-                }
-                <div class="flex justify-between border-t border-slate-200 pt-2 text-sm font-bold text-slate-900">
-                  <span>Total a Pagar:</span>
-                  <span class="text-base text-blue-700">{{ ord.total | tenantCurrency }}</span>
-                </div>
-              </div>
-            </div>
-
-            }
-          }
-
-        </div>
-
-        <!-- Footer del Modal -->
-        <div class="border-t border-slate-200 px-6 py-3.5 bg-slate-50/60 flex flex-wrap items-center justify-between gap-3">
+          </div>
           <div>
-            @if (pedidoSeleccionado(); as ord) {
-              @if (!['CANCELADO', 'CANCELADO_EXPIRADO', 'COMPLETADO_ENTREGADO'].includes(ord.estado) && esAdminEmpresa()) {
-                <button 
-                  type="button"
-                  id="btn-cancelar-pedido"
-                  (click)="abrirConfirmacionAnular(ord, $event)"
-                  [disabled]="isAnulando()"
-                  class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 hover:border-red-300 shadow-sm transition disabled:opacity-50">
-                  <svg class="h-3.5 w-3.5 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-                  </svg>
-                  <span>Anular / Cancelar Pedido</span>
-                </button>
+            <div class="flex items-center gap-2">
+              <h3 class="text-base font-bold text-slate-900">
+                Orden: {{ pedidoSeleccionado()?.numeroPedido || 'Cargando...' }}
+              </h3>
+              @if (pedidoSeleccionado()?.estado; as est) {
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold border"
+                [ngClass]="obtenerBadgeEstado(est)">
+                <span class="h-1.5 w-1.5 rounded-full" [ngClass]="obtenerPuntoEstado(est)"></span>
+                {{ est }}
+              </span>
               }
-            }
-          </div>
-
-          <div class="flex items-center gap-2">
-            @if (pedidoSeleccionado(); as ord) {
-              <!-- Botón 1: Ticket 80mm -->
-              <button
-                type="button"
-                id="btn-imprimir-ticket"
-                (click)="imprimirTicket80mm(ord)"
-                class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-400 shadow-sm transition">
-                <svg class="h-3.5 w-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24-1.03-.48-2.062-.48-3.136 0-3.902 3.09-7.073 6.96-7.073 3.87 0 6.96 3.171 6.96 7.073 0 1.074-.24 2.106-.48 3.136M6.75 19.5h10.5a2.25 2.25 0 002.25-2.25v-3.75H4.5v3.75a2.25 2.25 0 002.25 2.25z" />
-                </svg>
-                <span>Ticket 80mm</span>
-              </button>
-
-              <!-- Botón 2: Nota de Venta (PDF) -->
-              <button
-                type="button"
-                id="btn-imprimir-nota-venta"
-                (click)="imprimirNotaVentaA4(ord)"
-                class="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100 hover:border-blue-300 shadow-sm transition">
-                <svg class="h-3.5 w-3.5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 9h3.75m-4.5 2.25h5.25M9 12h6m-9-3h9m-9-3h6" />
-                </svg>
-                <span>Nota de Venta (PDF)</span>
-              </button>
-
-              <!-- Botón Secundario: Crear Ticket / Reclamo -->
-              <button
-                type="button"
-                id="btn-crear-ticket-pedido"
-                (click)="abrirModalTicket(ord)"
-                class="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 hover:border-amber-300 shadow-sm transition cursor-pointer">
-                <svg class="h-3.5 w-3.5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-                </svg>
-                <span>Crear Ticket / Reclamo</span>
-              </button>
-            }
-
-            <button 
-              type="button"
-              (click)="cerrarModal()"
-              class="rounded-lg bg-white border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm transition">
-              Cerrar
-            </button>
+            </div>
+            <p class="text-xs text-slate-500">
+              Fecha de Emisión: {{ pedidoSeleccionado()?.createdAt | date:'dd/MM/yyyy HH:mm:ss' }}
+            </p>
           </div>
         </div>
 
+        <!-- Botón Cerrar -->
+        <button (click)="cerrarModal()"
+          class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
       </div>
 
-    </div>
-  }
+      <!-- Contenido del Modal -->
+      <div class="flex-1 overflow-y-auto p-6 space-y-6">
 
-  <!-- ── MODAL: CREAR TICKET / RECLAMO DESDE DETALLE DE PEDIDO ── -->
-  @if (isTicketModalOpen()) {
-    <div 
-      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4"
-      (click)="cerrarModalTicket()">
-      
-      <div 
-        class="relative w-full max-w-lg rounded-2xl bg-white shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[90vh]"
-        (click)="$event.stopPropagation()">
+        @if (cargandoDetalle()) {
+        <div class="flex flex-col items-center justify-center py-12 text-slate-500">
+          <svg class="animate-spin h-7 w-7 text-blue-600 mb-3" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+          </svg>
+          <p class="text-xs font-medium">Recuperando desglose de la orden...</p>
+        </div>
+        } @else {
+        @if (pedidoSeleccionado(); as ord) {
 
-        <!-- Cabecera -->
-        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div class="p-2 rounded-xl bg-amber-50 text-amber-600 border border-amber-100">
-              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-              </svg>
-            </div>
-            <div>
-              <h3 class="text-base font-bold text-slate-900 tracking-tight">
-                Crear Ticket de Reclamo / Incidencia
-              </h3>
-              <p class="text-xs text-slate-500">Orden {{ pedidoSeleccionado()?.numeroPedido }}</p>
+        <!-- Resumen de Cliente, Sucursal y Método de Pago -->
+        <div
+          class="grid grid-cols-1 gap-4 sm:grid-cols-3 rounded-xl bg-slate-50/80 p-4 border border-slate-200/70 text-xs">
+          <div>
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Cliente</span>
+            <p class="font-bold text-slate-900 mt-0.5">{{ ord.nombreComprador || ord.clienteNombre }}</p>
+            <p class="text-slate-500">
+              <span class="font-medium text-slate-600">CI/NIT:</span> {{ ord.ciNitComprador || ord.clienteCiNit || 'Sin
+              identificación fiscal' }}
+            </p>
+            @if (permisoService.puedeVer('cliente.email') && (ord.emailComprador || ord.clienteEmail)) {
+            <p class="text-slate-500 truncate">{{ ord.emailComprador || ord.clienteEmail }}</p>
+            }
+            @if (permisoService.puedeVer('cliente.telefono') && (ord.telefonoComprador || ord.clienteTelefono)) {
+            <p class="text-slate-500">Tel: {{ ord.telefonoComprador || ord.clienteTelefono }}</p>
+            }
+          </div>
+          <div>
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Punto de Venta /
+              Emisión</span>
+            <p class="font-bold text-slate-900 mt-0.5">{{ ord.sucursalNombre }}</p>
+            <p class="text-slate-500">Atendido por: <span class="font-medium text-slate-700">{{ ord.vendedorNombre
+                }}</span></p>
+          </div>
+          <div>
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Método de Pago</span>
+            <div class="mt-1">
+              @let mpDetalle = obtenerBadgeMetodoPago(ord.metodoPago);
+              <span
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border shadow-2xs"
+                [ngClass]="mpDetalle.clase">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="mpDetalle.icon" />
+                </svg>
+                {{ obtenerTextoLargoMetodoPago(ord.metodoPago) }}
+              </span>
             </div>
           </div>
-
-          <button
-            type="button"
-            (click)="cerrarModalTicket()"
-            class="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
         </div>
 
-        <!-- Cuerpo -->
-        <div class="p-6 space-y-4 overflow-y-auto text-xs">
-          
-          @if (ticketError()) {
-            <div class="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-rose-700 flex items-center gap-2.5">
-              <svg class="h-4 w-4 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-              </svg>
-              <span>{{ ticketError() }}</span>
+        <!-- Sección Ejecutiva: Seguimiento Logístico & Despacho -->
+        @if (!['CANCELADO', 'CANCELADO_EXPIRADO'].includes(ord.estado)) {
+        <div
+          class="rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50/40 via-white to-slate-50/60 p-4 shadow-xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div class="flex items-center gap-2">
+              <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 text-blue-600">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.25V3.75m0 3.75a2.25 2.25 0 01-2.25 2.25H9M14.25 3.75h-4.5A2.25 2.25 0 007.5 6v1.5" />
+                </svg>
+              </div>
+              <div>
+                <h4 class="text-xs font-bold text-slate-900 tracking-wide">Seguimiento Logístico & Despacho</h4>
+                <p class="text-[11px] text-slate-500">
+                  Modalidad: <span class="font-semibold text-slate-700">{{ ord.modalidadEntrega === 'DELIVERY_DOMICILIO'
+                    ? 'Delivery a Domicilio' : 'Retiro en Sucursal' }}</span>
+                  @if (ord.direccionEntrega) {
+                  • <span class="text-slate-600 truncate">{{ ord.direccionEntrega }}</span>
+                  }
+                </p>
+              </div>
             </div>
-          }
 
-          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 flex items-center justify-between text-xs">
-            <div>
-              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Orden Seleccionada</span>
-              <span class="font-mono font-bold text-slate-900 text-sm">{{ pedidoSeleccionado()?.numeroPedido }}</span>
-            </div>
-            <div class="text-right">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Total</span>
-              <span class="font-bold text-blue-700">{{ pedidoSeleccionado()?.total | tenantCurrency }}</span>
+            <!-- Botón Rápido: Copiar Enlace de Rastreo -->
+            <button type="button" (click)="copiarEnlaceRastreo(ord.numeroPedido)"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition shadow-xs shrink-0 cursor-pointer"
+              [ngClass]="copiadoExito() ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-blue-600'">
+              @if (copiadoExito()) {
+              <svg class="h-3.5 w-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+              <span>¡Enlace Copiado!</span>
+              } @else {
+              <svg class="h-3.5 w-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-3.03a4.5 4.5 0 00-1.242-7.244l-4.5-4.5a4.5 4.5 0 00-6.364 6.364l1.757 1.757" />
+              </svg>
+              <span>Copiar enlace de rastreo</span>
+              }
+            </button>
+          </div>
+
+          <!-- Línea de Progreso Visual de 3 Pasos -->
+          <div class="px-2 py-1">
+            <div class="flex items-center justify-between relative">
+              <!-- Barra de progreso de fondo -->
+              <div class="absolute left-6 right-6 top-1/2 -translate-y-1/2 h-1 bg-slate-200 z-0"></div>
+              <!-- Barra de progreso activa -->
+              <div class="absolute left-6 top-1/2 -translate-y-1/2 h-1 bg-blue-600 transition-all duration-300 z-0"
+                [style.width]="(ord.estadoEnvio || estadoEnvioForm()) === 'ENTREGADO' ? 'calc(100% - 3rem)' : ((ord.estadoEnvio || estadoEnvioForm()) === 'EN_CAMINO' ? '50%' : '0%')">
+              </div>
+
+              <!-- Paso 1: En Preparación -->
+              <div class="relative z-10 flex flex-col items-center">
+                <div
+                  class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition shadow-xs"
+                  [ngClass]="esPasoLogisticoActivo(ord.estadoEnvio, 1) ? 'bg-blue-600 text-white ring-4 ring-blue-100' : 'bg-slate-200 text-slate-600'">
+                  @if (esPasoLogisticoActivo(ord.estadoEnvio, 2)) {
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                  } @else {
+                  <span>1</span>
+                  }
+                </div>
+                <span class="text-[11px] font-semibold mt-1.5"
+                  [ngClass]="esPasoLogisticoActivo(ord.estadoEnvio, 1) ? 'text-blue-700' : 'text-slate-400'">
+                  1. En Preparación
+                </span>
+              </div>
+
+              <!-- Paso 2: En Camino -->
+              <div class="relative z-10 flex flex-col items-center">
+                <div
+                  class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition shadow-xs"
+                  [ngClass]="esPasoLogisticoActivo(ord.estadoEnvio, 2) ? 'bg-blue-600 text-white ring-4 ring-blue-100' : 'bg-slate-200 text-slate-600'">
+                  @if (esPasoLogisticoActivo(ord.estadoEnvio, 3)) {
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                  } @else {
+                  <span>2</span>
+                  }
+                </div>
+                <span class="text-[11px] font-semibold mt-1.5"
+                  [ngClass]="esPasoLogisticoActivo(ord.estadoEnvio, 2) ? 'text-blue-700' : 'text-slate-400'">
+                  2. En Camino
+                </span>
+              </div>
+
+              <!-- Paso 3: Entregado -->
+              <div class="relative z-10 flex flex-col items-center">
+                <div
+                  class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition shadow-xs"
+                  [ngClass]="esPasoLogisticoActivo(ord.estadoEnvio, 3) ? 'bg-emerald-600 text-white ring-4 ring-emerald-100' : 'bg-slate-200 text-slate-600'">
+                  @if (esPasoLogisticoActivo(ord.estadoEnvio, 3)) {
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                  } @else {
+                  <span>3</span>
+                  }
+                </div>
+                <span class="text-[11px] font-semibold mt-1.5"
+                  [ngClass]="esPasoLogisticoActivo(ord.estadoEnvio, 3) ? 'text-emerald-700' : 'text-slate-400'">
+                  3. Entregado
+                </span>
+              </div>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Formulario de Edición Logística -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
             <div>
-              <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Contacto / Comprador *
+              <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+                Transportista / Courier
               </label>
-              <input
-                type="text"
-                [ngModel]="ticketNombreContacto()"
-                (ngModelChange)="ticketNombreContacto.set($event)"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs"
-              />
+              <input type="text" [ngModel]="transportistaForm()" (ngModelChange)="transportistaForm.set($event)"
+                placeholder="Ej: DHL, FedEx, Propio"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
             </div>
 
             <div>
-              <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Prioridad
+              <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+                N° de Guía / Tracking
               </label>
-              <select
-                [ngModel]="ticketPrioridad()"
-                (ngModelChange)="ticketPrioridad.set($event)"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer">
-                <option value="BAJA">Baja</option>
-                <option value="MEDIA">Media</option>
-                <option value="ALTA">Alta</option>
-                <option value="URGENTE">Urgente</option>
+              <input type="text" [ngModel]="numeroGuiaForm()" (ngModelChange)="numeroGuiaForm.set($event)"
+                placeholder="Ej: TRK-2026-9901"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 font-mono focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+                Estado del Envío
+              </label>
+              <select [ngModel]="estadoEnvioForm()" (ngModelChange)="estadoEnvioForm.set($event)"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 font-semibold focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer">
+                <option value="PREPARACION">1. En Preparación</option>
+                <option value="EN_CAMINO">2. En Camino / Despachado</option>
+                <option value="ENTREGADO">3. Entregado</option>
+                <option value="DEVUELTO">Devuelto</option>
               </select>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div *ngIf="permisoService.puedeVer('cliente.email')">
-              <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Correo Electrónico
-              </label>
-              <input
-                type="email"
-                [ngModel]="ticketEmailContacto()"
-                (ngModelChange)="ticketEmailContacto.set($event)"
-                [disabled]="permisoService.esSoloLectura('cliente.email')"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs disabled:bg-slate-100 disabled:text-slate-400"
-              />
+          <div class="flex items-center justify-between pt-1">
+            <div class="flex-1 mr-3">
+              @if (logisticaExito()) {
+              <div
+                class="text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1 inline-flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                  stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+                <span>{{ logisticaExito() }}</span>
+              </div>
+              }
+              @if (logisticaError()) {
+              <div
+                class="text-[11px] font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1 inline-flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                  stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                </svg>
+                <span>{{ logisticaError() }}</span>
+              </div>
+              }
             </div>
 
-            <div *ngIf="permisoService.puedeVer('cliente.telefono')">
-              <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Teléfono / WhatsApp
-              </label>
-              <input
-                type="text"
-                [ngModel]="ticketTelefonoContacto()"
-                (ngModelChange)="ticketTelefonoContacto.set($event)"
-                [disabled]="permisoService.esSoloLectura('cliente.telefono')"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs disabled:bg-slate-100 disabled:text-slate-400"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-              Asunto / Motivo *
-            </label>
-            <input
-              type="text"
-              [ngModel]="ticketAsunto()"
-              (ngModelChange)="ticketAsunto.set($event)"
-              placeholder="Ej: Retraso en entrega, daño de embalaje o solicitud de cambio"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs"
-            />
-          </div>
-
-          <div>
-            <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-              Descripción del Problema *
-            </label>
-            <textarea
-              rows="4"
-              [ngModel]="ticketDescripcion()"
-              (ngModelChange)="ticketDescripcion.set($event)"
-              placeholder="Describe detalladamente el reclamo presentado por el cliente..."
-              class="w-full rounded-xl border border-slate-300 bg-white p-3 text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs"
-            ></textarea>
-          </div>
-
-        </div>
-
-        <!-- Footer con respiración -->
-        <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/80 flex items-center justify-end gap-3 shrink-0">
-          <button
-            type="button"
-            (click)="cerrarModalTicket()"
-            [disabled]="guardandoTicket()"
-            class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer">
-            Cancelar
-          </button>
-          <button
-            type="button"
-            (click)="guardarTicketDesdePedido()"
-            [disabled]="guardandoTicket()"
-            class="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 active:bg-blue-800 transition disabled:opacity-50 cursor-pointer">
-            @if (guardandoTicket()) {
+            <button type="button" (click)="guardarLogistica()" [disabled]="guardandoLogistica()"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 active:bg-blue-800 transition disabled:opacity-50 cursor-pointer shrink-0">
+              @if (guardandoLogistica()) {
               <svg class="animate-spin h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
               </svg>
-              <span>Creando Ticket...</span>
-            } @else {
-              <svg class="h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <span>Guardando...</span>
+              } @else {
+              <svg class="h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
               </svg>
-              <span>Generar Ticket</span>
+              <span>Guardar Logística</span>
+              }
+            </button>
+          </div>
+        </div>
+        }
+
+        @if (cancelarError()) {
+        <div class="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-rose-700 text-xs flex items-center gap-2.5">
+          <svg class="h-4 w-4 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+          </svg>
+          <span>{{ cancelarError() }}</span>
+        </div>
+        }
+
+        <!-- Tabla de Líneas de Productos -->
+        <div>
+          <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">Artículos del Pedido</h4>
+
+          <div class="overflow-hidden rounded-xl border border-slate-200">
+            <table class="w-full text-left text-xs">
+              <thead
+                class="bg-slate-50/75 border-b border-slate-200 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+                <tr>
+                  <th scope="col" class="py-2.5 px-3">Producto / Variante</th>
+                  <th scope="col" class="py-2.5 px-3">SKU</th>
+                  <th scope="col" class="py-2.5 px-3 text-center">Cant.</th>
+                  <th scope="col" class="py-2.5 px-3 text-right">Precio Unit.</th>
+                  <th scope="col" class="py-2.5 px-3 text-right">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                @for (item of ord.detalles; track item.id) {
+                <tr>
+                  <td class="py-2.5 px-3">
+                    <p class="font-bold text-slate-900">{{ item.productoNombre }}</p>
+                    @if (item.varianteNombre) {
+                    <p class="text-[10px] text-slate-500">{{ item.varianteNombre }}</p>
+                    }
+                  </td>
+                  <td class="py-2.5 px-3 font-mono text-[11px] text-slate-500">
+                    {{ item.sku || '—' }}
+                  </td>
+                  <td class="py-2.5 px-3 text-center font-semibold text-slate-700">
+                    {{ item.cantidad }}
+                  </td>
+                  <td class="py-2.5 px-3 text-right text-slate-600">
+                    {{ item.precioUnitario | tenantCurrency }}
+                  </td>
+                  <td class="py-2.5 px-3 text-right font-bold text-slate-900">
+                    {{ item.subtotal | tenantCurrency }}
+                  </td>
+                </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Desglose Monetario Final -->
+        <div class="flex justify-end pt-2">
+          <div class="w-64 space-y-2 text-xs">
+            <div class="flex justify-between text-slate-500">
+              <span>Subtotal:</span>
+              <span class="font-semibold text-slate-800">{{ ord.total | tenantCurrency }}</span>
+            </div>
+            @if (permisoService.puedeVer('venta.utilidad') && ord.utilidad != null) {
+            <div
+              class="flex justify-between text-slate-600 bg-emerald-50/60 p-1.5 rounded-lg border border-emerald-100">
+              <span class="flex items-center gap-1 font-medium text-emerald-800">
+                <svg class="h-3.5 w-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                  stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" />
+                </svg>
+                Utilidad / Margen:
+              </span>
+              <span class="font-bold text-emerald-700">{{ ord.utilidad | tenantCurrency }}</span>
+            </div>
             }
+            <div class="flex justify-between border-t border-slate-200 pt-2 text-sm font-bold text-slate-900">
+              <span>Total a Pagar:</span>
+              <span class="text-base text-blue-700">{{ ord.total | tenantCurrency }}</span>
+            </div>
+          </div>
+        </div>
+
+        }
+        }
+
+      </div>
+
+      <!-- Footer del Modal -->
+      <div
+        class="border-t border-slate-200 px-6 py-3.5 bg-slate-50/60 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          @if (pedidoSeleccionado(); as ord) {
+          @if (!['CANCELADO', 'CANCELADO_EXPIRADO', 'COMPLETADO_ENTREGADO'].includes(ord.estado) && esAdminEmpresa()) {
+          <button type="button" id="btn-cancelar-pedido" (click)="abrirConfirmacionAnular(ord, $event)"
+            [disabled]="isAnulando()"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 hover:border-red-300 shadow-sm transition disabled:opacity-50">
+            <svg class="h-3.5 w-3.5 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+              stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+            </svg>
+            <span>Anular / Cancelar Pedido</span>
           </button>
+          }
+          }
+        </div>
+
+        <div class="flex items-center gap-2">
+          @if (pedidoSeleccionado(); as ord) {
+          <!-- Botón 1: Ticket 80mm -->
+          <button type="button" id="btn-imprimir-ticket" (click)="imprimirTicket80mm(ord)"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-400 shadow-sm transition">
+            <svg class="h-3.5 w-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+              stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M6.72 13.829c-.24-1.03-.48-2.062-.48-3.136 0-3.902 3.09-7.073 6.96-7.073 3.87 0 6.96 3.171 6.96 7.073 0 1.074-.24 2.106-.48 3.136M6.75 19.5h10.5a2.25 2.25 0 002.25-2.25v-3.75H4.5v3.75a2.25 2.25 0 002.25 2.25z" />
+            </svg>
+            <span>Ticket 80mm</span>
+          </button>
+
+          <!-- Botón 2: Nota de Venta (PDF) -->
+          <button type="button" id="btn-imprimir-nota-venta" (click)="imprimirNotaVentaA4(ord)"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100 hover:border-blue-300 shadow-sm transition">
+            <svg class="h-3.5 w-3.5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+              stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 9h3.75m-4.5 2.25h5.25M9 12h6m-9-3h9m-9-3h6" />
+            </svg>
+            <span>Nota de Venta (PDF)</span>
+          </button>
+
+          <!-- Botón Secundario: Crear Ticket / Reclamo -->
+          <button type="button" id="btn-crear-ticket-pedido" (click)="abrirModalTicket(ord)"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 hover:border-amber-300 shadow-sm transition cursor-pointer">
+            <svg class="h-3.5 w-3.5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+              stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+            </svg>
+            <span>Crear Ticket / Reclamo</span>
+          </button>
+          }
+
+          <button type="button" (click)="cerrarModal()"
+            class="rounded-lg bg-white border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm transition">
+            Cerrar
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+  }
+
+  <!-- ── MODAL: CREAR TICKET / RECLAMO DESDE DETALLE DE PEDIDO ── -->
+  @if (isTicketModalOpen()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4"
+    (click)="cerrarModalTicket()">
+
+    <div
+      class="relative w-full max-w-lg rounded-2xl bg-white shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[90vh]"
+      (click)="$event.stopPropagation()">
+
+      <!-- Cabecera -->
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="p-2 rounded-xl bg-amber-50 text-amber-600 border border-amber-100">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900 tracking-tight">
+              Crear Ticket de Reclamo / Incidencia
+            </h3>
+            <p class="text-xs text-slate-500">Orden {{ pedidoSeleccionado()?.numeroPedido }}</p>
+          </div>
+        </div>
+
+        <button type="button" (click)="cerrarModalTicket()"
+          class="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Cuerpo -->
+      <div class="p-6 space-y-4 overflow-y-auto text-xs">
+
+        @if (ticketError()) {
+        <div class="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-rose-700 flex items-center gap-2.5">
+          <svg class="h-4 w-4 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+          </svg>
+          <span>{{ ticketError() }}</span>
+        </div>
+        }
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 flex items-center justify-between text-xs">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Orden Seleccionada</span>
+            <span class="font-mono font-bold text-slate-900 text-sm">{{ pedidoSeleccionado()?.numeroPedido }}</span>
+          </div>
+          <div class="text-right">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Total</span>
+            <span class="font-bold text-blue-700">{{ pedidoSeleccionado()?.total | tenantCurrency }}</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+              Contacto / Comprador *
+            </label>
+            <input type="text" [ngModel]="ticketNombreContacto()" (ngModelChange)="ticketNombreContacto.set($event)"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs" />
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+              Prioridad
+            </label>
+            <select [ngModel]="ticketPrioridad()" (ngModelChange)="ticketPrioridad.set($event)"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer">
+              <option value="BAJA">Baja</option>
+              <option value="MEDIA">Media</option>
+              <option value="ALTA">Alta</option>
+              <option value="URGENTE">Urgente</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div *ngIf="permisoService.puedeVer('cliente.email')">
+            <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+              Correo Electrónico
+            </label>
+            <input type="email" [ngModel]="ticketEmailContacto()" (ngModelChange)="ticketEmailContacto.set($event)"
+              [disabled]="permisoService.esSoloLectura('cliente.email')"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs disabled:bg-slate-100 disabled:text-slate-400" />
+          </div>
+
+          <div *ngIf="permisoService.puedeVer('cliente.telefono')">
+            <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+              Teléfono / WhatsApp
+            </label>
+            <input type="text" [ngModel]="ticketTelefonoContacto()" (ngModelChange)="ticketTelefonoContacto.set($event)"
+              [disabled]="permisoService.esSoloLectura('cliente.telefono')"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs disabled:bg-slate-100 disabled:text-slate-400" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+            Asunto / Motivo *
+          </label>
+          <input type="text" [ngModel]="ticketAsunto()" (ngModelChange)="ticketAsunto.set($event)"
+            placeholder="Ej: Retraso en entrega, daño de embalaje o solicitud de cambio"
+            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs" />
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+            Descripción del Problema *
+          </label>
+          <textarea rows="4" [ngModel]="ticketDescripcion()" (ngModelChange)="ticketDescripcion.set($event)"
+            placeholder="Describe detalladamente el reclamo presentado por el cliente..."
+            class="w-full rounded-xl border border-slate-300 bg-white p-3 text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs"></textarea>
         </div>
 
       </div>
 
+      <!-- Footer con respiración -->
+      <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/80 flex items-center justify-end gap-3 shrink-0">
+        <button type="button" (click)="cerrarModalTicket()" [disabled]="guardandoTicket()"
+          class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" (click)="guardarTicketDesdePedido()" [disabled]="guardandoTicket()"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 active:bg-blue-800 transition disabled:opacity-50 cursor-pointer">
+          @if (guardandoTicket()) {
+          <svg class="animate-spin h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+          </svg>
+          <span>Creando Ticket...</span>
+          } @else {
+          <svg class="h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+          </svg>
+          <span>Generar Ticket</span>
+          }
+        </button>
+      </div>
+
     </div>
+
+  </div>
   }
 
   <!-- ── MODAL / DIÁLOGO DE CONFIRMACIÓN DE ANULACIÓN RÁPIDA ── -->
   @if (isConfirmAnularModalOpen() && pedidoAAnular()) {
-    <div 
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in"
-      (click)="cerrarConfirmacionAnular()">
-      
-      <div 
-        class="max-w-md w-full bg-white rounded-2xl shadow-xl border border-slate-100 p-6 relative overflow-hidden"
-        (click)="$event.stopPropagation()">
-        
-        <!-- Ícono superior de alerta circular en color rojo -->
-        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-100 text-rose-600 mb-4">
-          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in"
+    (click)="cerrarConfirmacionAnular()">
+
+    <div class="max-w-md w-full bg-white rounded-2xl shadow-xl border border-slate-100 p-6 relative overflow-hidden"
+      (click)="$event.stopPropagation()">
+
+      <!-- Ícono superior de alerta circular en color rojo -->
+      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-100 text-rose-600 mb-4">
+        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+        </svg>
+      </div>
+
+      <!-- Título -->
+      <div class="text-center">
+        <h3 class="text-base font-bold text-slate-900">
+          ¿Anular Orden {{ pedidoAAnular()?.numeroPedido }}?
+        </h3>
+        <!-- Mensaje explicativo claro -->
+        <p class="mt-2 text-xs text-slate-500 leading-relaxed">
+          Esta acción cambiará el estado de la venta a CANCELADO. Las existencias de los artículos despachados serán
+          reingresadas automáticamente al stock físico de la sucursal emisora y el importe se restará del total
+          facturado.
+        </p>
+      </div>
+
+      <!-- Banner de error si errorAnulacion() contiene texto -->
+      @if (errorAnulacion()) {
+      <div class="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-700 text-xs flex items-center gap-2">
+        <svg class="h-4 w-4 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+        </svg>
+        <span class="font-medium">{{ errorAnulacion() }}</span>
+      </div>
+      }
+
+      <!-- Footer con botones -->
+      <div class="mt-6 flex items-center justify-end gap-3">
+        <button type="button" id="btn-cancelar-dialogo-anulacion" (click)="cerrarConfirmacionAnular()"
+          [disabled]="isAnulando()"
+          class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 transition disabled:opacity-50">
+          Volver / Conservar
+        </button>
+
+        <button type="button" id="btn-confirmar-anulacion-directa" (click)="confirmarAnulacionDirecta()"
+          [disabled]="isAnulando()"
+          class="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-rose-700 active:bg-rose-800 transition disabled:opacity-50 disabled:cursor-not-allowed">
+          @if (isAnulando()) {
+          <svg class="animate-spin h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
           </svg>
-        </div>
-
-        <!-- Título -->
-        <div class="text-center">
-          <h3 class="text-base font-bold text-slate-900">
-            ¿Anular Orden {{ pedidoAAnular()?.numeroPedido }}?
-          </h3>
-          <!-- Mensaje explicativo claro -->
-          <p class="mt-2 text-xs text-slate-500 leading-relaxed">
-            Esta acción cambiará el estado de la venta a CANCELADO. Las existencias de los artículos despachados serán reingresadas automáticamente al stock físico de la sucursal emisora y el importe se restará del total facturado.
-          </p>
-        </div>
-
-        <!-- Banner de error si errorAnulacion() contiene texto -->
-        @if (errorAnulacion()) {
-          <div class="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-700 text-xs flex items-center gap-2">
-            <svg class="h-4 w-4 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-            </svg>
-            <span class="font-medium">{{ errorAnulacion() }}</span>
-          </div>
-        }
-
-        <!-- Footer con botones -->
-        <div class="mt-6 flex items-center justify-end gap-3">
-          <button 
-            type="button"
-            id="btn-cancelar-dialogo-anulacion"
-            (click)="cerrarConfirmacionAnular()"
-            [disabled]="isAnulando()"
-            class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 transition disabled:opacity-50">
-            Volver / Conservar
-          </button>
-
-          <button 
-            type="button"
-            id="btn-confirmar-anulacion-directa"
-            (click)="confirmarAnulacionDirecta()"
-            [disabled]="isAnulando()"
-            class="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-rose-700 active:bg-rose-800 transition disabled:opacity-50 disabled:cursor-not-allowed">
-            @if (isAnulando()) {
-              <svg class="animate-spin h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-              </svg>
-              <span>Anulando...</span>
-            } @else {
-              <svg class="h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-              </svg>
-              <span>Confirmar Anulación</span>
-            }
-          </button>
-        </div>
-
+          <span>Anulando...</span>
+          } @else {
+          <svg class="h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+          </svg>
+          <span>Confirmar Anulación</span>
+          }
+        </button>
       </div>
 
     </div>
+
+  </div>
   }
 
 </div>

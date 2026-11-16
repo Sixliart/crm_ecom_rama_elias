@@ -25,6 +25,8 @@ public record ProductoCreateRequest(
 
         Integer categoriaId,
 
+        String imagenUrl,
+
         @NotEmpty(message = "El producto debe tener al menos una variante.")
         @Valid
         List<VarianteCreateRequest> variantes

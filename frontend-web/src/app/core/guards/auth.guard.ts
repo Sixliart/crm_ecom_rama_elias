@@ -13,6 +13,10 @@ export const authGuard: CanActivateFn = () => {
   const router = inject(Router);
 
   if (authService.isAuthenticated()) {
+    const rol = authService.currentUser()?.rol;
+    if (rol === 'ROLE_CLIENTE') {
+      return router.createUrlTree(['/login']);
+    }
     return true;
   }
 

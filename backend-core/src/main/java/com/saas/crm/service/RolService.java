@@ -47,6 +47,12 @@ public class RolService {
 
     @Transactional(readOnly = true)
     public List<RolResponse> listarRolesPorTenant(UUID tenantId) {
+        if (tenantId == null) {
+            return rolRepository.findAll().stream()
+                    .map(this::mapToResponse)
+                    .collect(Collectors.toList());
+        }
+
         // Obtener roles dinámicos del tenant (tenant_id = tenantId)
         List<Rol> rolesTenant = rolRepository.findByTenantId(tenantId);
         

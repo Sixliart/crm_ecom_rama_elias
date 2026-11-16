@@ -121,7 +121,7 @@ export class UsuarioListComponent implements OnInit {
         this.isEditMode.set(true);
         this.usuarioEditId.set(usuario.id);
         this.modalError.set(null);
-        
+
         this.usuarioForm.patchValue({
             nombreCompleto: usuario.nombreCompleto,
             email: usuario.email,
@@ -129,11 +129,11 @@ export class UsuarioListComponent implements OnInit {
             sucursalId: usuario.sucursalId,
             salario: usuario.salario ?? null
         });
-        
+
         // Contraseña opcional en edición
         this.usuarioForm.get('password')?.clearValidators();
         this.usuarioForm.get('password')?.updateValueAndValidity();
-        
+
         this.isModalOpen.set(true);
     }
 

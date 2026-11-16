@@ -99,20 +99,10 @@ class ImportacionMasivaServiceTest {
     @Test
     @DisplayName("Validación (Dry Run) exitosa cuando el CSV es completamente coherente")
     void validarArchivoCsv_exitoso() {
-        String csv = """
-                entidad,ref,ref_padre,ref_categoria,ref_cliente,ref_vendedor,ref_venta,ref_producto,nombre,descripcion,sku,precio,costo,stock,ci_nit,email,telefono,cargo,salario,fecha,numero_pedido,total,monto,estado,metodo_pago,canal_origen,cantidad,precio_unitario,subtotal,activo
-                CATEGORIA,CAT-1,,,,,,,Bebidas,Gaseosas y jugos,,,,,,,,,,,,,,,,,,,,true
-                CATEGORIA,CAT-2,CAT-1,,,,,,Gaseosas,Gaseosas con gas,,,,,,,,,,,,,,,,,,,,true
-                PRODUCTO,PROD-1,,CAT-2,,,,,Coca Cola 2L,Botella descartable,SKU-CC-2L,12.50,8.00,100,,,,,,,,,,,,,,,,true
-                CLIENTE,CLI-1,,,,,,,"Juan Pérez",,,,,,1234567,juan.perez@test.com,+59170011223,,,"1995-04-10",,,,,,,,,true
-                VENDEDOR,VEN-1,,,,,,,"Laura Gómez",,,,,,,laura@empresa.com,+59170022334,Vendedora,3000.00,,,,,,,,,,true
-                VENTA,VTA-1,,,CLI-1,VEN-1,,,,,,,,,,,"2026-11-15 12:00:00",PED-001,25.00,,COMPLETADO,EFECTIVO,POS,,,,true
-                DETALLE_VENTA,DET-1,,,,,VTA-1,PROD-1,,,SKU-CC-2L,,8.00,,,,,,,,,,,,,2,12.50,25.00,true
-                REEMBOLSO,REM-1,,,,,VTA-1,,,,,,,,,,,"2026-11-15 14:00:00",,,12.50,REEMBOLSADO,EFECTIVO,,,,true
-                """;
+        byte[] csvBytes = importacionMasivaService.generarPlantillaCsv();
 
         MockMultipartFile file = new MockMultipartFile(
-                "archivo", "importacion.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8)
+                "archivo", "importacion.csv", "text/csv", csvBytes
         );
 
         ValidacionImportacionResponse resp = importacionMasivaService.validarArchivoCsv(file);

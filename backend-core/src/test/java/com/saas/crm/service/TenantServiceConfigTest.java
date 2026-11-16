@@ -34,6 +34,12 @@ class TenantServiceConfigTest {
     @Mock
     private AuditoriaService auditoriaService;
 
+    @Mock
+    private com.saas.crm.repository.TiendaTemaRepository tiendaTemaRepository;
+
+    @Mock
+    private org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate jdbcTemplate;
+
     @InjectMocks
     private TenantService tenantService;
 
@@ -125,5 +131,33 @@ class TenantServiceConfigTest {
                 contains("Corporación Global Renovada"),
                 isNull()
         );
+    }
+
+    @Test
+    @DisplayName("eliminarTenantYDatos elimina cascada y registra evento en auditoría")
+    void eliminarTenantYDatos_exitoso() {
+        when(tenantRepository.findById(tenantId)).thenReturn(Optional.of(tenant));
+
+        tenantService.eliminarTenantYDatos(tenantId, usuarioId, "127.0.0.1");
+
+        verify(jdbcTemplate, atLeast(15)).update(anyString(), any(org.springframework.jdbc.core.namedparam.MapSqlParameterSource.class));
+        verify(auditoriaService).registrarEvento(
+                isNull(),
+                eq(usuarioId),
+                eq("ELIMINAR_TENANT"),
+                eq("SAAS_TENANT"),
+                contains("Corporación Global"),
+                eq("127.0.0.1")
+        );
+    }
+
+    @Test
+    @DisplayName("eliminarTenantYDatos lanza ResourceNotFoundException cuando el tenant no existe")
+    void eliminarTenantYDatos_tenantNoExiste_lanzaResourceNotFoundException() {
+        when(tenantRepository.findById(tenantId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> tenantService.eliminarTenantYDatos(tenantId, usuarioId, "127.0.0.1"))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("Tenant no encontrado");
     }
 }

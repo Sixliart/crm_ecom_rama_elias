@@ -50,6 +50,7 @@ public class Pedido {
     @Column(name = "numero_pedido", nullable = false, length = 50)
     private String numeroPedido;
 
+    @CampoProtegido("venta.total")
     @Column(name = "total", nullable = false, precision = 12, scale = 2)
     private BigDecimal total = BigDecimal.ZERO;
 
@@ -60,6 +61,7 @@ public class Pedido {
     @Column(name = "estado", nullable = false, length = 50)
     private String estado = "COMPLETADO";
 
+    @CampoProtegido("venta.metodoPago")
     @Column(name = "metodo_pago", nullable = false, length = 50)
     private String metodoPago = "EFECTIVO";
 

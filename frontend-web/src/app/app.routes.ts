@@ -89,6 +89,24 @@ export const routes: Routes = [
                     ),
             },
             {
+                // /admin/planes — CRUD de planes comerciales y cuotas SaaS
+                path: 'planes',
+                canActivate: [superAdminGuard],
+                loadComponent: () =>
+                    import('./features/admin/planes/planes-list.component').then(
+                        m => m.PlanesListComponent
+                    ),
+            },
+            {
+                // /admin/facturacion-saas — Historial y conciliación de cobros SaaS
+                path: 'facturacion-saas',
+                canActivate: [superAdminGuard],
+                loadComponent: () =>
+                    import('./features/admin/facturacion/facturacion-saas.component').then(
+                        m => m.FacturacionSaasComponent
+                    ),
+            },
+            {
                 // /admin/crm/leads — módulo CRM de gestión de prospectos
                 path: 'crm/leads',
                 loadComponent: () =>
@@ -119,6 +137,14 @@ export const routes: Routes = [
                 loadComponent: () =>
                     import('./features/admin/pedidos/pedidos-list/pedidos-list.component').then(
                         m => m.PedidosListComponent
+                    ),
+            },
+            {
+                // /admin/clientes — Módulo de Clientes & Compradores
+                path: 'clientes',
+                loadComponent: () =>
+                    import('./features/admin/clientes/clientes-list/clientes-list.component').then(
+                        m => m.ClientesListComponent
                     ),
             },
             {
@@ -162,6 +188,15 @@ export const routes: Routes = [
                     ),
             },
             {
+                // /admin/personalizar-tienda — Personalización visual del tema de la tienda pública
+                path: 'personalizar-tienda',
+                canActivate: [adminEmpresaGuard],
+                loadComponent: () =>
+                    import('./features/admin/personalizar-tienda/personalizar-tienda.component').then(
+                        m => m.PersonalizarTiendaComponent
+                    ),
+            },
+            {
                 // /admin/config — Configuración y personalización del Tenant
                 path: 'config',
                 canActivate: [tenantConfigGuard],
@@ -193,7 +228,17 @@ export const routes: Routes = [
                     import('./features/admin/chatbot/chatbot-faqs.component').then(
                         m => m.ChatbotFaqsComponent
                     ),
-            },            {
+            },
+            {
+                // /admin/importar — Importación masiva de datos multi-entidad CSV
+                path: 'importar',
+                canActivate: [adminEmpresaGuard],
+                loadComponent: () =>
+                    import('./features/admin/importar/importar-datos.component').then(
+                        m => m.ImportarDatosComponent
+                    ),
+            },
+            {
                 path: '',
                 redirectTo: 'dashboard',
                 pathMatch: 'full',

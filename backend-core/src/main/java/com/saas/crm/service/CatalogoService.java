@@ -2,17 +2,25 @@ package com.saas.crm.service;
 
 import com.saas.crm.domain.entity.*;
 import com.saas.crm.dto.inventario.*;
+import com.saas.crm.dto.tema.ImagenUploadResponse;
 import com.saas.crm.exception.BadRequestException;
 import com.saas.crm.repository.*;
 import com.saas.crm.security.audit.Auditable;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
-
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.UUID;
 
@@ -36,6 +44,7 @@ import java.util.UUID;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class CatalogoService {
 
     private final ProductoRepository productoRepository;
@@ -122,6 +131,7 @@ public class CatalogoService {
         producto.setCategoria(categoria);
         producto.setNombre(request.nombre());
         producto.setDescripcion(request.descripcion());
+        producto.setImagenUrl(request.imagenUrl() != null && !request.imagenUrl().isBlank() ? request.imagenUrl().trim() : null);
         producto.setActivo(true);
         Producto productoSaved = productoRepository.save(producto);
 
@@ -215,6 +225,7 @@ public class CatalogoService {
         producto.setNombre(request.nombre());
         producto.setDescripcion(request.descripcion());
         producto.setCategoria(categoria);
+        producto.setImagenUrl(request.imagenUrl() != null && !request.imagenUrl().isBlank() ? request.imagenUrl().trim() : null);
 
         Producto updated = productoRepository.save(producto);
         return toProductoResponse(updated);
@@ -497,6 +508,7 @@ public class CatalogoService {
                 p.getCategoria() != null ? p.getCategoria().getId() : null,
                 p.getNombre(),
                 p.getDescripcion(),
+                p.getImagenUrl(),
                 p.getActivo(),
                 variantes,
                 p.getCreatedAt(),
@@ -537,5 +549,88 @@ public class CatalogoService {
                 s.getStockMinimo(),
                 s.getUpdatedAt()
         );
+    }
+
+    // ─── Subida de Imagen de Producto ─────────────────────────────────────────
+
+    /**
+     * Sube y valida una imagen de producto para el tenant autenticado.
+     * Solo acepta formatos PNG, JPG y JPEG (máximo 5 MB).
+     *
+     * @param tenantId UUID del tenant
+     * @param archivo  archivo multipart enviado por el usuario
+     * @return {@link ImagenUploadResponse} con la URL relativa servible
+     */
+    public ImagenUploadResponse subirImagenProducto(UUID tenantId, MultipartFile archivo) {
+        if (tenantId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tenant no válido en contexto de seguridad.");
+        }
+        if (archivo == null || archivo.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El archivo de imagen es obligatorio.");
+        }
+
+        long maxBytes = 5 * 1024 * 1024L; // 5 MB
+        if (archivo.getSize() > maxBytes) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La imagen excede el tamaño máximo permitido de 5 MB.");
+        }
+
+        String originalFilename = archivo.getOriginalFilename() != null ? archivo.getOriginalFilename().toLowerCase() : "";
+        if (!originalFilename.endsWith(".png") && !originalFilename.endsWith(".jpg") && !originalFilename.endsWith(".jpeg")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Formato no permitido. Solo se aceptan imágenes PNG, JPG y JPEG.");
+        }
+
+        String extension = validarTipoRealImagenPngJpg(archivo);
+
+        String uniqueFileName = "prod_" + UUID.randomUUID() + "." + extension;
+        Path tenantUploadDir = Paths.get("uploads", tenantId.toString());
+
+        try {
+            if (!Files.exists(tenantUploadDir)) {
+                Files.createDirectories(tenantUploadDir);
+            }
+
+            Path destino = tenantUploadDir.resolve(uniqueFileName);
+            Files.copy(archivo.getInputStream(), destino, StandardCopyOption.REPLACE_EXISTING);
+
+            String relativeUrl = "/uploads/" + tenantId + "/" + uniqueFileName;
+            return ImagenUploadResponse.builder()
+                    .url(relativeUrl)
+                    .fileName(archivo.getOriginalFilename())
+                    .size(archivo.getSize())
+                    .contentType(archivo.getContentType())
+                    .build();
+        } catch (IOException e) {
+            log.error("Error al guardar imagen de producto en disco: {}", e.getMessage(), e);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error al almacenar la imagen en el servidor.");
+        }
+    }
+
+    /**
+     * Valida el tipo real de la imagen examinando sus magic bytes.
+     * Soporta estrictamente PNG y JPG/JPEG.
+     */
+    private String validarTipoRealImagenPngJpg(MultipartFile archivo) {
+        byte[] magicBytes = new byte[8];
+        try (InputStream is = archivo.getInputStream()) {
+            int read = is.read(magicBytes, 0, 8);
+            if (read < 3) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Archivo corrupto o demasiado pequeño.");
+            }
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No se pudo leer la imagen para verificar su tipo.");
+        }
+
+        // PNG: 89 50 4E 47 0D 0A 1A 0A
+        if ((magicBytes[0] & 0xFF) == 0x89 && (magicBytes[1] & 0xFF) == 0x50 &&
+            (magicBytes[2] & 0xFF) == 0x4E && (magicBytes[3] & 0xFF) == 0x47) {
+            return "png";
+        }
+
+        // JPEG/JPG: FF D8 FF
+        if ((magicBytes[0] & 0xFF) == 0xFF && (magicBytes[1] & 0xFF) == 0xD8 && (magicBytes[2] & 0xFF) == 0xFF) {
+            return "jpg";
+        }
+
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El archivo no es una imagen válida en formato PNG, JPG o JPEG.");
     }
 }

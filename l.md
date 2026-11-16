@@ -25,3 +25,7 @@ npm start
 Email: usuario@acmecorp.com
 Password: acmecorp
 Rol: ROLE_ADMIN_EMPRESA
+
+Email: admin@dismac.com
+Password: acmecorp
+Rol: ROLE_ADMIN_EMPRESA (Tenant DISMAC)

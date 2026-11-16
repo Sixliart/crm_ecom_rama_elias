@@ -14,19 +14,21 @@ import { UpgradePlanResponse } from '../../../core/models/tenant.models';
 interface NavItem {
   label: string;
   route: string;
-  icon: 'dashboard' | 'crm' | 'crm-leads' | 'pipeline' | 'catalog' | 'orders' | 'users' | 'settings' | 'audit' | 'roles' | 'analytics' | 'support';
+  icon: 'dashboard' | 'crm' | 'crm-leads' | 'pipeline' | 'catalog' | 'orders' | 'customers' | 'users' | 'settings' | 'audit' | 'roles' | 'analytics' | 'support' | 'import' | 'theme';
   permisoRequerido?: string;  // Permiso requerido para ver este item
 }
 
 // ─── Catálogos de ítems por rol ───────────────────────────────────────────────
 
 const NAV_SUPER_ADMIN: NavItem[] = [
-  { label: 'Dashboard', route: '/admin/dashboard', icon: 'dashboard' },
-  { label: 'Empresas SaaS', route: '/admin/tenants', icon: 'crm' },
-  { label: 'Ventas & Pedidos', route: '/admin/pedidos', icon: 'orders' },
-  { label: 'Soporte & Tickets', route: '/admin/soporte', icon: 'support' },
-  { label: 'Reportes & Analítica', route: '/admin/reportes', icon: 'analytics' },
-  { label: 'Bitácora', route: '/admin/auditoria', icon: 'audit' },
+  { label: 'Dashboard SaaS', route: '/admin/dashboard', icon: 'dashboard' },
+  { label: 'Empresas (Tenants)', route: '/admin/tenants', icon: 'crm' },
+  { label: 'Planes & Cuotas', route: '/admin/planes', icon: 'pipeline' },
+  { label: 'Facturación SaaS', route: '/admin/facturacion-saas', icon: 'orders' },
+  { label: 'Usuarios Globales', route: '/admin/usuarios', icon: 'users' },
+  { label: 'Roles y Permisos', route: '/admin/roles', icon: 'roles' },
+  { label: 'Configuración', route: '/admin/config', icon: 'settings' },
+  { label: 'Bitácora Global', route: '/admin/auditoria', icon: 'audit' },
 ];
 
 const NAV_TENANT: NavItem[] = [
@@ -35,12 +37,15 @@ const NAV_TENANT: NavItem[] = [
   { label: 'Pipeline de Ventas', route: '/admin/crm/oportunidades', icon: 'pipeline', permisoRequerido: 'pipeline.view' },
   { label: 'Catálogo & Stock', route: '/admin/catalogo', icon: 'catalog', permisoRequerido: 'catalog.view' },
   { label: 'Ventas & Pedidos', route: '/admin/pedidos', icon: 'orders' },
+  { label: 'Clientes', route: '/admin/clientes', icon: 'customers' },
   { label: 'Soporte & Tickets', route: '/admin/soporte', icon: 'support' },
   { label: 'Reportes & Analítica', route: '/admin/reportes', icon: 'analytics' },
+  { label: 'Personalizar tienda', route: '/admin/personalizar-tienda', icon: 'theme' },
   { label: 'Usuarios', route: '/admin/usuarios', icon: 'users', permisoRequerido: 'users.view' },
   { label: 'Roles y Permisos', route: '/admin/roles', icon: 'roles', permisoRequerido: 'roles.view' },
   { label: 'Bitácora', route: '/admin/auditoria', icon: 'audit', permisoRequerido: 'audit.view' },
   { label: 'Configuración', route: '/admin/config', icon: 'settings', permisoRequerido: 'config.view' },
+  { label: 'Importar datos', route: '/admin/importar', icon: 'import' },
 ];
 
 @Component({
@@ -126,10 +131,16 @@ export class AdminDashboardComponent implements OnInit {
   protected readonly menuItems = computed<NavItem[]>(() => {
     if (this.isSuperAdmin()) return NAV_SUPER_ADMIN;
 
-    const userPermisos = this.currentUser()?.permisos || [];
+    const user = this.currentUser();
+    const userPermisos = user?.permisos || [];
+    const isTenantAdmin = user?.rol === 'ROLE_ADMIN_EMPRESA';
     
-    // Filtrar NAV_TENANT según permisos del usuario
+    // Filtrar NAV_TENANT según permisos del usuario y rol administrador de tenant
     return NAV_TENANT.filter(item => {
+      // Regla de seguridad obligatoria: Solo el rol administrador del tenant puede ver la opción de importar
+      if (item.route === '/admin/importar') {
+        return isTenantAdmin;
+      }
       // Si no tiene permiso requerido, mostrar por defecto (compatibilidad)
       if (!item.permisoRequerido) return true;
       // Verificar si el usuario tiene el permiso requerido
@@ -141,8 +152,11 @@ export class AdminDashboardComponent implements OnInit {
   protected readonly workspaceName = computed<string>(() => {
     const user = this.currentUser();
     if (!user) return 'Panel Administrativo';
-    if (user.rol === 'ROLE_SUPER_ADMIN') return 'Panel Global SaaS';
-    return user.nombreTenant ?? 'Panel Administrativo';
+    const config = this.tenantConfig();
+    if (user.rol === 'ROLE_SUPER_ADMIN') {
+      return config?.nombreComercial ? `SaaS • ${config.nombreComercial}` : 'Panel Global SaaS';
+    }
+    return config?.nombreComercial || user.nombreTenant || 'Panel Administrativo';
   });
 
   /** Etiqueta legible para el badge de rol */
@@ -158,31 +172,27 @@ export class AdminDashboardComponent implements OnInit {
 
   ngOnInit(): void {
     if (this.currentUser()) {
-      if (this.isSuperAdmin()) {
-        // SuperAdmin siempre usa el tema por defecto del SaaS y no consulta configuración de empresa
-        this.tenantBrandingService.resetearTemaPorDefecto();
-      } else if (this.currentUser()?.tenantId) {
-        if (this.currentUser()?.rol === 'ROLE_ADMIN_EMPRESA') {
-          this.consumoService.getConsumoActual().subscribe({
-            next: (data) => this.consumo.set(data),
-            error: (err) => console.error('Error al obtener consumo del tenant:', err),
-          });
-        }
-
-        // Precarga y aplica la configuración corporativa (tema visual, logotipo y moneda) para todos los colaboradores del tenant (ADMIN_EMPRESA y VENDEDOR)
-        this.tenantConfigService.getConfiguracion().subscribe({
-          next: (config) => {
-            this.tenantConfig.set(config);
-            if (config.colorPrimario) {
-              this.tenantThemeService.aplicarTema(config.colorPrimario, config.colorSecundario);
-            }
-            if (config.moneda) {
-              this.tenantBrandingService.setMoneda(config.moneda);
-            }
-          },
-          error: (err) => console.warn('No se pudo precargar configuración del tenant:', err),
+      if (this.currentUser()?.rol === 'ROLE_ADMIN_EMPRESA') {
+        this.consumoService.getConsumoActual().subscribe({
+          next: (data) => this.consumo.set(data),
+          error: (err) => console.error('Error al obtener consumo del tenant:', err),
         });
       }
+
+      // Precarga y aplica la configuración corporativa (tema visual, logotipo y moneda)
+      // de forma transversal para todos los roles en el layout /admin
+      this.tenantConfigService.getConfiguracion().subscribe({
+        next: (config) => {
+          this.tenantConfigService.configuracion.set(config);
+          if (config.colorPrimario) {
+            this.tenantThemeService.aplicarTema(config.colorPrimario, config.colorSecundario);
+          }
+          if (config.moneda) {
+            this.tenantBrandingService.setMoneda(config.moneda);
+          }
+        },
+        error: (err) => console.warn('No se pudo precargar configuración del tenant:', err),
+      });
 
       // Sincroniza datos de perfil (nombre completo, avatarUrl) en la sesión si estuvieran ausentes
       this.usuarioPerfilService.getPerfil().subscribe({

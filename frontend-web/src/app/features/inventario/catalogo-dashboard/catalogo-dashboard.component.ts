@@ -49,33 +49,33 @@ export class CatalogoDashboardComponent implements OnInit {
   // ── Dependencias ────────────────────────────────────────────────────────────
   private readonly svc = inject(InventarioService);
   readonly permisoService = inject(PermisoCampoService);
-  private readonly fb  = inject(FormBuilder);
+  private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   public readonly brandingService = inject(TenantBrandingService);
 
   // ── Estado general ──────────────────────────────────────────────────────────
-  readonly activeTab    = signal<ActiveTab>('productos');
-  readonly isLoading    = signal(false);
-  readonly errorMsg     = signal<string | null>(null);
+  readonly activeTab = signal<ActiveTab>('productos');
+  readonly isLoading = signal(false);
+  readonly errorMsg = signal<string | null>(null);
 
   // ── Datos ───────────────────────────────────────────────────────────────────
-  readonly productos    = signal<Producto[]>([]);
-  readonly categorias   = signal<Categoria[]>([]);
-  readonly sucursales   = signal<Sucursal[]>([]);
+  readonly productos = signal<Producto[]>([]);
+  readonly categorias = signal<Categoria[]>([]);
+  readonly sucursales = signal<Sucursal[]>([]);
 
   // ── Filtros de Entidades Activas (Reglas de Negocio) ────────────────────────
   readonly categoriasActivas = computed(() => this.categorias().filter(c => c.activo));
   readonly sucursalesActivas = computed(() => this.sucursales().filter(s => s.activo));
 
   // ── Modales existentes ───────────────────────────────────────────────────────
-  readonly showModalProducto  = signal(false);
+  readonly showModalProducto = signal(false);
   readonly showModalCategoria = signal(false);
-  readonly showModalSucursal  = signal(false);
-  readonly isSaving           = signal(false);
-  readonly saveError          = signal<string | null>(null);
-  readonly sucursalError      = signal<string | null>(null);
-  readonly categoriaError     = signal<string | null>(null);
+  readonly showModalSucursal = signal(false);
+  readonly isSaving = signal(false);
+  readonly saveError = signal<string | null>(null);
+  readonly sucursalError = signal<string | null>(null);
+  readonly categoriaError = signal<string | null>(null);
 
   // ── Nuevos Signals para Módulo 4 ─────────────────────────────────────────────
 
@@ -94,6 +94,15 @@ export class CatalogoDashboardComponent implements OnInit {
   /** Producto seleccionado actualmente para operar sobre él. */
   readonly productoSeleccionado = signal<Producto | null>(null);
 
+  // ── Señales para subida de imagen de producto ────────────────────────────────
+  readonly previewImagenCrear = signal<string | null>(null);
+  readonly isUploadingImagenCrear = signal<boolean>(false);
+  readonly imagenCrearError = signal<string | null>(null);
+
+  readonly previewImagenEditar = signal<string | null>(null);
+  readonly isUploadingImagenEditar = signal<boolean>(false);
+  readonly imagenEditarError = signal<string | null>(null);
+
   /** Variante seleccionada para el modal de ajuste de stock. */
   readonly varianteSeleccionada = signal<VarianteProducto | null>(null);
 
@@ -110,79 +119,80 @@ export class CatalogoDashboardComponent implements OnInit {
 
   // ── Formulario: Añadir Variante Adicional ───────────────────────────────────
   readonly varianteAdicionalForm = this.fb.group({
-    sku:                 ['', [Validators.required, Validators.maxLength(60)]],
-    nombreVariante:      ['', [Validators.required, Validators.maxLength(100)]],
-    precio:              [null as number | null, [Validators.required, Validators.min(0)]],
-    costo:               [null as number | null, [Validators.min(0)]],
+    sku: ['', [Validators.required, Validators.maxLength(60)]],
+    nombreVariante: ['', [Validators.required, Validators.maxLength(100)]],
+    precio: [null as number | null, [Validators.required, Validators.min(0)]],
+    costo: [null as number | null, [Validators.min(0)]],
     proveedorReferencia: ['', [Validators.maxLength(120)]],
-    stockInicial:        [null as number | null],
-    sucursalId:          [null as number | null],
+    stockInicial: [null as number | null],
+    sucursalId: [null as number | null],
   });
 
   // ── Formulario: Editar Variante ─────────────────────────────────────────────
   readonly editarVarianteForm = this.fb.group({
-    nombreVariante:      ['', [Validators.required, Validators.maxLength(100)]],
-    precio:              [null as number | null, [Validators.required, Validators.min(0)]],
-    costo:               [null as number | null, [Validators.min(0)]],
+    nombreVariante: ['', [Validators.required, Validators.maxLength(100)]],
+    precio: [null as number | null, [Validators.required, Validators.min(0)]],
+    costo: [null as number | null, [Validators.min(0)]],
     proveedorReferencia: ['', [Validators.maxLength(120)]],
-    activo:              [true, [Validators.required]],
+    activo: [true, [Validators.required]],
   });
 
   // ── Formulario: Ajustar Stock ───────────────────────────────────────────────
   readonly ajusteStockForm = this.fb.group({
-    sucursalId:       [null as number | null, Validators.required],
+    sucursalId: [null as number | null, Validators.required],
     nuevoStockFisico: [0, [Validators.required, Validators.min(0)]],
-    stockMinimo:      [0, [Validators.required, Validators.min(0)]],
+    stockMinimo: [0, [Validators.required, Validators.min(0)]],
   });
 
   // ── Formulario: Editar Producto ─────────────────────────────────────────────
   readonly editarProductoForm = this.fb.group({
-    nombre:      ['', [Validators.required, Validators.maxLength(150)]],
+    nombre: ['', [Validators.required, Validators.maxLength(150)]],
     descripcion: [''],
     categoriaId: [null as number | null],
+    imagenUrl: [''],
   });
 
   // ── Formulario: Editar Categoría ────────────────────────────────────────────
   readonly editarCategoriaForm = this.fb.group({
-    nombre:           ['', [Validators.required, Validators.maxLength(100)]],
-    descripcion:      [''],
+    nombre: ['', [Validators.required, Validators.maxLength(100)]],
+    descripcion: [''],
     categoriaPadreId: [null as number | null],
   });
 
   // ── Formulario: Editar Sucursal ─────────────────────────────────────────────
   readonly editarSucursalForm = this.fb.group({
-    nombre:    ['', [Validators.required, Validators.maxLength(120)]],
+    nombre: ['', [Validators.required, Validators.maxLength(120)]],
     direccion: ['', Validators.maxLength(250)],
-    telefono:  ['', Validators.maxLength(30)],
+    telefono: ['', Validators.maxLength(30)],
   });
 
   // ── Kardex Signals & State ──────────────────────────────────────────────────
-  readonly kardexMovimientos    = signal<MovimientoInventario[]>([]);
-  readonly kardexTotalElements  = signal<number>(0);
-  readonly kardexTotalPages     = signal<number>(0);
-  readonly kardexCurrentPage    = signal<number>(0);
-  readonly kardexPageSize       = signal<number>(15);
-  readonly kardexCargando       = signal<boolean>(false);
+  readonly kardexMovimientos = signal<MovimientoInventario[]>([]);
+  readonly kardexTotalElements = signal<number>(0);
+  readonly kardexTotalPages = signal<number>(0);
+  readonly kardexCurrentPage = signal<number>(0);
+  readonly kardexPageSize = signal<number>(15);
+  readonly kardexCargando = signal<boolean>(false);
   readonly kardexFiltroSucursal = signal<number | null>(null);
-  readonly kardexFiltroTipo     = signal<string>('TODOS');
+  readonly kardexFiltroTipo = signal<string>('TODOS');
 
   // ── Modal de Transferencia entre Sucursales ─────────────────────────────────
-  readonly showModalTransferencia  = signal<boolean>(false);
-  readonly isSavingTransferencia   = signal<boolean>(false);
-  readonly transferenciaError      = signal<string | null>(null);
+  readonly showModalTransferencia = signal<boolean>(false);
+  readonly isSavingTransferencia = signal<boolean>(false);
+  readonly transferenciaError = signal<string | null>(null);
   readonly transferenciaSuccessMsg = signal<string | null>(null);
 
   readonly transferenciaForm = this.fb.group({
-    sucursalOrigenId:  [null as number | null, Validators.required],
+    sucursalOrigenId: [null as number | null, Validators.required],
     sucursalDestinoId: [null as number | null, Validators.required],
-    motivo:            ['', Validators.maxLength(255)],
-    items:             this.fb.array([this.buildTransferenciaItemGroup()]),
+    motivo: ['', Validators.maxLength(255)],
+    items: this.fb.array([this.buildTransferenciaItemGroup()]),
   });
 
   buildTransferenciaItemGroup(varianteProductoId: string | null = null, cantidad: number = 1) {
     return this.fb.group({
       varianteProductoId: [varianteProductoId, Validators.required],
-      cantidad:           [cantidad, [Validators.required, Validators.min(1)]],
+      cantidad: [cantidad, [Validators.required, Validators.min(1)]],
     });
   }
 
@@ -269,22 +279,23 @@ export class CatalogoDashboardComponent implements OnInit {
   // ── Formularios ReactiveFormsModule ─────────────────────────────────────────
 
   readonly productoForm = this.fb.group({
-    nombre:      ['', [Validators.required, Validators.maxLength(150)]],
+    nombre: ['', [Validators.required, Validators.maxLength(150)]],
     descripcion: [''],
     categoriaId: [null as number | null],
+    imagenUrl: [''],
     variantes: this.fb.array([this.buildVarianteGroup()]),
   });
 
   readonly categoriaForm = this.fb.group({
-    nombre:           ['', [Validators.required, Validators.maxLength(100)]],
-    descripcion:      [''],
+    nombre: ['', [Validators.required, Validators.maxLength(100)]],
+    descripcion: [''],
     categoriaPadreId: [null as number | null],
   });
 
   readonly sucursalForm = this.fb.group({
-    nombre:    ['', [Validators.required, Validators.maxLength(120)]],
+    nombre: ['', [Validators.required, Validators.maxLength(120)]],
     direccion: ['', Validators.maxLength(250)],
-    telefono:  ['', Validators.maxLength(30)],
+    telefono: ['', Validators.maxLength(30)],
   });
 
   // ── Helpers de acceso a FormArray ───────────────────────────────────────────
@@ -558,13 +569,13 @@ export class CatalogoDashboardComponent implements OnInit {
 
     const raw = this.varianteAdicionalForm.getRawValue();
     this.svc.agregarVariante(prod.id, {
-      sku:                 raw.sku!,
-      nombreVariante:      raw.nombreVariante!,
-      precio:              Number(raw.precio),
-      costo:               Number(raw.costo ?? 0),
+      sku: raw.sku!,
+      nombreVariante: raw.nombreVariante!,
+      precio: Number(raw.precio),
+      costo: Number(raw.costo ?? 0),
       proveedorReferencia: raw.proveedorReferencia?.trim() || null,
-      stockInicial:        raw.stockInicial ? Number(raw.stockInicial) : undefined,
-      sucursalId:          raw.sucursalId ? Number(raw.sucursalId) : undefined,
+      stockInicial: raw.stockInicial ? Number(raw.stockInicial) : undefined,
+      sucursalId: raw.sucursalId ? Number(raw.sucursalId) : undefined,
     }).subscribe({
       next: _nuevaVariante => {
         // Recargar la lista de productos para obtener datos actualizados
@@ -584,11 +595,11 @@ export class CatalogoDashboardComponent implements OnInit {
   abrirEditarVariante(variante: VarianteProducto): void {
     this.varianteAEditar.set(variante);
     this.editarVarianteForm.patchValue({
-      nombreVariante:      variante.nombreVariante,
-      precio:              variante.precio,
-      costo:               variante.costo ?? 0,
+      nombreVariante: variante.nombreVariante,
+      precio: variante.precio,
+      costo: variante.costo ?? 0,
       proveedorReferencia: variante.proveedorReferencia ?? '',
-      activo:              variante.activo,
+      activo: variante.activo,
     });
     this.saveError.set(null);
     this.showEditarVarianteModal.set(true);
@@ -619,11 +630,11 @@ export class CatalogoDashboardComponent implements OnInit {
 
     const raw = this.editarVarianteForm.getRawValue();
     const payload: VarianteUpdateRequest = {
-      nombreVariante:      raw.nombreVariante!,
-      precio:              Number(raw.precio),
-      costo:               Number(raw.costo ?? 0),
+      nombreVariante: raw.nombreVariante!,
+      precio: Number(raw.precio),
+      costo: Number(raw.costo ?? 0),
       proveedorReferencia: raw.proveedorReferencia?.trim() || null,
-      activo:              Boolean(raw.activo),
+      activo: Boolean(raw.activo),
     };
 
     this.svc.actualizarVariante(variante.id, payload).subscribe({
@@ -644,14 +655,14 @@ export class CatalogoDashboardComponent implements OnInit {
   abrirModalAjusteStock(prod: Producto, variante: VarianteProducto): void {
     this.productoSeleccionado.set(prod);
     this.varianteSeleccionada.set(variante);
-    
+
     // Sugerir la primera sucursal disponible (y activa) si existe
     const primeraSucursalId = this.sucursalesActivas().length > 0 ? this.sucursalesActivas()[0].id : null;
-    
-    this.ajusteStockForm.patchValue({ 
-      sucursalId: primeraSucursalId, 
-      nuevoStockFisico: 0, 
-      stockMinimo: 5 
+
+    this.ajusteStockForm.patchValue({
+      sucursalId: primeraSucursalId,
+      nuevoStockFisico: 0,
+      stockMinimo: 5
     });
     this.saveError.set(null);
     this.showAjusteStockModal.set(true);
@@ -677,7 +688,7 @@ export class CatalogoDashboardComponent implements OnInit {
     const raw = this.ajusteStockForm.getRawValue();
     this.svc.ajustarStock(variante.id, Number(raw.sucursalId), {
       nuevoStockFisico: Number(raw.nuevoStockFisico),
-      stockMinimo:      Number(raw.stockMinimo),
+      stockMinimo: Number(raw.stockMinimo),
     }).subscribe({
       next: _stockActualizado => {
         this.isSaving.set(false);
@@ -696,10 +707,14 @@ export class CatalogoDashboardComponent implements OnInit {
 
   abrirModalEditar(prod: Producto): void {
     this.productoSeleccionado.set(prod);
+    this.previewImagenEditar.set(this.resolverImagenUrl(prod.imagenUrl) || null);
+    this.imagenEditarError.set(null);
+    this.isUploadingImagenEditar.set(false);
     this.editarProductoForm.reset({
-      nombre:      prod.nombre,
+      nombre: prod.nombre,
       descripcion: prod.descripcion ?? '',
       categoriaId: prod.categoriaId,
+      imagenUrl: prod.imagenUrl ?? '',
     });
     this.saveError.set(null);
     this.showEditarProductoModal.set(true);
@@ -708,6 +723,9 @@ export class CatalogoDashboardComponent implements OnInit {
   cerrarModalEditar(): void {
     this.showEditarProductoModal.set(false);
     this.productoSeleccionado.set(null);
+    this.previewImagenEditar.set(null);
+    this.imagenEditarError.set(null);
+    this.isUploadingImagenEditar.set(false);
   }
 
   submitEditar(): void {
@@ -723,9 +741,10 @@ export class CatalogoDashboardComponent implements OnInit {
 
     const raw = this.editarProductoForm.getRawValue();
     this.svc.actualizarProducto(prod.id, {
-      nombre:      raw.nombre!,
+      nombre: raw.nombre!,
       descripcion: raw.descripcion || undefined,
       categoriaId: raw.categoriaId ?? undefined,
+      imagenUrl: raw.imagenUrl !== undefined ? (raw.imagenUrl?.trim() || null) : undefined,
     }).subscribe({
       next: updated => {
         this.productos.update(list =>
@@ -759,14 +778,22 @@ export class CatalogoDashboardComponent implements OnInit {
   // ── Modal Producto (crear nuevo) ────────────────────────────────────────────
 
   openModalProducto(): void {
-    this.productoForm.reset({ nombre: '', descripcion: '', categoriaId: null });
+    this.productoForm.reset({ nombre: '', descripcion: '', categoriaId: null, imagenUrl: '' });
+    this.previewImagenCrear.set(null);
+    this.imagenCrearError.set(null);
+    this.isUploadingImagenCrear.set(false);
     while (this.variantesArray.length > 0) this.variantesArray.removeAt(0);
     this.variantesArray.push(this.buildVarianteGroup());
     this.saveError.set(null);
     this.showModalProducto.set(true);
   }
 
-  closeModalProducto(): void { this.showModalProducto.set(false); }
+  closeModalProducto(): void {
+    this.showModalProducto.set(false);
+    this.previewImagenCrear.set(null);
+    this.imagenCrearError.set(null);
+    this.isUploadingImagenCrear.set(false);
+  }
 
   addVariante(): void {
     this.variantesArray.push(this.buildVarianteGroup());
@@ -790,17 +817,18 @@ export class CatalogoDashboardComponent implements OnInit {
 
     const raw = this.productoForm.getRawValue();
     const payload = {
-      nombre:      raw.nombre!,
+      nombre: raw.nombre!,
       descripcion: raw.descripcion || undefined,
       categoriaId: raw.categoriaId ?? undefined,
-      variantes:   raw.variantes.map((v: any) => ({
-        sku:                 v.sku,
-        nombreVariante:      v.nombreVariante,
-        precio:              Number(v.precio),
-        costo:               Number(v.costo ?? 0),
+      imagenUrl: raw.imagenUrl?.trim() || undefined,
+      variantes: raw.variantes.map((v: any) => ({
+        sku: v.sku,
+        nombreVariante: v.nombreVariante,
+        precio: Number(v.precio),
+        costo: Number(v.costo ?? 0),
         proveedorReferencia: v.proveedorReferencia?.trim() || null,
-        stockInicial:        v.stockInicial ? Number(v.stockInicial) : undefined,
-        sucursalIdInicial:   v.sucursalIdInicial ? Number(v.sucursalIdInicial) : undefined,
+        stockInicial: v.stockInicial ? Number(v.stockInicial) : undefined,
+        sucursalIdInicial: v.sucursalIdInicial ? Number(v.sucursalIdInicial) : undefined,
       })),
     };
 
@@ -815,6 +843,96 @@ export class CatalogoDashboardComponent implements OnInit {
         this.isSaving.set(false);
       },
     });
+  }
+
+  // ── Manejo de Archivo de Imagen (PNG, JPG, JPEG) ─────────────────────────────
+
+  onImagenCrearSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) return;
+    this.procesarArchivoImagen(input.files[0], 'crear');
+    input.value = '';
+  }
+
+  onImagenEditarSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) return;
+    this.procesarArchivoImagen(input.files[0], 'editar');
+    input.value = '';
+  }
+
+  quitarImagenCrear(): void {
+    this.previewImagenCrear.set(null);
+    this.productoForm.patchValue({ imagenUrl: '' });
+    this.imagenCrearError.set(null);
+  }
+
+  quitarImagenEditar(): void {
+    this.previewImagenEditar.set(null);
+    this.editarProductoForm.patchValue({ imagenUrl: '' });
+    this.imagenEditarError.set(null);
+  }
+
+  private procesarArchivoImagen(file: File, modo: 'crear' | 'editar'): void {
+    const setError = modo === 'crear' ? this.imagenCrearError : this.imagenEditarError;
+    const setUploading = modo === 'crear' ? this.isUploadingImagenCrear : this.isUploadingImagenEditar;
+    const setPreview = modo === 'crear' ? this.previewImagenCrear : this.previewImagenEditar;
+    const form = modo === 'crear' ? this.productoForm : this.editarProductoForm;
+
+    setError.set(null);
+
+    const validExtensions = ['.png', '.jpg', '.jpeg'];
+    const fileNameLower = file.name.toLowerCase();
+    const hasValidExt = validExtensions.some(ext => fileNameLower.endsWith(ext));
+    const validMimeTypes = ['image/png', 'image/jpeg', 'image/jpg'];
+    const hasValidMime = validMimeTypes.includes(file.type.toLowerCase()) || file.type === '';
+
+    if (!hasValidExt || !hasValidMime) {
+      setError.set('Solo se aceptan archivos de imagen en formato PNG, JPG o JPEG.');
+      return;
+    }
+
+    const MAX_MB = 5;
+    if (file.size > MAX_MB * 1024 * 1024) {
+      setError.set(`La imagen supera el tamaño máximo permitido de ${MAX_MB}MB.`);
+      return;
+    }
+
+    // Lectura local inmediata para preview instantáneo y fallback Base64
+    const reader = new FileReader();
+    reader.onload = () => {
+      const base64 = reader.result as string;
+      setPreview.set(base64);
+      form.patchValue({ imagenUrl: base64 });
+    };
+    reader.readAsDataURL(file);
+
+    // Subida al backend mediante endpoint multipart
+    setUploading.set(true);
+    this.svc.subirImagenProducto(file).subscribe({
+      next: (res) => {
+        setUploading.set(false);
+        form.patchValue({ imagenUrl: res.url });
+        setPreview.set(this.resolverImagenUrl(res.url));
+      },
+      error: (err) => {
+        setUploading.set(false);
+        // Mantenemos la imagen en Base64 para no bloquear al usuario si el servidor tuvo algún fallo transitorio
+        if (err?.error?.detail || err?.error?.message) {
+          setError.set(err?.error?.detail || err?.error?.message);
+        } else {
+          console.warn('La subida multipart falló, se conservará la imagen en formato directo:', err);
+        }
+      }
+    });
+  }
+
+  /**
+   * Resuelve la URL de la imagen anteponiendo el host del backend (http://localhost:8080)
+   * si se trata de una ruta relativa /uploads/...
+   */
+  resolverImagenUrl(url?: string | null): string | null {
+    return this.svc.resolverImagenUrl(url);
   }
 
   // ── Modal Categoría ─────────────────────────────────────────────────────────
@@ -846,8 +964,8 @@ export class CatalogoDashboardComponent implements OnInit {
 
     const raw = this.categoriaForm.getRawValue();
     this.svc.crearCategoria({
-      nombre:           raw.nombre!,
-      descripcion:      raw.descripcion || undefined,
+      nombre: raw.nombre!,
+      descripcion: raw.descripcion || undefined,
       categoriaPadreId: raw.categoriaPadreId ?? undefined,
     }).subscribe({
       next: cat => {
@@ -950,9 +1068,9 @@ export class CatalogoDashboardComponent implements OnInit {
 
     const raw = this.sucursalForm.getRawValue();
     this.svc.crearSucursal({
-      nombre:    raw.nombre!,
+      nombre: raw.nombre!,
       direccion: raw.direccion || undefined,
-      telefono:  raw.telefono  || undefined,
+      telefono: raw.telefono || undefined,
     }).subscribe({
       next: suc => {
         this.sucursales.update(list => [...list, suc].sort((a, b) => a.nombre.localeCompare(b.nombre)));
@@ -1174,18 +1292,18 @@ export class CatalogoDashboardComponent implements OnInit {
     const p = ctrlPrecio?.value;
     const c = ctrlCosto?.value;
     return p !== null && p !== undefined && p !== '' && Number(p) > 0 &&
-           c !== null && c !== undefined && c !== '' && Number(c) >= 0;
+      c !== null && c !== undefined && c !== '' && Number(c) >= 0;
   }
 
   private buildVarianteGroup() {
     return this.fb.group({
-      sku:                 ['', [Validators.required, Validators.maxLength(60)]],
-      nombreVariante:      ['', [Validators.required, Validators.maxLength(100)]],
-      precio:              [null as number | null, [Validators.required, Validators.min(0)]],
-      costo:               [null as number | null, [Validators.min(0)]],
+      sku: ['', [Validators.required, Validators.maxLength(60)]],
+      nombreVariante: ['', [Validators.required, Validators.maxLength(100)]],
+      precio: [null as number | null, [Validators.required, Validators.min(0)]],
+      costo: [null as number | null, [Validators.min(0)]],
       proveedorReferencia: ['', [Validators.maxLength(120)]],
-      stockInicial:        [null as number | null],
-      sucursalIdInicial:   [null as number | null],
+      stockInicial: [null as number | null],
+      sucursalIdInicial: [null as number | null],
     });
   }
 

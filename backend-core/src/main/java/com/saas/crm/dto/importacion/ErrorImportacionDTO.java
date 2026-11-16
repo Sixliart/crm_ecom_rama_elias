@@ -15,3 +15,4 @@ public class ErrorImportacionDTO {
     private String campo;
     private String motivo;
 }
+

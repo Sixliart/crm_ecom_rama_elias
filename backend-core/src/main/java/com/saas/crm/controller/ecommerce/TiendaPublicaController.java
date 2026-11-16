@@ -9,6 +9,7 @@ import com.saas.crm.service.CarritoService;
 import com.saas.crm.service.CheckoutService;
 import com.saas.crm.service.SoporteService;
 import com.saas.crm.service.TiendaPublicaService;
+import com.saas.crm.security.TenantContext;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -221,7 +222,12 @@ public class TiendaPublicaController {
 
         Tenant tenant = resolveTenant(subdominio, null, null, usuarioAuth);
 
-        return ResponseEntity.ok(checkoutService.procesarCheckout(tenant.getId(), token, usuarioAuth, request));
+        try {
+            TenantContext.setTenantId(tenant.getId());
+            return ResponseEntity.ok(checkoutService.procesarCheckout(tenant.getId(), token, usuarioAuth, request));
+        } finally {
+            TenantContext.clear();
+        }
     }
 
     /**

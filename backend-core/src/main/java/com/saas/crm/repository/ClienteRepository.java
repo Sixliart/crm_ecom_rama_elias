@@ -24,6 +24,12 @@ public interface ClienteRepository extends JpaRepository<Cliente, UUID> {
      */
     List<Cliente> findByTenantId(UUID tenantId);
 
+    List<Cliente> findByTenantIdOrderByCreatedAtDesc(UUID tenantId);
+
+    List<Cliente> findByTenantIdAndActivoTrueOrderByCreatedAtDesc(UUID tenantId);
+
+    long countByTenantIdAndActivoTrue(UUID tenantId);
+
     /**
      * Verifica si ya existe un cliente con el CI/NIT dado dentro del tenant.
      * Se usa para evitar duplicados en el proceso de conversión de leads.
@@ -35,6 +41,10 @@ public interface ClienteRepository extends JpaRepository<Cliente, UUID> {
     boolean existsByTenantIdAndCiNit(UUID tenantId, String ciNit);
 
     java.util.Optional<Cliente> findByTenantIdAndEmail(UUID tenantId, String email);
+
+    java.util.Optional<Cliente> findByTenantIdAndEmailIgnoreCase(UUID tenantId, String email);
+
+    boolean existsByTenantIdAndEmailIgnoreCase(UUID tenantId, String email);
 
     java.util.Optional<Cliente> findByTenantIdAndCiNit(UUID tenantId, String ciNit);
 

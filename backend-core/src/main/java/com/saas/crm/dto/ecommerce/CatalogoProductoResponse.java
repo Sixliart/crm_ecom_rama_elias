@@ -8,5 +8,6 @@ public record CatalogoProductoResponse(
         String nombre,
         String descripcion,
         String categoriaNombre,
+        String imagenUrl,
         List<CatalogoVarianteResponse> variantes
 ) {}

@@ -54,17 +54,31 @@ public class Cliente {
     @Column(name = "razon_social_o_nombre", nullable = false, length = 200)
     private String razonSocialONombre;
 
-    @Column(name = "ci_nit", nullable = false, length = 50)
+    @CampoProtegido("cliente.ciNit")
+    @Column(name = "ci_nit", nullable = true, length = 50)
     private String ciNit;
 
     @CampoProtegido("cliente.email")
     @Column(name = "email", length = 150)
     private String email;
 
+    @Column(name = "password_hash", length = 255)
+    private String passwordHash;
+
+    @Column(name = "direccion", columnDefinition = "TEXT")
+    private String direccion;
+
+    @Column(name = "intentos_fallidos", nullable = false)
+    private Integer intentosFallidos = 0;
+
+    @Column(name = "bloqueado_hasta")
+    private LocalDateTime bloqueadoHasta;
+
     @CampoProtegido("cliente.telefono")
     @Column(name = "telefono", length = 50)
     private String telefono;
 
+    @CampoProtegido("cliente.fechaNacimiento")
     @Column(name = "fecha_nacimiento")
     private LocalDate fechaNacimiento;
 

@@ -3,36 +3,58 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 import { TiendaService } from '../../../core/services/tienda.service';
+import { TiendaTemaService } from '../../../core/services/tienda-tema.service';
 import { TenantBrandingService, TenantCurrencyPipe } from '../../../core/services/tenant-branding.service';
 import { CatalogoProducto, CatalogoVariante, SucursalInfo } from '../../../core/models/tienda.models';
+import { TiendaTema, TEMA_DEFAULT } from '../../../core/models/tienda-tema.models';
+import { ClienteAuthService } from '../../../core/services/cliente-auth.service';
+import { ClientePedidoResumen, ClientePedidoDetalle, ClientePerfil } from '../../../core/models/cliente.models';
 
 @Component({
   selector: 'app-catalogo-tienda',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule, TenantCurrencyPipe],
   template: `
-    <div class="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans" [style.--primary-color]="colorPrimario()">
+    <div
+      class="min-h-screen flex flex-col transition-colors duration-200"
+      [style.--color-primario]="tema().colorPrimario"
+      [style.--color-secundario]="tema().colorSecundario"
+      [style.--color-acento]="tema().colorAcento"
+      [style.--color-fondo]="tema().colorFondo"
+      [style.--color-texto]="tema().colorTexto"
+      [style.--hero-inicio]="tema().heroColorInicio"
+      [style.--hero-fin]="tema().heroColorFin"
+      [style.--fuente-titulos]="tema().fuenteTitulos + ', sans-serif'"
+      [style.--fuente-texto]="tema().fuenteTexto + ', sans-serif'"
+      [style.backgroundColor]="tema().colorFondo"
+      [style.color]="tema().colorTexto"
+      [style.fontFamily]="'var(--fuente-texto)'"
+    >
       <!-- ─── HEADER / NAVBAR ────────────────────────────────────────────── -->
       <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           <!-- Logo & Brand -->
           <div class="flex items-center space-x-3 cursor-pointer" (click)="recargarCatalogo()">
-            @if (infoTenant()?.logoUrl) {
+            @if (logoEfectivo()) {
               <img
-                [src]="infoTenant()!.logoUrl"
+                [src]="logoEfectivo()!"
                 [alt]="infoTenant()?.nombreComercial || 'Logo'"
                 class="w-11 h-11 rounded-xl object-contain shadow-md border border-slate-100 bg-white p-1"
               />
             } @else {
               <div
                 class="w-11 h-11 rounded-xl flex items-center justify-center text-white font-bold text-lg shadow-md transition-colors"
-                [style.backgroundColor]="colorPrimario()"
+                [style.backgroundColor]="'var(--color-primario)'"
               >
                 {{ getIniciales(infoTenant()?.nombreComercial || tienda()?.nombreComercial) }}
               </div>
             }
             <div>
-              <h1 class="text-xl font-bold bg-gradient-to-r from-slate-900 to-indigo-900 bg-clip-text text-transparent leading-none">
+              <h1
+                class="text-xl font-bold leading-none"
+                [style.fontFamily]="'var(--fuente-titulos)'"
+                [style.color]="'var(--color-texto)'"
+              >
                 {{ infoTenant()?.nombreComercial || tienda()?.nombreComercial || 'E-Commerce SaaS' }}
               </h1>
               <p class="text-xs text-slate-500 font-medium mt-1 flex items-center space-x-1">
@@ -49,7 +71,7 @@ import { CatalogoProducto, CatalogoVariante, SucursalInfo } from '../../../core/
               [routerLink]="['/tienda', slugActual(), 'rastreo']"
               class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200/80 transition shadow-2xs"
             >
-              <svg class="w-4 h-4 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <svg class="w-4 h-4" [style.color]="'var(--color-primario)'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.25V3.75m0 3.75a2.25 2.25 0 01-2.25 2.25H9M14.25 3.75h-4.5A2.25 2.25 0 007.5 6v1.5" />
               </svg>
               <span>Rastrear mi pedido</span>
@@ -57,7 +79,7 @@ import { CatalogoProducto, CatalogoVariante, SucursalInfo } from '../../../core/
 
             <!-- Sucursal Selector -->
             <div class="flex items-center space-x-2 bg-slate-100 hover:bg-slate-200/80 transition-colors px-3 py-1.5 rounded-xl border border-slate-200">
-              <span class="text-sm" [style.color]="colorPrimario()">📍</span>
+              <span class="text-sm" [style.color]="'var(--color-primario)'">📍</span>
               <div class="flex flex-col">
                 <span class="text-[10px] uppercase font-bold text-slate-600 tracking-wider">Sucursal / Stock</span>
                 <select
@@ -75,10 +97,13 @@ import { CatalogoProducto, CatalogoVariante, SucursalInfo } from '../../../core/
             <!-- Botón Carrito con Badge y Color Primario -->
             <button
               (click)="tiendaService.toggleDrawer(true)"
-              [style.backgroundColor]="colorPrimario()"
-              class="relative flex items-center space-x-2.5 px-4 py-2.5 rounded-xl text-white font-semibold text-sm transition-all duration-200 shadow-md hover:brightness-110 active:scale-95 cursor-pointer"
+              [style.backgroundColor]="'var(--color-primario)'"
+              [class.scale-105]="tiendaService.animandoCesta()"
+              [class.ring-4]="tiendaService.animandoCesta()"
+              [class.ring-emerald-400]="tiendaService.animandoCesta()"
+              class="relative flex items-center space-x-2.5 px-4 py-2.5 rounded-xl text-white font-semibold text-sm transition-all duration-300 shadow-md hover:brightness-110 active:scale-95 cursor-pointer"
             >
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-5 h-5 transition-transform duration-300" [class.rotate-12]="tiendaService.animandoCesta()" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
               </svg>
               <span class="hidden md:inline font-medium">Cesta</span>
@@ -86,31 +111,131 @@ import { CatalogoProducto, CatalogoVariante, SucursalInfo } from '../../../core/
                 {{ formatPrecio(tiendaService.subtotal()) }}
               </span>
 
-              <!-- Badge Flotante -->
+              <!-- Badge Flotante con animación en adición -->
               @if (tiendaService.totalItems() > 0) {
-                <span class="absolute -top-2 -right-2 bg-rose-500 text-white text-xs font-black rounded-full h-5.5 min-w-[22px] px-1 flex items-center justify-center border-2 border-white shadow-sm animate-bounce">
+                <span
+                  class="absolute -top-2 -right-2 bg-rose-500 text-white text-xs font-black rounded-full h-5.5 min-w-[22px] px-1 flex items-center justify-center border-2 border-white shadow-sm"
+                  [class.animate-bounce]="!tiendaService.animandoCesta()"
+                  [class.scale-125]="tiendaService.animandoCesta()"
+                >
                   {{ tiendaService.totalItems() }}
                 </span>
               }
             </button>
+
+            <!-- Botón Mi cuenta -->
+            @if (!clienteAuthService.isAuthenticated()) {
+              <button
+                (click)="abrirAuthModal('login')"
+                class="flex items-center space-x-1.5 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs transition shadow-2xs cursor-pointer"
+              >
+                <svg class="w-4 h-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+                <span>Mi cuenta</span>
+              </button>
+            } @else {
+              <!-- Menú de Cliente Autenticado -->
+              <div class="relative">
+                <button
+                  (click)="toggleMenuCuenta()"
+                  class="flex items-center space-x-2 px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs transition shadow-2xs cursor-pointer"
+                >
+                  <div
+                    class="w-6 h-6 rounded-full flex items-center justify-center text-white text-[11px] font-bold"
+                    [style.backgroundColor]="'var(--color-primario)'"
+                  >
+                    {{ getIniciales(clienteAuthService.currentCliente()?.nombre) }}
+                  </div>
+                  <span class="max-w-[90px] sm:max-w-[120px] truncate hidden sm:inline">
+                    {{ clienteAuthService.currentCliente()?.nombre?.split(' ')?.[0] || 'Mi cuenta' }}
+                  </span>
+                  <svg class="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+
+                <!-- Dropdown Menú -->
+                @if (menuCuentaAbierto()) {
+                  <div class="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50 animate-in fade-in duration-150">
+                    <div class="px-4 py-2 border-b border-slate-100">
+                      <p class="text-xs font-bold text-slate-900 truncate">
+                        {{ clienteAuthService.currentCliente()?.nombre }}
+                      </p>
+                      <p class="text-[11px] text-slate-500 truncate">
+                        {{ clienteAuthService.currentCliente()?.email }}
+                      </p>
+                    </div>
+
+                    <button
+                      (click)="abrirMisPedidos()"
+                      class="w-full text-left px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center space-x-2 cursor-pointer transition"
+                    >
+                      <span class="text-sm">📦</span>
+                      <span>Mis pedidos</span>
+                    </button>
+
+                    <button
+                      (click)="abrirMisDatos()"
+                      class="w-full text-left px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center space-x-2 cursor-pointer transition"
+                    >
+                      <span class="text-sm">👤</span>
+                      <span>Mis datos</span>
+                    </button>
+
+                    <div class="border-t border-slate-100 my-1"></div>
+
+                    <button
+                      (click)="onLogout()"
+                      class="w-full text-left px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center space-x-2 cursor-pointer transition"
+                    >
+                      <span class="text-sm">🚪</span>
+                      <span>Cerrar sesión</span>
+                    </button>
+                  </div>
+                }
+              </div>
+            }
           </div>
         </div>
       </header>
 
       <!-- ─── HERO BANNER ────────────────────────────────────────────────── -->
-      <section class="bg-gradient-to-br from-indigo-900 via-slate-900 to-indigo-950 text-white py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-        <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#818cf8_1px,transparent_1px)] [background-size:16px_16px]"></div>
-        <div class="max-w-7xl mx-auto relative z-10">
+      <section
+        class="text-white py-14 sm:py-18 px-4 sm:px-6 lg:px-8 relative overflow-hidden transition-all duration-300 min-h-[280px] sm:min-h-[340px] flex items-center"
+        [style.background]="bannerEfectivo() ? 'transparent' : 'linear-gradient(135deg, var(--hero-inicio), var(--hero-fin))'"
+      >
+        @if (bannerEfectivo()) {
+          <!-- Banner con Imagen de Fondo y Overlay oscuro para legibilidad garantizada -->
+          <!-- Soporta imágenes panorámicas, cuadradas o verticales mediante cover y centrado dinámico -->
+          <div
+            class="absolute inset-0 bg-cover bg-center bg-no-repeat transition-all duration-500 transform scale-100"
+            [style.backgroundImage]="'url(&quot;' + bannerEfectivo() + '&quot;)'"
+          ></div>
+          <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/70 to-slate-900/60 backdrop-blur-2xs"></div>
+        } @else {
+          <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#818cf8_1px,transparent_1px)] [background-size:16px_16px]"></div>
+        }
+
+        <div class="max-w-7xl mx-auto relative z-10 w-full">
           <div class="max-w-2xl">
-            <span class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-xs font-semibold mb-4">
+            <span
+              class="inline-flex items-center space-x-2 px-3 py-1 rounded-full text-xs font-semibold mb-4 border"
+              [style.backgroundColor]="'rgba(255, 255, 255, 0.15)'"
+              [style.borderColor]="'var(--color-acento)'"
+              [style.color]="'#ffffff'"
+            >
               <span>⚡ Reserva Concurrente de Stock</span>
               <span>•</span>
               <span>Checkout Garantizado</span>
             </span>
-            <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+            <h2
+              class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight"
+              [style.fontFamily]="'var(--fuente-titulos)'"
+            >
               Explora el Catálogo Oficial de {{ infoTenant()?.nombreComercial || tienda()?.nombreComercial || 'nuestra Tienda' }}
             </h2>
-            <p class="mt-3 text-slate-300 text-sm sm:text-base leading-relaxed">
+            <p class="mt-3 text-slate-200 text-sm sm:text-base leading-relaxed">
               Disponibilidad en tiempo real verificada en nuestra sucursal. Reserva tus productos al instante con 15 minutos garantizados para concretar tu pago seguro por QR o tarjeta.
             </p>
           </div>
@@ -125,14 +250,15 @@ import { CatalogoProducto, CatalogoVariante, SucursalInfo } from '../../../core/
                 type="text"
                 placeholder="Buscar productos por nombre, descripción o SKU..."
                 [(ngModel)]="busqueda"
-                class="w-full pl-10 pr-4 py-3 bg-white/10 text-white placeholder-slate-400 rounded-xl border border-white/20 focus:outline-none focus:ring-2 focus:ring-indigo-400 backdrop-blur-md text-sm"
+                class="w-full pl-10 pr-4 py-3 bg-white/10 text-white placeholder-slate-400 rounded-xl border border-white/20 focus:outline-none focus:ring-2 backdrop-blur-md text-sm"
+                [style.focusRingColor]="'var(--color-acento)'"
               />
             </div>
             
             <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
               <button
                 (click)="categoriaSeleccionada.set('')"
-                [style.backgroundColor]="categoriaSeleccionada() === '' ? colorPrimario() : ''"
+                [style.backgroundColor]="categoriaSeleccionada() === '' ? 'var(--color-primario)' : ''"
                 [class]="categoriaSeleccionada() === '' ? 'text-white shadow-sm' : 'bg-white/10 text-slate-300 hover:bg-white/20'"
                 class="px-4 py-3 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
               >
@@ -141,7 +267,7 @@ import { CatalogoProducto, CatalogoVariante, SucursalInfo } from '../../../core/
               @for (cat of categorias(); track cat) {
                 <button
                   (click)="categoriaSeleccionada.set(cat)"
-                  [style.backgroundColor]="categoriaSeleccionada() === cat ? colorPrimario() : ''"
+                  [style.backgroundColor]="categoriaSeleccionada() === cat ? 'var(--color-primario)' : ''"
                   [class]="categoriaSeleccionada() === cat ? 'text-white shadow-sm' : 'bg-white/10 text-slate-300 hover:bg-white/20'"
                   class="px-4 py-3 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
                 >
@@ -167,7 +293,7 @@ import { CatalogoProducto, CatalogoVariante, SucursalInfo } from '../../../core/
       }
 
       <!-- ─── CATÁLOGO GRID ──────────────────────────────────────────────── -->
-      <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex-1 w-full">
+      <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex-1 w-full" [style.backgroundColor]="'var(--color-fondo)'">
         @if (cargando()) {
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 animate-pulse">
             @for (i of [1,2,3,4,5,6,7,8]; track i) {
@@ -182,13 +308,13 @@ import { CatalogoProducto, CatalogoVariante, SucursalInfo } from '../../../core/
         } @else if (productosFiltrados().length === 0) {
           <div class="text-center py-20 bg-white rounded-3xl border border-slate-200 shadow-sm max-w-lg mx-auto">
             <div class="text-5xl mb-3">🔍</div>
-            <h3 class="text-lg font-bold text-slate-800">No encontramos productos</h3>
+            <h3 class="text-lg font-bold" [style.fontFamily]="'var(--fuente-titulos)'" [style.color]="'var(--color-texto)'">No encontramos productos</h3>
             <p class="text-sm text-slate-500 mt-1 max-w-sm mx-auto">
               Intenta cambiar tu término de búsqueda o selecciona otra categoría.
             </p>
             <button
               (click)="busqueda = ''; categoriaSeleccionada.set('')"
-              [style.backgroundColor]="colorPrimario()"
+              [style.backgroundColor]="'var(--color-primario)'"
               class="mt-4 px-4 py-2 text-white rounded-xl text-xs font-semibold hover:brightness-110 transition cursor-pointer"
             >
               Restablecer filtros
@@ -200,9 +326,13 @@ import { CatalogoProducto, CatalogoVariante, SucursalInfo } from '../../../core/
               <div class="bg-white rounded-2xl border border-slate-200 hover:shadow-xl transition-all duration-300 flex flex-col overflow-hidden group">
                 <!-- Imagen / Placeholder Representativo -->
                 <div class="h-48 bg-gradient-to-br from-slate-100 to-slate-200 relative flex items-center justify-center overflow-hidden p-6">
-                  <div class="w-20 h-20 rounded-2xl bg-white shadow-md flex items-center justify-center text-3xl group-hover:scale-110 transition-transform duration-300">
-                    📦
-                  </div>
+                  @if (prod.imagenUrl) {
+                    <img [src]="temaService.resolverUrl(prod.imagenUrl) || prod.imagenUrl" [alt]="prod.nombre" class="h-full w-full object-contain group-hover:scale-105 transition-transform duration-300" />
+                  } @else {
+                    <div class="w-20 h-20 rounded-2xl bg-white shadow-md flex items-center justify-center text-3xl group-hover:scale-110 transition-transform duration-300">
+                      📦
+                    </div>
+                  }
                   <!-- Tag de Categoría -->
                   <span class="absolute top-3 left-3 bg-white/90 backdrop-blur-sm text-slate-700 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg border border-slate-200 shadow-xs">
                     {{ prod.categoriaNombre }}
@@ -212,7 +342,11 @@ import { CatalogoProducto, CatalogoVariante, SucursalInfo } from '../../../core/
                 <!-- Info Producto -->
                 <div class="p-5 flex-1 flex flex-col justify-between">
                   <div>
-                    <h3 class="font-bold text-slate-900 text-base leading-snug transition-colors">
+                    <h3
+                      class="font-bold text-base leading-snug transition-colors"
+                      [style.fontFamily]="'var(--fuente-titulos)'"
+                      [style.color]="'var(--color-texto)'"
+                    >
                       {{ prod.nombre }}
                     </h3>
                     <p class="text-xs text-slate-500 mt-1.5 line-clamp-2">
@@ -226,7 +360,6 @@ import { CatalogoProducto, CatalogoVariante, SucursalInfo } from '../../../core/
                       </label>
                       <select
                         class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 focus:outline-none focus:ring-2"
-                        [style.focusRingColor]="colorPrimario()"
                         [ngModel]="varianteSeleccionadaPorProducto[prod.id]"
                         (ngModelChange)="onSeleccionarVariante(prod.id, $event)"
                       >
@@ -243,7 +376,7 @@ import { CatalogoProducto, CatalogoVariante, SucursalInfo } from '../../../core/
                   <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
                     <div>
                       @let selectedVar = getVarianteActual(prod);
-                      <div class="text-lg font-black text-slate-900">
+                      <div class="text-lg font-black" [style.color]="'var(--color-texto)'">
                         {{ formatPrecio(selectedVar?.precio || 0) }}
                       </div>
                       <div class="flex items-center space-x-1 mt-0.5">
@@ -261,17 +394,43 @@ import { CatalogoProducto, CatalogoVariante, SucursalInfo } from '../../../core/
                       </div>
                     </div>
 
-                    <!-- Botón Agregar con Color Primario -->
+                    <!-- Botón Añadir o Selector de Cantidad si ya está en la cesta -->
                     @let currentVar = getVarianteActual(prod);
-                    <button
-                      (click)="agregarAlCarrito(currentVar)"
-                      [disabled]="!currentVar || currentVar.stockDisponible <= 0 || tiendaService.cargandoCarrito()"
-                      [style.backgroundColor]="(!currentVar || currentVar.stockDisponible <= 0 || tiendaService.cargandoCarrito()) ? '' : colorPrimario()"
-                      class="px-3.5 py-2.5 rounded-xl text-white font-semibold text-xs flex items-center space-x-1.5 transition-all shadow-sm active:scale-95 cursor-pointer disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed hover:brightness-110"
-                    >
-                      <span>Añadir</span>
-                      <span>+</span>
-                    </button>
+                    @let itemEnCesta = getItemEnCarrito(currentVar?.id);
+
+                    @if (itemEnCesta) {
+                      <div class="flex items-center border border-slate-200 rounded-xl bg-slate-50 p-1 shadow-2xs space-x-1">
+                        <button
+                          (click)="decrementarCantidad(itemEnCesta)"
+                          [disabled]="tiendaService.cargandoCarrito()"
+                          class="w-7 h-7 rounded-lg flex items-center justify-center bg-white hover:bg-slate-200 text-slate-700 text-xs font-black shadow-xs active:scale-90 cursor-pointer disabled:opacity-40 transition-all"
+                          title="Disminuir unidades"
+                        >
+                          -
+                        </button>
+                        <span class="text-xs font-black text-slate-900 px-2 min-w-[20px] text-center">
+                          {{ itemEnCesta.cantidad }}
+                        </span>
+                        <button
+                          (click)="incrementarCantidad(itemEnCesta, currentVar)"
+                          [disabled]="tiendaService.cargandoCarrito() || (currentVar && itemEnCesta.cantidad >= currentVar.stockDisponible)"
+                          class="w-7 h-7 rounded-lg flex items-center justify-center bg-white hover:bg-slate-200 text-slate-700 text-xs font-black shadow-xs active:scale-90 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                          title="Aumentar unidades"
+                        >
+                          +
+                        </button>
+                      </div>
+                    } @else {
+                      <button
+                        (click)="agregarAlCarrito(currentVar)"
+                        [disabled]="!currentVar || currentVar.stockDisponible <= 0 || tiendaService.cargandoCarrito()"
+                        [style.backgroundColor]="(!currentVar || currentVar.stockDisponible <= 0 || tiendaService.cargandoCarrito()) ? '' : 'var(--color-primario)'"
+                        class="px-3.5 py-2.5 rounded-xl text-white font-semibold text-xs flex items-center space-x-1.5 transition-all shadow-sm active:scale-95 cursor-pointer disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed hover:brightness-110"
+                      >
+                        <span>Añadir</span>
+                        <span>+</span>
+                      </button>
+                    }
                   </div>
                 </div>
               </div>
@@ -295,56 +454,41 @@ import { CatalogoProducto, CatalogoVariante, SucursalInfo } from '../../../core/
               <div class="p-6 border-b border-slate-200 flex items-center justify-between bg-slate-50">
                 <div class="flex items-center space-x-2">
                   <span class="text-xl">🛒</span>
-                  <h3 class="text-base font-bold text-slate-900">Tu Cesta de Compras</h3>
+                  <h3 class="text-base font-bold text-slate-900" [style.fontFamily]="'var(--fuente-titulos)'">Tu Cesta de Compras</h3>
                   <span
-                    class="text-xs px-2.5 py-0.5 rounded-full font-bold"
-                    [style.backgroundColor]="colorPrimario() + '20'"
-                    [style.color]="colorPrimario()"
+                    class="text-xs px-2.5 py-0.5 rounded-full font-bold text-white"
+                    [style.backgroundColor]="'var(--color-primario)'"
                   >
                     {{ tiendaService.totalItems() }}
                   </span>
                 </div>
                 <button
                   (click)="tiendaService.toggleDrawer(false)"
-                  class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer"
+                  class="text-slate-400 hover:text-slate-600 p-1 rounded-lg text-lg font-bold cursor-pointer"
                 >
                   ✕
                 </button>
               </div>
 
-              <!-- Lista de Ítems del Carrito -->
+              <!-- Lista de Ítems en Cesta -->
               <div class="flex-1 overflow-y-auto p-6 space-y-4">
-                @if (tiendaService.cargandoCarrito()) {
-                  <div class="flex flex-col items-center justify-center py-12 text-slate-400">
-                    <div class="animate-spin text-3xl mb-2">🔄</div>
-                    <span class="text-xs font-semibold">Actualizando cesta...</span>
-                  </div>
-                } @else if (!tiendaService.carrito() || tiendaService.carrito()?.items?.length === 0) {
-                  <div class="text-center py-16">
-                    <div class="text-5xl mb-3">🛍️</div>
-                    <h4 class="font-bold text-slate-800 text-sm">Tu cesta está vacía</h4>
-                    <p class="text-xs text-slate-500 mt-1 max-w-xs mx-auto">
-                      Explora el catálogo y añade productos para iniciar tu compra y reservar tu stock.
-                    </p>
+                @if (tiendaService.totalItems() === 0) {
+                  <div class="text-center py-16 text-slate-400">
+                    <div class="text-5xl mb-3">🛒</div>
+                    <p class="text-sm font-semibold text-slate-600">Tu cesta está vacía</p>
+                    <p class="text-xs text-slate-400 mt-1">Explora el catálogo y añade los productos que deseas.</p>
                   </div>
                 } @else {
-                  @for (item of tiendaService.carrito()?.items; track item.id) {
-                    <div class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-white hover:border-indigo-200 transition">
+                  @for (item of tiendaService.carrito()?.items || []; track item.id) {
+                    <div class="flex items-center justify-between p-3.5 bg-slate-50 rounded-xl border border-slate-100">
                       <div class="flex-1 min-w-0 pr-3">
-                        <h4 class="text-xs font-bold text-slate-900 truncate">
-                          {{ item.productoNombre }}
-                        </h4>
-                        <p class="text-[11px] text-slate-500">
-                          {{ item.varianteNombre }} • SKU: {{ item.sku }}
-                        </p>
-                        <div class="text-xs font-black mt-1" [style.color]="colorPrimario()">
-                          {{ formatPrecio(item.precioUnitario) }}
-                        </div>
+                        <h4 class="text-xs font-bold text-slate-900 truncate">{{ item.productoNombre }}</h4>
+                        <p class="text-[11px] text-slate-500">{{ item.varianteNombre }}</p>
+                        <p class="text-xs font-extrabold text-slate-800 mt-1">{{ formatPrecio(item.precioUnitario) }}</p>
                       </div>
 
-                      <!-- Control Cantidad & Subtotal -->
-                      <div class="flex flex-col items-end space-y-1.5">
-                        <div class="flex items-center space-x-1.5 bg-slate-100 rounded-lg p-0.5 border border-slate-200">
+                      <div class="flex items-center space-x-3">
+                        <div class="flex items-center border border-slate-200 rounded-lg bg-white p-0.5">
                           <button
                             (click)="actualizarCantidad(item, item.cantidad - 1)"
                             class="w-6 h-6 rounded flex items-center justify-center bg-white hover:bg-slate-200 text-slate-700 text-xs font-bold shadow-xs active:scale-95 cursor-pointer"
@@ -394,7 +538,7 @@ import { CatalogoProducto, CatalogoVariante, SucursalInfo } from '../../../core/
                     </div>
                     <div class="flex justify-between text-sm font-bold text-slate-900 pt-2 border-t border-slate-200">
                       <span>Total Estimado</span>
-                      <span class="text-base font-black" [style.color]="colorPrimario()">
+                      <span class="text-base font-black" [style.color]="'var(--color-primario)'">
                         {{ formatPrecio(tiendaService.subtotal()) }}
                       </span>
                     </div>
@@ -402,7 +546,7 @@ import { CatalogoProducto, CatalogoVariante, SucursalInfo } from '../../../core/
 
                   <button
                     (click)="irAlCheckout()"
-                    [style.backgroundColor]="colorPrimario()"
+                    [style.backgroundColor]="'var(--color-primario)'"
                     class="w-full py-3.5 hover:brightness-110 text-white font-bold text-sm rounded-xl shadow-lg transition-all active:scale-98 flex items-center justify-center space-x-2 cursor-pointer"
                   >
                     <span>Continuar al Checkout Seguro</span>
@@ -415,6 +559,676 @@ import { CatalogoProducto, CatalogoVariante, SucursalInfo } from '../../../core/
         </div>
       }
 
+      <!-- ─── MODAL AUTENTICACIÓN (LOGIN / REGISTRO) ─────────────────────── -->
+      @if (modalAuthAbierto()) {
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-100 overflow-hidden relative">
+            <!-- Botón Cerrar -->
+            <button
+              (click)="cerrarAuthModal()"
+              class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center font-bold text-sm cursor-pointer transition z-10"
+            >
+              ✕
+            </button>
+
+            <!-- Encabezado con Marca -->
+            <div class="p-6 pb-4 border-b border-slate-100 text-center">
+              <h3 class="text-lg font-bold text-slate-900" [style.fontFamily]="'var(--fuente-titulos)'">
+                Tu Cuenta en {{ infoTenant()?.nombreComercial || 'la Tienda' }}
+              </h3>
+              <p class="text-xs text-slate-500 mt-1">Gestiona tus pedidos y mantén tus datos de entrega actualizados.</p>
+
+              @if (authPendienteCheckout()) {
+                <div class="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2 text-left">
+                  <span class="text-base">🛒</span>
+                  <span><strong>Identificación requerida:</strong> Inicia sesión o crea tu cuenta para continuar al checkout de tu compra.</span>
+                </div>
+              }
+
+              <!-- Tabs Ingresar / Registrarme -->
+              <div class="flex mt-4 p-1 rounded-2xl bg-slate-100 border border-slate-200/80">
+                <button
+                  type="button"
+                  (click)="tabAuth.set('login')"
+                  [class]="tabAuth() === 'login' ? 'bg-white text-slate-900 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
+                  class="flex-1 py-2 text-xs rounded-xl transition cursor-pointer"
+                >
+                  Ingresar
+                </button>
+                <button
+                  type="button"
+                  (click)="tabAuth.set('registro')"
+                  [class]="tabAuth() === 'registro' ? 'bg-white text-slate-900 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
+                  class="flex-1 py-2 text-xs rounded-xl transition cursor-pointer"
+                >
+                  Registrarme
+                </button>
+              </div>
+            </div>
+
+            <!-- Contenido según Tab -->
+            <div class="p-6">
+              @if (tabAuth() === 'login') {
+                <!-- Formulario Login -->
+                <form (ngSubmit)="onLoginSubmit()" class="space-y-4">
+                  @if (loginError()) {
+                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+                      <span>⚠️</span>
+                      <span>{{ loginError() }}</span>
+                    </div>
+                  }
+
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Correo electrónico</label>
+                    <input
+                      type="email"
+                      [(ngModel)]="loginEmail"
+                      name="loginEmail"
+                      required
+                      placeholder="tu@email.com"
+                      class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 bg-slate-50/50"
+                      [style.focusRingColor]="'var(--color-primario)'"
+                    />
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Contraseña</label>
+                    <input
+                      type="password"
+                      [(ngModel)]="loginPassword"
+                      name="loginPassword"
+                      required
+                      placeholder="••••••••"
+                      class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 bg-slate-50/50"
+                      [style.focusRingColor]="'var(--color-primario)'"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    [disabled]="loginCargando()"
+                    [style.backgroundColor]="'var(--color-primario)'"
+                    class="w-full py-2.5 rounded-xl text-white font-bold text-xs shadow-md hover:brightness-110 active:scale-98 transition flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50"
+                  >
+                    @if (loginCargando()) {
+                      <span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                      <span>Verificando...</span>
+                    } @else {
+                      <span>Iniciar Sesión</span>
+                    }
+                  </button>
+
+                  <p class="text-center text-xs text-slate-500 pt-2">
+                    ¿Aún no tienes cuenta?
+                    <button
+                      type="button"
+                      (click)="tabAuth.set('registro')"
+                      class="font-bold underline hover:opacity-80 cursor-pointer ml-1"
+                      [style.color]="'var(--color-primario)'"
+                    >
+                      Regístrate gratis
+                    </button>
+                  </p>
+                </form>
+              } @else {
+                <!-- Formulario Registro -->
+                <form (ngSubmit)="onRegistroSubmit()" class="space-y-3.5">
+                  @if (regError()) {
+                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+                      <span>⚠️</span>
+                      <span>{{ regError() }}</span>
+                    </div>
+                  }
+
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre completo *</label>
+                    <input
+                      type="text"
+                      [(ngModel)]="regNombre"
+                      name="regNombre"
+                      required
+                      placeholder="Ej. Carlos Mendoza"
+                      class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 bg-slate-50/50"
+                      [style.focusRingColor]="'var(--color-primario)'"
+                    />
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Correo electrónico *</label>
+                    <input
+                      type="email"
+                      [(ngModel)]="regEmail"
+                      name="regEmail"
+                      required
+                      placeholder="tu@email.com"
+                      class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 bg-slate-50/50"
+                      [style.focusRingColor]="'var(--color-primario)'"
+                    />
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Teléfono / WhatsApp</label>
+                    <input
+                      type="tel"
+                      [(ngModel)]="regTelefono"
+                      name="regTelefono"
+                      placeholder="+591 70001122"
+                      class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 bg-slate-50/50"
+                      [style.focusRingColor]="'var(--color-primario)'"
+                    />
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Contraseña *</label>
+                    <input
+                      type="password"
+                      [(ngModel)]="regPassword"
+                      name="regPassword"
+                      required
+                      placeholder="Mínimo 6 caracteres, letras y números"
+                      class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 bg-slate-50/50"
+                      [style.focusRingColor]="'var(--color-primario)'"
+                    />
+                    <p class="text-[10px] text-slate-500 mt-1">Debe contener al menos 6 caracteres y combinar letras y números.</p>
+                  </div>
+
+                  <button
+                    type="submit"
+                    [disabled]="regCargando()"
+                    [style.backgroundColor]="'var(--color-primario)'"
+                    class="w-full py-2.5 rounded-xl text-white font-bold text-xs shadow-md hover:brightness-110 active:scale-98 transition flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50 mt-2"
+                  >
+                    @if (regCargando()) {
+                      <span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                      <span>Creando cuenta...</span>
+                    } @else {
+                      <span>Crear Cuenta</span>
+                    }
+                  </button>
+
+                  <p class="text-center text-xs text-slate-500 pt-1">
+                    ¿Ya tienes cuenta?
+                    <button
+                      type="button"
+                      (click)="tabAuth.set('login')"
+                      class="font-bold underline hover:opacity-80 cursor-pointer ml-1"
+                      [style.color]="'var(--color-primario)'"
+                    >
+                      Inicia sesión
+                    </button>
+                  </p>
+                </form>
+              }
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- ─── MODAL MIS DATOS ────────────────────────────────────────────── -->
+      @if (modalDatosAbierto()) {
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden relative">
+            <button
+              (click)="modalDatosAbierto.set(false)"
+              class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center font-bold text-sm cursor-pointer transition z-10"
+            >
+              ✕
+            </button>
+
+            <div class="p-6 border-b border-slate-100">
+              <div class="flex items-center space-x-3">
+                <span class="text-2xl">👤</span>
+                <div>
+                  <h3 class="text-base font-bold text-slate-900" [style.fontFamily]="'var(--fuente-titulos)'">
+                    Mis Datos Personales
+                  </h3>
+                  <p class="text-xs text-slate-500">Configuración de contacto y dirección para tus pedidos en {{ slugActual() }}.</p>
+                </div>
+              </div>
+            </div>
+
+            <form (ngSubmit)="guardarMisDatos()" class="p-6 space-y-4">
+              @if (perfilMensaje()) {
+                <div
+                  [class]="perfilMensaje()!.tipo === 'ok' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'"
+                  class="p-3 rounded-xl border text-xs flex items-center gap-2"
+                >
+                  <span>{{ perfilMensaje()!.tipo === 'ok' ? '✅' : '⚠️' }}</span>
+                  <span>{{ perfilMensaje()!.texto }}</span>
+                </div>
+              }
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre completo *</label>
+                  <input
+                    type="text"
+                    [(ngModel)]="perfilNombre"
+                    name="perfilNombre"
+                    required
+                    class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 bg-slate-50/50"
+                    [style.focusRingColor]="'var(--color-primario)'"
+                  />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Correo electrónico</label>
+                  <input
+                    type="email"
+                    [value]="clienteAuthService.currentCliente()?.email"
+                    disabled
+                    class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed"
+                  />
+                  <p class="text-[10px] text-slate-400 mt-1">Identificador de cuenta en esta tienda.</p>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Teléfono / WhatsApp</label>
+                  <input
+                    type="tel"
+                    [(ngModel)]="perfilTelefono"
+                    name="perfilTelefono"
+                    placeholder="+591 70001122"
+                    class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 bg-slate-50/50"
+                    [style.focusRingColor]="'var(--color-primario)'"
+                  />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">CI / NIT</label>
+                  <input
+                    type="text"
+                    [(ngModel)]="perfilCiNit"
+                    name="perfilCiNit"
+                    placeholder="1029384019"
+                    class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 bg-slate-50/50"
+                    [style.focusRingColor]="'var(--color-primario)'"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Dirección de entrega habitual</label>
+                <textarea
+                  [(ngModel)]="perfilDireccion"
+                  name="perfilDireccion"
+                  rows="2"
+                  placeholder="Calle, número de casa/departamento, zona o referencias de entrega..."
+                  class="w-full text-xs px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 bg-slate-50/50"
+                  [style.focusRingColor]="'var(--color-primario)'"
+                ></textarea>
+              </div>
+
+              <div class="flex justify-end space-x-3 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  (click)="modalDatosAbierto.set(false)"
+                  class="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs transition cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  [disabled]="perfilCargando()"
+                  [style.backgroundColor]="'var(--color-primario)'"
+                  class="px-5 py-2.5 rounded-xl text-white font-bold text-xs shadow-md hover:brightness-110 active:scale-98 transition flex items-center space-x-2 cursor-pointer disabled:opacity-50"
+                >
+                  @if (perfilCargando()) {
+                    <span class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                    <span>Guardando...</span>
+                  } @else {
+                    <span>Guardar Cambios</span>
+                  }
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      }
+
+      <!-- ─── MODAL MIS PEDIDOS & DETALLE ─────────────────────────────────── -->
+      @if (modalPedidosAbierto()) {
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] shadow-2xl border border-slate-100 flex flex-col overflow-hidden relative">
+            <!-- Header Modal Pedidos -->
+            <div class="p-5 sm:p-6 border-b border-slate-100 flex items-center justify-between bg-white shrink-0">
+              <div class="flex items-center space-x-3">
+                <span class="text-2xl">📦</span>
+                <div>
+                  <h3 class="text-base sm:text-lg font-bold text-slate-900" [style.fontFamily]="'var(--fuente-titulos)'">
+                    @if (pedidoSeleccionado()) {
+                      <span>Detalle del Pedido #{{ pedidoSeleccionado()!.numeroPedido }}</span>
+                    } @else {
+                      <span>Mis Pedidos en {{ infoTenant()?.nombreComercial || 'la Tienda' }}</span>
+                    }
+                  </h3>
+                  <p class="text-xs text-slate-500">
+                    @if (pedidoSeleccionado()) {
+                      <span>Historial y trazabilidad en tiempo real de tu compra.</span>
+                    } @else {
+                      <span>Consulta el estado de tus compras y entregas.</span>
+                    }
+                  </p>
+                </div>
+              </div>
+
+              <button
+                (click)="modalPedidosAbierto.set(false)"
+                class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center font-bold text-sm cursor-pointer transition"
+              >
+                ✕
+              </button>
+            </div>
+
+            <!-- Contenido Scrollable -->
+            <div class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
+              <!-- CASO A: VISTA DETALLE DE UN PEDIDO -->
+              @if (pedidoSeleccionado()) {
+                @let p = pedidoSeleccionado()!;
+                <div class="space-y-6">
+                  <!-- Botón Volver -->
+                  <button
+                    (click)="cerrarDetallePedido()"
+                    class="inline-flex items-center space-x-1.5 text-xs font-bold hover:underline cursor-pointer"
+                    [style.color]="'var(--color-primario)'"
+                  >
+                    <span>←</span>
+                    <span>Volver a mis pedidos</span>
+                  </button>
+
+                  <!-- Encabezado Resumen con Badge -->
+                  <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <div class="flex items-center space-x-2">
+                        <span class="text-base font-black text-slate-900 font-mono">#{{ p.numeroPedido }}</span>
+                        <span
+                          class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border"
+                          [class]="getEstadoBadgeClase(p.estado)"
+                        >
+                          {{ getEstadoLabel(p.estado) }}
+                        </span>
+                      </div>
+                      <p class="text-xs text-slate-500 mt-1">
+                        Fecha de orden: {{ p.fecha | date:'d/MM/yyyy, HH:mm' }}
+                      </p>
+                    </div>
+
+                    <div class="text-left sm:text-right">
+                      <span class="text-[11px] uppercase font-bold text-slate-400 block">Total abonado</span>
+                      <span class="text-xl font-black" [style.color]="'var(--color-primario)'">
+                        {{ formatPrecio(p.total) }}
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- LÍNEA DE TIEMPO DEL ESTADO (Pendiente -> Pagado -> En preparación -> Entregado) -->
+                  <div class="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4 flex items-center space-x-1.5">
+                      <span>⏱️</span>
+                      <span>Línea de Tiempo del Pedido</span>
+                    </h4>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 relative">
+                      @for (ev of p.lineaDeTiempo; track ev.estado; let idx = $index) {
+                        <div class="flex flex-col items-center text-center relative p-3 rounded-xl transition" [class.bg-slate-50]="ev.actual">
+                          <div
+                            class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-black shadow-xs mb-2 transition"
+                            [style.backgroundColor]="ev.completado ? 'var(--color-primario)' : '#e2e8f0'"
+                            [class]="ev.completado ? 'text-white' : 'text-slate-400'"
+                          >
+                            @if (ev.completado && !ev.actual) {
+                              <span>✓</span>
+                            } @else if (ev.actual) {
+                              <span class="w-3 h-3 bg-white rounded-full animate-ping"></span>
+                            } @else {
+                              <span>{{ idx + 1 }}</span>
+                            }
+                          </div>
+                          <span class="text-xs font-bold text-slate-900 leading-tight">{{ ev.titulo }}</span>
+                          <span class="text-[10px] text-slate-500 mt-1 leading-normal">{{ ev.descripcion }}</span>
+                          @if (ev.fecha) {
+                            <span class="text-[9px] text-slate-400 font-mono mt-1 bg-white px-2 py-0.5 rounded-md border border-slate-100">
+                              {{ ev.fecha | date:'d/MM HH:mm' }}
+                            </span>
+                          }
+                        </div>
+                      }
+                    </div>
+                  </div>
+
+                  <!-- PRODUCTOS DEL PEDIDO -->
+                  <div class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center space-x-1.5">
+                      <span>🛍️</span>
+                      <span>Artículos Adquiridos ({{ p.productos.length }})</span>
+                    </h4>
+
+                    <div class="divide-y divide-slate-100 border border-slate-200/80 rounded-2xl overflow-hidden bg-white">
+                      @for (prod of p.productos; track prod.sku || prod.productoNombre) {
+                        <div class="p-3.5 sm:p-4 flex items-center justify-between text-xs hover:bg-slate-50/50 transition">
+                          <div>
+                            <p class="font-bold text-slate-900">{{ prod.productoNombre }}</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">
+                              {{ prod.varianteNombre }} • SKU: <span class="font-mono">{{ prod.sku || 'N/A' }}</span>
+                            </p>
+                            <span class="inline-block mt-1 text-[10px] bg-slate-100 px-2 py-0.5 rounded-md text-slate-600 font-semibold">
+                              Cantidad: {{ prod.cantidad }}
+                            </span>
+                          </div>
+                          <div class="text-right">
+                            <p class="font-bold text-slate-900 text-sm">{{ formatPrecio(prod.subtotal) }}</p>
+                            <p class="text-[10px] text-slate-400">{{ formatPrecio(prod.precioUnitario) }} c/u</p>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  </div>
+
+                  <!-- DATOS DE DESPACHO Y PAGO -->
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200/80">
+                    <div>
+                      <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Forma de Pago</span>
+                      <span class="font-bold text-slate-800">{{ p.metodoPago }}</span>
+                    </div>
+
+                    <div>
+                      <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Modalidad de Despacho</span>
+                      <span class="font-bold text-slate-800">
+                        {{ p.modalidadEntrega === 'DELIVERY_DOMICILIO' ? '🛵 Envío Express a Domicilio' : '🏬 Retiro en Sucursal' }}
+                      </span>
+                    </div>
+
+                    @if (p.direccionEntrega) {
+                      <div class="sm:col-span-2">
+                        <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Dirección de Entrega</span>
+                        <span class="font-medium text-slate-700">{{ p.direccionEntrega }}</span>
+                      </div>
+                    }
+
+                    @if (p.sucursalNombre) {
+                      <div>
+                        <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Sucursal Emisora</span>
+                        <span class="font-medium text-slate-700">{{ p.sucursalNombre }}</span>
+                      </div>
+                    }
+
+                    @if (p.guiaTracking) {
+                      <div>
+                        <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Número de Guía / Tracking</span>
+                        <span class="font-mono font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200">
+                          {{ p.guiaTracking }}
+                        </span>
+                      </div>
+                    }
+                  </div>
+                </div>
+              } @else {
+                <!-- CASO B: LISTADO DE PEDIDOS (EN CURSO vs HISTORIAL) -->
+                <div class="space-y-6">
+                  <!-- Pestañas Filtro -->
+                  <div class="flex space-x-2 border-b border-slate-100 pb-3">
+                    <button
+                      (click)="filtroPedidos.set('TODOS')"
+                      [class]="filtroPedidos() === 'TODOS' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:text-slate-900'"
+                      class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer"
+                    >
+                      Todos ({{ pedidosLista().length }})
+                    </button>
+                    <button
+                      (click)="filtroPedidos.set('EN_CURSO')"
+                      [class]="filtroPedidos() === 'EN_CURSO' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:text-slate-900'"
+                      class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer"
+                    >
+                      En Curso ({{ pedidosEnCurso().length }})
+                    </button>
+                    <button
+                      (click)="filtroPedidos.set('HISTORIAL')"
+                      [class]="filtroPedidos() === 'HISTORIAL' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:text-slate-900'"
+                      class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer"
+                    >
+                      Historial ({{ pedidosHistorial().length }})
+                    </button>
+                  </div>
+
+                  <!-- Cargando Spinner -->
+                  @if (cargandoPedidos()) {
+                    <div class="py-12 flex flex-col items-center justify-center space-y-3">
+                      <div class="w-8 h-8 border-3 border-slate-200 border-t-slate-800 rounded-full animate-spin"></div>
+                      <span class="text-xs text-slate-500 font-medium">Cargando tus pedidos...</span>
+                    </div>
+                  } @else if (pedidosLista().length === 0) {
+                    <!-- Estado Vacío Amigable -->
+                    <div class="py-14 text-center px-4">
+                      <div class="w-16 h-16 rounded-3xl bg-slate-100 text-3xl flex items-center justify-center mx-auto mb-4">
+                        🛍️
+                      </div>
+                      <h4 class="text-sm font-bold text-slate-800">Aún no tienes pedidos registrados</h4>
+                      <p class="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-5">
+                        Tus compras realizadas en {{ infoTenant()?.nombreComercial || 'esta tienda' }} aparecerán aquí con su estado y seguimiento en tiempo real.
+                      </p>
+                      <button
+                        (click)="modalPedidosAbierto.set(false)"
+                        [style.backgroundColor]="'var(--color-primario)'"
+                        class="px-5 py-2.5 rounded-xl text-white font-bold text-xs shadow-md hover:brightness-110 active:scale-98 transition cursor-pointer"
+                      >
+                        Explorar Catálogo de Productos
+                      </button>
+                    </div>
+                  } @else {
+                    <!-- SECCIÓN 1: PEDIDOS EN CURSO (con entrega/recojo pendiente) -->
+                    @if ((filtroPedidos() === 'TODOS' || filtroPedidos() === 'EN_CURSO') && pedidosEnCurso().length > 0) {
+                      <div class="space-y-3">
+                        <div class="flex items-center space-x-2">
+                          <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">
+                            Pedidos en Curso ({{ pedidosEnCurso().length }})
+                          </h4>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-3">
+                          @for (p of pedidosEnCurso(); track p.id) {
+                            <div
+                              (click)="verDetallePedido(p.id)"
+                              class="p-4 rounded-2xl border border-amber-200/80 bg-amber-50/20 hover:bg-amber-50/50 hover:border-amber-300 hover:shadow-md transition cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 group"
+                            >
+                              <div class="space-y-1">
+                                <div class="flex items-center space-x-2">
+                                  <span class="font-mono font-black text-slate-900 text-sm group-hover:text-blue-600 transition">
+                                    #{{ p.numeroPedido }}
+                                  </span>
+                                  <span
+                                    class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border"
+                                    [class]="getEstadoBadgeClase(p.estado)"
+                                  >
+                                    {{ getEstadoLabel(p.estado) }}
+                                  </span>
+                                </div>
+                                <div class="text-[11px] text-slate-500 flex items-center space-x-3">
+                                  <span>📅 {{ p.fecha | date:'d/MM/yyyy HH:mm' }}</span>
+                                  <span>•</span>
+                                  <span>{{ p.modalidadEntrega === 'DELIVERY_DOMICILIO' ? '🛵 A Domicilio' : '🏬 En Sucursal' }}</span>
+                                  <span>•</span>
+                                  <span>{{ p.cantidadItems }} ítem(s)</span>
+                                </div>
+                              </div>
+
+                              <div class="flex items-center justify-between sm:justify-end space-x-4 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                                <span class="text-base font-black text-slate-900">
+                                  {{ formatPrecio(p.total) }}
+                                </span>
+                                <span class="w-7 h-7 rounded-xl bg-white border border-slate-200 text-slate-500 group-hover:border-slate-400 group-hover:text-slate-800 flex items-center justify-center text-xs font-bold transition">
+                                  →
+                                </span>
+                              </div>
+                            </div>
+                          }
+                        </div>
+                      </div>
+                    }
+
+                    <!-- SECCIÓN 2: HISTORIAL DE PEDIDOS -->
+                    @if ((filtroPedidos() === 'TODOS' || filtroPedidos() === 'HISTORIAL') && pedidosHistorial().length > 0) {
+                      <div class="space-y-3 pt-2">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">
+                          Historial de Pedidos ({{ pedidosHistorial().length }})
+                        </h4>
+
+                        <div class="grid grid-cols-1 gap-3">
+                          @for (p of pedidosHistorial(); track p.id) {
+                            <div
+                              (click)="verDetallePedido(p.id)"
+                              class="p-4 rounded-2xl border border-slate-200 bg-white hover:border-slate-300 hover:shadow-md transition cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 group"
+                            >
+                              <div class="space-y-1">
+                                <div class="flex items-center space-x-2">
+                                  <span class="font-mono font-black text-slate-900 text-sm group-hover:text-blue-600 transition">
+                                    #{{ p.numeroPedido }}
+                                  </span>
+                                  <span
+                                    class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border"
+                                    [class]="getEstadoBadgeClase(p.estado)"
+                                  >
+                                    {{ getEstadoLabel(p.estado) }}
+                                  </span>
+                                </div>
+                                <div class="text-[11px] text-slate-500 flex items-center space-x-3">
+                                  <span>📅 {{ p.fecha | date:'d/MM/yyyy HH:mm' }}</span>
+                                  <span>•</span>
+                                  <span>{{ p.modalidadEntrega === 'DELIVERY_DOMICILIO' ? '🛵 A Domicilio' : '🏬 En Sucursal' }}</span>
+                                  <span>•</span>
+                                  <span>{{ p.cantidadItems }} ítem(s)</span>
+                                </div>
+                              </div>
+
+                              <div class="flex items-center justify-between sm:justify-end space-x-4 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                                <span class="text-base font-black text-slate-900">
+                                  {{ formatPrecio(p.total) }}
+                                </span>
+                                <span class="w-7 h-7 rounded-xl bg-slate-50 border border-slate-200 text-slate-400 group-hover:border-slate-400 group-hover:text-slate-700 flex items-center justify-center text-xs font-bold transition">
+                                  →
+                                </span>
+                              </div>
+                            </div>
+                          }
+                        </div>
+                      </div>
+                    }
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- ─── TOAST DISCRETO PRODUCTO AGREGADO ───────────────────────────── -->
+      @if (tiendaService.toastMensaje()) {
+        <div class="fixed bottom-6 right-6 z-50 flex items-center space-x-2.5 bg-slate-900/95 text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-2xl border border-slate-700 backdrop-blur-md animate-bounce">
+          <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-black text-xs">✓</span>
+          <span>{{ tiendaService.toastMensaje() }}</span>
+        </div>
+      }
+
       <!-- ─── FOOTER ─────────────────────────────────────────────────────── -->
       <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-400">
         <p>© 2026 {{ infoTenant()?.nombreComercial || tienda()?.nombreComercial || 'E-Commerce SaaS' }}. Catálogo Público con Reserva Concurrente de Stock.</p>
@@ -424,6 +1238,8 @@ import { CatalogoProducto, CatalogoVariante, SucursalInfo } from '../../../core/
 })
 export class CatalogoTiendaComponent implements OnInit {
   readonly tiendaService = inject(TiendaService);
+  readonly temaService = inject(TiendaTemaService);
+  readonly clienteAuthService = inject(ClienteAuthService);
   private readonly tenantBrandingService = inject(TenantBrandingService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -435,11 +1251,69 @@ export class CatalogoTiendaComponent implements OnInit {
   categoriaSeleccionada = signal<string>('');
   varianteSeleccionadaPorProducto: Record<string, string> = {};
 
+  // Estado del Portal de Cliente en Tienda Pública
+  menuCuentaAbierto = signal<boolean>(false);
+  modalAuthAbierto = signal<boolean>(false);
+  authPendienteCheckout = signal<boolean>(false);
+  tabAuth = signal<'login' | 'registro'>('login');
+  modalDatosAbierto = signal<boolean>(false);
+  modalPedidosAbierto = signal<boolean>(false);
+
+  // Detalle de Pedido y Trazabilidad
+  pedidoSeleccionado = signal<ClientePedidoDetalle | null>(null);
+  cargandoPedidoDetalle = signal<boolean>(false);
+
+  // Formulario de Login
+  loginEmail = '';
+  loginPassword = '';
+  loginError = signal<string | null>(null);
+  loginCargando = signal<boolean>(false);
+
+  // Formulario de Registro
+  regNombre = '';
+  regEmail = '';
+  regTelefono = '';
+  regPassword = '';
+  regError = signal<string | null>(null);
+  regCargando = signal<boolean>(false);
+
+  // Formulario de Perfil
+  perfilNombre = '';
+  perfilTelefono = '';
+  perfilDireccion = '';
+  perfilCiNit = '';
+  perfilMensaje = signal<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
+  perfilCargando = signal<boolean>(false);
+
+  // Pedidos e Historial
+  pedidosLista = signal<ClientePedidoResumen[]>([]);
+  cargandoPedidos = signal<boolean>(false);
+  filtroPedidos = signal<'TODOS' | 'EN_CURSO' | 'HISTORIAL'>('TODOS');
+
+  readonly pedidosEnCurso = computed(() => {
+    return this.pedidosLista().filter(p => ['PENDIENTE', 'PAGADO', 'EN_PREPARACION'].includes(p.estado));
+  });
+
+  readonly pedidosHistorial = computed(() => {
+    return this.pedidosLista().filter(p => ['ENTREGADO', 'CANCELADO'].includes(p.estado));
+  });
+
   readonly tienda = this.tiendaService.tiendaInfo;
   readonly infoTenant = this.tiendaService.infoTenant;
+  readonly tema = this.temaService.temaActual;
 
   readonly colorPrimario = computed(() => {
-    return this.infoTenant()?.colorPrimario || this.tienda()?.colorPrimario || '#2563eb';
+    return this.tema().colorPrimario || this.infoTenant()?.colorPrimario || this.tienda()?.colorPrimario || '#2563eb';
+  });
+
+  readonly logoEfectivo = computed(() => {
+    const raw = this.tema().logoUrl || this.infoTenant()?.logoUrl || this.tienda()?.logoUrl || null;
+    return this.temaService.resolverUrl(raw);
+  });
+
+  readonly bannerEfectivo = computed(() => {
+    const raw = this.tema().heroImagenUrl || null;
+    return this.temaService.resolverUrl(raw);
   });
 
   readonly categorias = computed(() => {
@@ -472,15 +1346,60 @@ export class CatalogoTiendaComponent implements OnInit {
       const slug = slugParam ? slugParam.trim().toLowerCase() : 'acmecorp';
       this.slugActual.set(slug);
       this.tiendaService.setTenantSlug(slug);
+      this.clienteAuthService.setSlug(slug);
 
-      // Cargar marca y catálogo para el slug
+      // Cargar marca y catálogo para el slug primero
       this.tiendaService.cargarInfoTenant(slug).subscribe({
-        error: () => { /* Manejado en cargarCatalogo */ }
+        next: (infoTenant) => {
+          // Si el tema aún no tiene color o logo específico, sincronizar con la info del tenant
+          this.temaService.obtenerTemaPublico(slug).subscribe({
+            next: (temaObtenido) => {
+              // Si el tema tiene valores por defecto azules pero el tenant tiene colores personalizados, usarlos
+              if (temaObtenido.colorPrimario === '#2563eb' && infoTenant.colorPrimario && infoTenant.colorPrimario !== '#2563eb') {
+                temaObtenido.colorPrimario = infoTenant.colorPrimario;
+                temaObtenido.heroColorInicio = infoTenant.colorPrimario;
+              }
+              if (temaObtenido.colorSecundario === '#0f172a' && infoTenant.colorSecundario && infoTenant.colorSecundario !== '#0f172a') {
+                temaObtenido.colorSecundario = infoTenant.colorSecundario;
+                temaObtenido.heroColorFin = infoTenant.colorSecundario;
+              }
+              if (!temaObtenido.logoUrl && infoTenant.logoUrl) {
+                temaObtenido.logoUrl = infoTenant.logoUrl;
+              }
+              this.temaService.temaActual.set(temaObtenido);
+              this.temaService.aplicarVariablesCss(temaObtenido);
+            },
+            error: () => {
+              const fallbackTema: TiendaTema = {
+                ...TEMA_DEFAULT,
+                colorPrimario: infoTenant.colorPrimario || '#2563eb',
+                colorSecundario: infoTenant.colorSecundario || '#0f172a',
+                heroColorInicio: infoTenant.colorPrimario || '#2563eb',
+                heroColorFin: infoTenant.colorSecundario || '#0f172a',
+                logoUrl: infoTenant.logoUrl || null
+              };
+              this.temaService.temaActual.set(fallbackTema);
+              this.temaService.aplicarVariablesCss(fallbackTema);
+            }
+          });
+        },
+        error: () => {
+          this.temaService.obtenerTemaPublico(slug).subscribe({
+            error: () => this.temaService.aplicarVariablesCss(TEMA_DEFAULT)
+          });
+        }
       });
 
       this.recargarCatalogo();
       this.tiendaService.cargarCarrito(slug).subscribe({
         error: () => { /* Carrito nuevo silencioso */ }
+      });
+
+      this.route.queryParams.subscribe(qp => {
+        if (qp['auth'] === 'required' && !this.clienteAuthService.isAuthenticated()) {
+          this.authPendienteCheckout.set(true);
+          this.abrirAuthModal('login');
+        }
       });
     });
   }
@@ -527,6 +1446,24 @@ export class CatalogoTiendaComponent implements OnInit {
     return prod.variantes[0];
   }
 
+  getItemEnCarrito(varianteId?: string) {
+    if (!varianteId) return undefined;
+    return this.tiendaService.carrito()?.items.find(i => i.varianteId === varianteId);
+  }
+
+  incrementarCantidad(item: any, variante?: CatalogoVariante): void {
+    if (!variante || item.cantidad >= variante.stockDisponible) return;
+    this.actualizarCantidad(item, item.cantidad + 1);
+  }
+
+  decrementarCantidad(item: any): void {
+    if (item.cantidad <= 1) {
+      this.eliminarItem(item);
+    } else {
+      this.actualizarCantidad(item, item.cantidad - 1);
+    }
+  }
+
   agregarAlCarrito(variante?: CatalogoVariante): void {
     if (!variante || variante.stockDisponible <= 0) return;
     this.alertaError.set(null);
@@ -560,12 +1497,234 @@ export class CatalogoTiendaComponent implements OnInit {
 
   irAlCheckout(): void {
     this.tiendaService.toggleDrawer(false);
+    if (!this.clienteAuthService.isAuthenticated()) {
+      this.authPendienteCheckout.set(true);
+      this.abrirAuthModal('login');
+      return;
+    }
     this.router.navigate(['/tienda', this.slugActual(), 'checkout']);
   }
 
   formatPrecio(val: number): string {
     const moneda = this.infoTenant()?.moneda || this.tienda()?.moneda || 'BOB';
     return this.tenantBrandingService.formatearMoneda(val, moneda);
+  }
+
+  toggleMenuCuenta(): void {
+    this.menuCuentaAbierto.update(v => !v);
+  }
+
+  abrirAuthModal(tab: 'login' | 'registro' = 'login'): void {
+    this.menuCuentaAbierto.set(false);
+    this.tabAuth.set(tab);
+    this.loginError.set(null);
+    this.regError.set(null);
+    this.modalAuthAbierto.set(true);
+  }
+
+  cerrarAuthModal(): void {
+    this.modalAuthAbierto.set(false);
+    this.authPendienteCheckout.set(false);
+  }
+
+  onLoginSubmit(): void {
+    if (!this.loginEmail || !this.loginPassword) {
+      this.loginError.set('Ingresa tu correo y contraseña.');
+      return;
+    }
+    this.loginCargando.set(true);
+    this.loginError.set(null);
+
+    this.clienteAuthService.login(this.slugActual(), {
+      email: this.loginEmail,
+      password: this.loginPassword
+    }).subscribe({
+      next: () => {
+        this.loginCargando.set(false);
+        this.modalAuthAbierto.set(false);
+        this.loginPassword = '';
+        if (this.authPendienteCheckout()) {
+          this.authPendienteCheckout.set(false);
+          this.router.navigate(['/tienda', this.slugActual(), 'checkout']);
+        }
+      },
+      error: (err) => {
+        this.loginCargando.set(false);
+        const msg = err.error?.message || err.error?.detail || (err.status === 429 ? 'Cuenta bloqueada temporalmente por demasiados intentos.' : 'Credenciales inválidas.');
+        this.loginError.set(msg);
+      }
+    });
+  }
+
+  onRegistroSubmit(): void {
+    if (!this.regNombre || !this.regEmail || !this.regPassword) {
+      this.regError.set('Por favor completa todos los campos requeridos.');
+      return;
+    }
+    if (this.regPassword.length < 6) {
+      this.regError.set('La contraseña debe tener al menos 6 caracteres.');
+      return;
+    }
+    this.regCargando.set(true);
+    this.regError.set(null);
+
+    this.clienteAuthService.registro(this.slugActual(), {
+      nombre: this.regNombre,
+      email: this.regEmail,
+      telefono: this.regTelefono,
+      password: this.regPassword
+    }).subscribe({
+      next: () => {
+        this.regCargando.set(false);
+        this.modalAuthAbierto.set(false);
+        this.regPassword = '';
+        if (this.authPendienteCheckout()) {
+          this.authPendienteCheckout.set(false);
+          this.router.navigate(['/tienda', this.slugActual(), 'checkout']);
+        }
+      },
+      error: (err) => {
+        this.regCargando.set(false);
+        const msg = err.error?.message || err.error?.detail || 'No se pudo crear la cuenta. Verifica los datos.';
+        this.regError.set(msg);
+      }
+    });
+  }
+
+  onLogout(): void {
+    this.clienteAuthService.logout(this.slugActual());
+    this.menuCuentaAbierto.set(false);
+    this.modalPedidosAbierto.set(false);
+    this.modalDatosAbierto.set(false);
+    this.pedidoSeleccionado.set(null);
+  }
+
+  abrirMisDatos(): void {
+    this.menuCuentaAbierto.set(false);
+    this.perfilMensaje.set(null);
+    const cliente = this.clienteAuthService.currentCliente();
+    if (cliente) {
+      this.perfilNombre = cliente.nombre || '';
+      this.perfilTelefono = cliente.telefono || '';
+      this.perfilDireccion = cliente.direccion || '';
+      this.perfilCiNit = cliente.ciNit || '';
+    }
+    this.modalDatosAbierto.set(true);
+
+    this.clienteAuthService.obtenerPerfil(this.slugActual()).subscribe({
+      next: (perfil) => {
+        this.perfilNombre = perfil.nombre || '';
+        this.perfilTelefono = perfil.telefono || '';
+        this.perfilDireccion = perfil.direccion || '';
+        this.perfilCiNit = perfil.ciNit || '';
+      }
+    });
+  }
+
+  guardarMisDatos(): void {
+    if (!this.perfilNombre.trim()) {
+      this.perfilMensaje.set({ tipo: 'error', texto: 'El nombre es obligatorio.' });
+      return;
+    }
+    this.perfilCargando.set(true);
+    this.perfilMensaje.set(null);
+
+    this.clienteAuthService.actualizarPerfil({
+      nombre: this.perfilNombre.trim(),
+      telefono: this.perfilTelefono?.trim() || undefined,
+      direccion: this.perfilDireccion?.trim() || undefined,
+      ciNit: this.perfilCiNit?.trim() || undefined
+    }, this.slugActual()).subscribe({
+      next: (perfil) => {
+        this.perfilCargando.set(false);
+        this.perfilMensaje.set({ tipo: 'ok', texto: 'Tus datos se actualizaron correctamente.' });
+        if (perfil) {
+          this.perfilNombre = perfil.nombre || '';
+          this.perfilTelefono = perfil.telefono || '';
+          this.perfilDireccion = perfil.direccion || '';
+          this.perfilCiNit = perfil.ciNit || '';
+        }
+      },
+      error: (err) => {
+        console.error('Error al actualizar datos de cliente:', err);
+        this.perfilCargando.set(false);
+        const msg = err.error?.detail || err.error?.message || 'Error al actualizar tus datos.';
+        this.perfilMensaje.set({ tipo: 'error', texto: msg });
+      }
+    });
+  }
+
+  abrirMisPedidos(): void {
+    this.menuCuentaAbierto.set(false);
+    this.pedidoSeleccionado.set(null);
+    this.modalPedidosAbierto.set(true);
+    this.cargarMisPedidos();
+  }
+
+  cargarMisPedidos(): void {
+    this.cargandoPedidos.set(true);
+    this.clienteAuthService.listarPedidos(undefined, 0, 50, this.slugActual()).subscribe({
+      next: (res) => {
+        this.pedidosLista.set(res.content || []);
+        this.cargandoPedidos.set(false);
+      },
+      error: (err) => {
+        console.error('Error cargando pedidos del cliente:', err);
+        this.cargandoPedidos.set(false);
+      }
+    });
+  }
+
+  verDetallePedido(pedidoId: string): void {
+    this.cargandoPedidoDetalle.set(true);
+    this.clienteAuthService.obtenerDetallePedido(pedidoId, this.slugActual()).subscribe({
+      next: (detalle) => {
+        this.pedidoSeleccionado.set(detalle);
+        this.cargandoPedidoDetalle.set(false);
+      },
+      error: (err) => {
+        console.error('Error cargando detalle del pedido:', err);
+        this.cargandoPedidoDetalle.set(false);
+      }
+    });
+  }
+
+  cerrarDetallePedido(): void {
+    this.pedidoSeleccionado.set(null);
+  }
+
+  getEstadoBadgeClase(estado: string): string {
+    switch (estado?.toUpperCase()) {
+      case 'PENDIENTE':
+        return 'bg-amber-100 text-amber-800 border-amber-200';
+      case 'PAGADO':
+        return 'bg-blue-100 text-blue-800 border-blue-200';
+      case 'EN_PREPARACION':
+        return 'bg-purple-100 text-purple-800 border-purple-200';
+      case 'ENTREGADO':
+        return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      case 'CANCELADO':
+        return 'bg-rose-100 text-rose-800 border-rose-200';
+      default:
+        return 'bg-slate-100 text-slate-800 border-slate-200';
+    }
+  }
+
+  getEstadoLabel(estado: string): string {
+    switch (estado?.toUpperCase()) {
+      case 'PENDIENTE':
+        return 'Pendiente';
+      case 'PAGADO':
+        return 'Pagado';
+      case 'EN_PREPARACION':
+        return 'En preparación';
+      case 'ENTREGADO':
+        return 'Entregado';
+      case 'CANCELADO':
+        return 'Cancelado';
+      default:
+        return estado;
+    }
   }
 
   getIniciales(nombre?: string | null): string {

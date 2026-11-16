@@ -12,9 +12,34 @@
       <p class="text-sm text-slate-500 mt-1">Inteligencia empresarial, exportación documental (PDF/Excel) y asistente interactivo por texto y voz</p>
     </div>
 
-    <!-- Barra de Filtros Tradicionales -->
+    <!-- Barra de Filtros Tradicionales con Selector Rápido (Hoy, 7 Días, Este Mes) -->
     <div class="bg-white border border-slate-200/80 rounded-xl p-1.5 shadow-sm flex flex-wrap items-center gap-2">
-      <div class="flex items-center gap-1.5 px-2">
+      <!-- Selector de escala rápida -->
+      <div class="inline-flex items-center p-0.5 bg-slate-100 rounded-lg">
+        <button 
+          type="button" 
+          (click)="aplicarPresetFechas('hoy')"
+          [ngClass]="activePreset() === 'hoy' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'"
+          class="px-2.5 py-1 text-xs font-semibold rounded-md transition-all">
+          Hoy
+        </button>
+        <button 
+          type="button" 
+          (click)="aplicarPresetFechas('7dias')"
+          [ngClass]="activePreset() === '7dias' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'"
+          class="px-2.5 py-1 text-xs font-semibold rounded-md transition-all">
+          7 Días
+        </button>
+        <button 
+          type="button" 
+          (click)="aplicarPresetFechas('mes')"
+          [ngClass]="activePreset() === 'mes' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'"
+          class="px-2.5 py-1 text-xs font-semibold rounded-md transition-all">
+          Este Mes
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1.5 px-2 border-l border-slate-200">
         <label for="fechaInicio" class="text-xs font-medium text-slate-400">Desde:</label>
         <input 
           id="fechaInicio" 
@@ -408,27 +433,16 @@
   }
 
   <!-- ═══════════════════════════════════════════════════════════════════════════ -->
-  <!-- ── NOTA EXPLICATIVA SOBRE FASTAPI (DIAGNÓSTICO ARQUITECTURAL) ─────────── -->
+  <!-- ── AVISO DE ESTADO O ERROR DEL TABLERO ANALÍTICO ────────────────────────── -->
   <!-- ═══════════════════════════════════════════════════════════════════════════ -->
   @if (errorMsg()) {
-    <div class="rounded-xl border border-amber-200 bg-amber-50/90 p-4 text-amber-900 text-xs shadow-sm space-y-2">
-      <div class="flex items-start gap-3">
-        <svg class="h-5 w-5 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-        </svg>
-        <div class="space-y-1">
-          <p class="font-bold">Aviso del Microservicio Analítico FastAPI (Puerto 8000):</p>
-          <p class="text-amber-800">
-            El dashboard gráfico Bento Grid original consume métricas desde el microservicio Python FastAPI (<code class="bg-amber-100 px-1 py-0.5 rounded text-amber-900 font-mono">analytics-service</code>). Como el proceso no está encendido en este momento, no se visualizan las tarjetas de rendimiento cronológico inferior.
-          </p>
-          <p class="text-amber-800">
-            <strong>Cómo activarlo:</strong> Abra una terminal en la raíz del proyecto y ejecute:
-            <code class="bg-amber-100 px-1.5 py-0.5 rounded text-amber-950 font-mono font-bold block mt-1 w-fit">cd analytics-service && uvicorn main:app --port 8000</code>
-          </p>
-          <p class="text-emerald-800 font-medium pt-1">
-            ✓ Nota: El Asistente de Reportes por Texto y Voz superior funciona de forma 100% autónoma en Spring Boot con queries fijas seguras y no depende de FastAPI.
-          </p>
-        </div>
+    <div class="rounded-xl border border-amber-200 bg-amber-50/90 p-4 text-amber-900 text-xs shadow-sm flex items-start gap-3">
+      <svg class="h-5 w-5 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+      </svg>
+      <div class="space-y-1">
+        <p class="font-bold">Aviso del Tablero Analítico:</p>
+        <p class="text-amber-800">{{ errorMsg() }}</p>
       </div>
     </div>
   }
