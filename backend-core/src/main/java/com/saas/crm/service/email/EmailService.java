@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Servicio encargado del envío de correos transaccionales a través de SMTP (Mailtrap).
+ * Servicio encargado del envío de correos transaccionales a través de SMTP (Gmail) o modo consola.
  */
 @Slf4j
 @Service
@@ -28,6 +28,9 @@ public class EmailService {
     @Value("${app.frontend.url:http://localhost:4200}")
     private String frontendUrl;
 
+    @Value("${app.email.modo:smtp}")
+    private String emailModo;
+
     /**
      * Envía el correo de verificación de cuenta y suscripción para el administrador del nuevo Tenant.
      *
@@ -37,6 +40,7 @@ public class EmailService {
      * @param subdominio     subdominio asignado
      * @param token          token seguro de verificación
      */
+    @Async
     public void enviarCorreoVerificacionTenant(
             String destinatario,
             String nombreAdmin,
@@ -47,6 +51,15 @@ public class EmailService {
         String urlVerificacion = String.format("%s/verificar-correo?token=%s", frontendUrl, token);
         log.info("[EmailService] Preparando correo de verificación para: {} con URL: {}", destinatario, urlVerificacion);
 
+        if ("consola".equalsIgnoreCase(emailModo)) {
+            log.info("================================================================================");
+            log.info("[EmailService - MODO CONSOLA] Verificación de Tenant para: {}", destinatario);
+            log.info("[EmailService - MODO CONSOLA] Empresa: {} (Subdominio: {})", nombreEmpresa, subdominio);
+            log.info("[EmailService - MODO CONSOLA] Link de Verificación: {}", urlVerificacion);
+            log.info("================================================================================");
+            return;
+        }
+
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(
@@ -55,7 +68,8 @@ public class EmailService {
                     StandardCharsets.UTF_8.name()
             );
 
-            helper.setFrom(remitente);
+            String nombreVisible = (nombreEmpresa != null && !nombreEmpresa.isBlank()) ? nombreEmpresa : "CRM SaaS";
+            helper.setFrom(remitente, nombreVisible);
             helper.setTo(destinatario);
             helper.setSubject("Verificación de Correo Electrónico - Activación de Tenant CRM SaaS");
 
@@ -68,7 +82,7 @@ public class EmailService {
         } catch (MessagingException e) {
             log.error("[EmailService] Error al componer o enviar correo de verificación a {}: {}", destinatario, e.getMessage(), e);
         } catch (Exception e) {
-            log.error("[EmailService] Error general enviando email via Mailtrap: {}", e.getMessage(), e);
+            log.error("[EmailService] Error general enviando email SMTP: {}", e.getMessage(), e);
         }
     }
 
@@ -80,6 +94,7 @@ public class EmailService {
      * @param subdominio   subdominio elegido
      * @param codigo       código de 6 dígitos
      */
+    @Async
     public void enviarCodigoVerificacionPreOnboarding(
             String destinatario,
             String nombreAdmin,
@@ -87,6 +102,14 @@ public class EmailService {
             String codigo) {
 
         log.info("[EmailService] Enviando código OTP [{}] a: {} (Tenant: {})", codigo, destinatario, subdominio);
+
+        if ("consola".equalsIgnoreCase(emailModo)) {
+            log.info("================================================================================");
+            log.info("[EmailService - MODO CONSOLA] Código OTP Pre-Onboarding para: {} (Tenant: {})", destinatario, subdominio);
+            log.info("[EmailService - MODO CONSOLA] CÓDIGO OTP: {}", codigo);
+            log.info("================================================================================");
+            return;
+        }
 
         try {
             MimeMessage message = mailSender.createMimeMessage();
@@ -96,7 +119,7 @@ public class EmailService {
                     StandardCharsets.UTF_8.name()
             );
 
-            helper.setFrom(remitente);
+            helper.setFrom(remitente, "CRM SaaS");
             helper.setTo(destinatario);
             helper.setSubject("Código de Verificación: " + codigo + " - Registro CRM SaaS");
 
@@ -104,7 +127,7 @@ public class EmailService {
             helper.setText(cuerpoHtml, true);
 
             mailSender.send(message);
-            log.info("[EmailService] Código OTP enviado con éxito a Mailtrap para: {}", destinatario);
+            log.info("[EmailService] Código OTP enviado con éxito para: {}", destinatario);
 
         } catch (Exception e) {
             log.error("[EmailService] Error enviando código OTP a {}: {}", destinatario, e.getMessage(), e);
@@ -360,6 +383,7 @@ public class EmailService {
     /**
      * Envía el correo de verificación para una cuenta de cliente en una tienda pública.
      */
+    @Async
     public void enviarCorreoVerificacionCliente(
             String destinatario,
             String nombreCliente,
@@ -370,6 +394,16 @@ public class EmailService {
         String urlVerificacion = String.format("%s/verificar-correo?token=%s", frontendUrl, token);
         log.info("[EmailService] Preparando correo de verificación de cliente para: {} en tienda: {} con URL: {}", destinatario, slug, urlVerificacion);
 
+        if ("consola".equalsIgnoreCase(emailModo)) {
+            log.info("================================================================================");
+            log.info("[EmailService - MODO CONSOLA] Verificación de Cliente de Tienda");
+            log.info("Destinatario: {} en tienda: {}", destinatario, slug);
+            log.info("Nombre Tienda: {}", nombreTienda);
+            log.info("Link de Verificación: {}", urlVerificacion);
+            log.info("================================================================================");
+            return;
+        }
+
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(
@@ -378,9 +412,10 @@ public class EmailService {
                     StandardCharsets.UTF_8.name()
             );
 
-            helper.setFrom(remitente);
+            String nombreVisible = (nombreTienda != null && !nombreTienda.isBlank()) ? nombreTienda : "Tienda Online";
+            helper.setFrom(remitente, nombreVisible);
             helper.setTo(destinatario);
-            helper.setSubject("Verifica tu correo electrónico - " + (nombreTienda != null ? nombreTienda : "Mi Cuenta"));
+            helper.setSubject("Verifica tu correo electrónico - " + nombreVisible);
 
             String cuerpoHtml = construirPlantillaVerificacionCliente(nombreCliente, nombreTienda, slug, urlVerificacion);
             helper.setText(cuerpoHtml, true);
