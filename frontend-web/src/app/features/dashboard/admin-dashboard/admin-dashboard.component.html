@@ -498,6 +498,11 @@
       </app-upgrade-modal>
       }
 
+      <!-- Chatbot Guía / Manual de Usuario para Administrador de Tenant -->
+      @if (!isSuperAdmin()) {
+      <app-tenant-guide-chatbot></app-tenant-guide-chatbot>
+      }
+
       <router-outlet></router-outlet>
     </main>
   </div>

@@ -9,6 +9,7 @@ import { TenantBrandingService, TenantCurrencyPipe } from '../../../core/service
 import { TenantConsumo } from '../../../core/models/consumo.models';
 import { UpgradeModalComponent } from './upgrade-modal/upgrade-modal.component';
 import { UpgradePlanResponse } from '../../../core/models/tenant.models';
+import { TenantGuideChatbotComponent } from '../../admin/guide-chatbot/tenant-guide-chatbot.component';
 
 /** Metadata de cada enlace de navegación lateral */
 interface NavItem {
@@ -51,7 +52,7 @@ const NAV_TENANT: NavItem[] = [
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, TenantCurrencyPipe, UpgradeModalComponent],
+  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, TenantCurrencyPipe, UpgradeModalComponent, TenantGuideChatbotComponent],
   templateUrl: './admin-dashboard.component.html',
 })
 export class AdminDashboardComponent implements OnInit {
@@ -134,7 +135,7 @@ export class AdminDashboardComponent implements OnInit {
     const user = this.currentUser();
     const userPermisos = user?.permisos || [];
     const isTenantAdmin = user?.rol === 'ROLE_ADMIN_EMPRESA';
-    
+
     // Filtrar NAV_TENANT según permisos del usuario y rol administrador de tenant
     return NAV_TENANT.filter(item => {
       // Regla de seguridad obligatoria: Solo el rol administrador del tenant puede ver la opción de importar
