@@ -2,7 +2,7 @@ import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router, NavigationEnd } from '@angular/router';
 import { Observable, tap, filter } from 'rxjs';
-import { AuthResponse, LoginRequest, UserSession } from '../models/auth.models';
+import { AuthResponse, LoginRequest, UserSession, VerificacionEmailResponse } from '../models/auth.models';
 import { TenantBrandingService } from './tenant-branding.service';
 import { PermisoCampoService } from './permiso-campo.service';
 
@@ -163,5 +163,23 @@ export class AuthService {
         this.logout();
       }
     }
+  }
+
+  /**
+   * Verifica la dirección de correo electrónico mediante el token público.
+   */
+  verificarEmail(token: string): Observable<VerificacionEmailResponse> {
+    return this.http.get<VerificacionEmailResponse>('http://localhost:8080/api/v1/public/auth/verify-email', {
+      params: { token }
+    });
+  }
+
+  /**
+   * Solicita el reenvío de un enlace de verificación de correo vía Mailtrap.
+   */
+  reenviarVerificacion(email: string): Observable<VerificacionEmailResponse> {
+    return this.http.post<VerificacionEmailResponse>('http://localhost:8080/api/v1/public/auth/resend-verification', {
+      email
+    });
   }
 }

@@ -1,12 +1,16 @@
 package com.saas.crm.controller.onboarding;
 
+import com.saas.crm.dto.onboarding.EnviarCodigoVerificacionRequest;
 import com.saas.crm.dto.onboarding.EstadoPagoQRResponse;
 import com.saas.crm.dto.onboarding.IniciarPagoQRRequest;
 import com.saas.crm.dto.onboarding.IniciarPagoQRResponse;
 import com.saas.crm.dto.onboarding.OnboardingRequest;
 import com.saas.crm.dto.onboarding.OnboardingResponse;
+import com.saas.crm.dto.onboarding.ValidarCodigoVerificacionRequest;
+import com.saas.crm.dto.onboarding.ValidarCodigoVerificacionResponse;
 import com.saas.crm.dto.saas.PlanSaaSDTO;
 import com.saas.crm.service.PlanSaaSService;
+import com.saas.crm.service.email.EmailVerificationService;
 import com.saas.crm.service.onboarding.OnboardingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,8 +32,33 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PublicOnboardingController {
 
-    private final OnboardingService onboardingService;
-    private final PlanSaaSService   planSaaSService;
+    private final OnboardingService        onboardingService;
+    private final PlanSaaSService          planSaaSService;
+    private final EmailVerificationService emailVerificationService;
+
+    /**
+     * Envía un código OTP de 6 dígitos a la dirección de correo indicada a través de Mailtrap
+     * antes de permitir la selección de planes y cobro.
+     */
+    @PostMapping("/enviar-codigo-verificacion")
+    public ResponseEntity<ValidarCodigoVerificacionResponse> enviarCodigoVerificacion(
+            @Valid @RequestBody EnviarCodigoVerificacionRequest request) {
+        log.info("[PublicOnboarding] POST /enviar-codigo-verificacion | email={} subdominio={}",
+                request.email(), request.subdominio());
+        ValidarCodigoVerificacionResponse response = emailVerificationService.enviarCodigoPreOnboarding(request);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Valida el código de verificación ingresado por el usuario en el paso 2 del wizard.
+     */
+    @PostMapping("/validar-codigo-verificacion")
+    public ResponseEntity<ValidarCodigoVerificacionResponse> validarCodigoVerificacion(
+            @Valid @RequestBody ValidarCodigoVerificacionRequest request) {
+        log.info("[PublicOnboarding] POST /validar-codigo-verificacion | email={}", request.email());
+        ValidarCodigoVerificacionResponse response = emailVerificationService.validarCodigoPreOnboarding(request);
+        return ResponseEntity.ok(response);
+    }
 
     /**
      * Registra una nueva empresa inquilina y procesa el cobro inicial.

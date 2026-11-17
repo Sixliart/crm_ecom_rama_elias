@@ -49,9 +49,16 @@ public class AuthService {
                 .orElse(null);
 
         if (usuario == null
-                || !usuario.isEnabled()
                 || !passwordEncoder.matches(request.password(), usuario.getPasswordHash())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciales inválidas");
+        }
+
+        if (Boolean.FALSE.equals(usuario.getEmailVerificado())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tu cuenta requiere verificación de correo electrónico. Por favor revisa tu bandeja en Mailtrap para activar tu acceso.");
+        }
+
+        if (!usuario.isEnabled()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tu cuenta se encuentra inactiva. Contacta al soporte del sistema.");
         }
 
         UUID tenantId = usuario.getTenant() != null ? usuario.getTenant().getId() : null;

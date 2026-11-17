@@ -18,6 +18,12 @@ export const routes: Routes = [
             import('./features/auth/login/login.component').then(m => m.LoginComponent),
     },
     {
+        path: 'verificar-correo',
+        loadComponent: () =>
+            import('./features/auth/verificar-correo/verificar-correo.component')
+                .then(m => m.VerificarCorreoComponent),
+    },
+    {
         path: 'registro',
         loadComponent: () =>
             import('./features/onboarding/onboarding-wizard/onboarding-wizard.component')

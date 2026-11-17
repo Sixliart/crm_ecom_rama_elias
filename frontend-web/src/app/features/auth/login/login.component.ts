@@ -84,7 +84,11 @@ export class LoginComponent implements OnInit {
         this.isLoading.set(false);
 
         if (err instanceof HttpErrorResponse) {
-          if (err.status === 401) {
+          if (err.status === 403) {
+            const body = err.error;
+            const msg = body?.message || body?.detail || (typeof body === 'string' ? body : null);
+            this.errorMessage.set(msg || 'Tu cuenta requiere verificación de correo. Revisa tu buzón de Mailtrap para activarla.');
+          } else if (err.status === 401) {
             this.errorMessage.set('Credenciales incorrectas o usuario inactivo.');
           } else if (err.status === 0) {
             this.errorMessage.set('No se puede conectar al servidor. Verifica tu conexión.');

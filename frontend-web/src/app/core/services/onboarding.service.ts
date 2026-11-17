@@ -61,4 +61,27 @@ export class OnboardingService {
   confirmarPagoQRMovil(txId: string): Observable<OnboardingResponse> {
     return this.http.post<OnboardingResponse>(`${API_BASE}/qr-confirmar-movil/${txId}`, {});
   }
+
+  /**
+   * Envía un código OTP de 6 dígitos a través de Mailtrap antes de pagar.
+   * Endpoint: POST /api/v1/public/onboarding/enviar-codigo-verificacion
+   */
+  enviarCodigoVerificacion(email: string, nombreCompleto: string, subdominio: string): Observable<{ valido: boolean; mensaje: string }> {
+    return this.http.post<{ valido: boolean; mensaje: string }>(`${API_BASE}/enviar-codigo-verificacion`, {
+      email,
+      nombreCompleto,
+      subdominio
+    });
+  }
+
+  /**
+   * Valida el código OTP de 6 dígitos ingresado por el usuario.
+   * Endpoint: POST /api/v1/public/onboarding/validar-codigo-verificacion
+   */
+  validarCodigoVerificacion(email: string, codigo: string): Observable<{ valido: boolean; mensaje: string; verificationToken?: string }> {
+    return this.http.post<{ valido: boolean; mensaje: string; verificationToken?: string }>(`${API_BASE}/validar-codigo-verificacion`, {
+      email,
+      codigo
+    });
+  }
 }

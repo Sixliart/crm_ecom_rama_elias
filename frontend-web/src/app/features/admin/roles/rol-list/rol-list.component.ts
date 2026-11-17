@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { switchMap, catchError, of, map } from 'rxjs';
 import { RolService } from '../../../../core/services/rol.service';
 import { Rol, Permiso, RolCreateRequest, ModuloPermisos } from '../../../../core/models/rol.models';
 import { PermisoCampoService } from '../../../../core/services/permiso-campo.service';
@@ -305,8 +306,8 @@ export class RolListComponent implements OnInit {
             ? this.rolService.actualizarRol(this.rolEditId()!, request)
             : this.rolService.crearRol(request);
 
-        operation.subscribe({
-            next: (rolGuardado) => {
+        operation.pipe(
+            switchMap(rolGuardado => {
                 const targetRolId = this.isEditMode() ? this.rolEditId()! : rolGuardado.id;
 
                 // Guardar permisos a nivel de campo configurados en el modal para este rol
@@ -319,14 +320,18 @@ export class RolListComponent implements OnInit {
                 );
 
                 if (itemsCampo.length > 0) {
-                    this.permisoCampoService.guardarPermisos(itemsCampo).subscribe({
-                        next: () => {
-                            this.cargarMatrizCampos();
-                        },
-                        error: (err) => console.error('Error al guardar permisos de campos para el rol:', err)
-                    });
+                    return this.permisoCampoService.guardarPermisos(itemsCampo).pipe(
+                        map(() => rolGuardado),
+                        catchError((err) => {
+                            console.error('Error al guardar permisos de campos para el rol:', err);
+                            return of(rolGuardado);
+                        })
+                    );
                 }
-
+                return of(rolGuardado);
+            })
+        ).subscribe({
+            next: (rolGuardado) => {
                 if (this.isEditMode()) {
                     this.roles.update(list => list.map(r => r.id === rolGuardado.id ? rolGuardado : r));
                 } else {
@@ -334,6 +339,7 @@ export class RolListComponent implements OnInit {
                 }
                 this.isSubmitting.set(false);
                 this.cerrarModal();
+                this.cargarMatrizCampos();
             },
             error: (err) => {
                 this.isSubmitting.set(false);
@@ -433,15 +439,22 @@ export class RolListComponent implements OnInit {
         );
 
         this.permisoCampoService.guardarPermisos(items).subscribe({
-            next: () => {
+            next: (data) => {
                 this.isSubmitting.set(false);
                 this.cerrarModalCamposRol();
+                if (data && data.permisos) {
+                    const mapa = new Map<string, NivelPermisoCampo>();
+                    data.permisos.forEach(p => {
+                        mapa.set(`${p.rolId}:${p.claveCampo}`, p.nivel);
+                    });
+                    this.matrizAsignaciones.set(mapa);
+                }
                 this.cargarMatrizCampos();
             },
             error: (err) => {
                 this.isSubmitting.set(false);
                 console.error('Error al guardar permisos de campos del rol:', err);
-                const detalle = err.error?.message || err.error?.detail || err.message || '';
+                const detalle = err.error?.detail || err.error?.message || err.message || '';
                 alert('No se pudieron guardar los permisos de campos del rol. ' + (detalle ? '(' + detalle + ')' : ''));
             }
         });
@@ -526,7 +539,8 @@ export class RolListComponent implements OnInit {
             },
             error: (err) => {
                 this.isGuardandoMatriz.set(false);
-                alert('Error al guardar los permisos de campos: ' + (err.error?.detail || err.message));
+                const detalle = err.error?.detail || err.error?.message || err.message || '';
+                alert('Error al guardar los permisos de campos: ' + detalle);
             }
         });
     }

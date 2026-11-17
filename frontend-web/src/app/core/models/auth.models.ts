@@ -32,3 +32,13 @@ export interface UserSession {
   avatarUrl?: string | null;
   permisos?: string[];  // Lista de códigos de permisos del usuario
 }
+
+export interface VerificacionEmailResponse {
+  verificado: boolean;
+  mensaje: string;
+  email?: string;
+  nombreCompleto?: string;
+  subdominio?: string;
+  nombreEmpresa?: string;
+}
+

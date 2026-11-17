@@ -51,6 +51,9 @@ public class Usuario implements UserDetails {
     @Column(name = "activo", nullable = false)
     private Boolean activo;
 
+    @Column(name = "email_verificado", nullable = false)
+    private Boolean emailVerificado = true;
+
     @Column(name = "avatar_url", columnDefinition = "TEXT")
     private String avatarUrl;
 

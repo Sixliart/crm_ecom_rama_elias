@@ -25,6 +25,7 @@ import com.saas.crm.dto.onboarding.EstadoPagoQRResponse;
 import com.saas.crm.dto.onboarding.IniciarPagoQRRequest;
 import com.saas.crm.dto.onboarding.IniciarPagoQRResponse;
 import com.saas.crm.repository.SesionPagoQRRepository;
+import com.saas.crm.service.email.EmailVerificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -56,6 +57,7 @@ public class OnboardingService {
     private final PasswordEncoder               passwordEncoder;
     private final SesionPagoQRRepository        sesionPagoQRRepository;
     private final ObjectMapper                  objectMapper;
+    private final EmailVerificationService      emailVerificationService;
 
     /**
      * Registra una nueva empresa, su administrador inicial y persiste el cobro
@@ -118,7 +120,7 @@ public class OnboardingService {
         Rol rolAdmin = rolRepository.findByNombre(ROL_ADMIN_EMPRESA)
                 .orElseThrow(() -> new ResourceNotFoundException("Rol no encontrado: " + ROL_ADMIN_EMPRESA));
 
-        // 7. Crear y persistir Usuario administrador
+        // 7. Crear y persistir Usuario administrador (ya verificado previamente antes del pago)
         Usuario admin = new Usuario();
         admin.setTenant(tenant);
         admin.setRol(rolAdmin);
@@ -127,9 +129,10 @@ public class OnboardingService {
         admin.setPasswordHash(passwordEncoder.encode(request.adminPassword()));
         admin.setTipoUsuario("OPERADOR_INTERNO");
         admin.setActivo(true);
+        admin.setEmailVerificado(true);
         admin.setCreatedAt(ahora);
-        usuarioRepository.save(admin);
-        log.info("[Onboarding] Usuario admin creado | email={}", emailNormalizado);
+        admin = usuarioRepository.save(admin);
+        log.info("[Onboarding] Usuario admin creado y verificado | email={}", emailNormalizado);
 
         // 8. Registrar auditoria de pago
         PagoSuscripcionSaaS pago = new PagoSuscripcionSaaS();
@@ -152,7 +155,7 @@ public class OnboardingService {
                 tenant.getEstadoSuscripcion(),
                 paymentResult.transaccionId(),
                 tenant.getFechaVencimientoPlan(),
-                "Empresa registrada exitosamente. Bienvenido a la plataforma."
+                "¡Empresa y suscripción creadas con éxito! Tu correo fue verificado y tu acceso está listo."
         );
     }
 
@@ -365,7 +368,7 @@ public class OnboardingService {
         Rol rolAdmin = rolRepository.findByNombre(ROL_ADMIN_EMPRESA)
                 .orElseThrow(() -> new ResourceNotFoundException("Rol no encontrado: " + ROL_ADMIN_EMPRESA));
 
-        // 4.3 Crear y persistir Usuario administrador con la contraseña ya cifrada
+        // 4.3 Crear y persistir Usuario administrador con la contraseña ya cifrada (ya verificado previamente)
         Usuario admin = new Usuario();
         admin.setTenant(tenant);
         admin.setRol(rolAdmin);
@@ -374,9 +377,10 @@ public class OnboardingService {
         admin.setPasswordHash(sesion.getAdminPasswordHash());
         admin.setTipoUsuario("OPERADOR_INTERNO");
         admin.setActivo(true);
+        admin.setEmailVerificado(true);
         admin.setCreatedAt(ahora);
-        usuarioRepository.save(admin);
-        log.info("[OnboardingQR] Usuario admin creado | email={}", email);
+        admin = usuarioRepository.save(admin);
+        log.info("[OnboardingQR] Usuario admin creado y verificado | email={}", email);
 
         // 4.4 Registrar auditoria de pago
         PagoSuscripcionSaaS pago = new PagoSuscripcionSaaS();
@@ -404,7 +408,7 @@ public class OnboardingService {
                 tenant.getEstadoSuscripcion(),
                 transaccionId.toString(),
                 tenant.getFechaVencimientoPlan(),
-                "Empresa registrada y activada exitosamente mediante pago QR."
+                "Empresa registrada exitosamente mediante pago QR. Hemos enviado un correo de verificación a " + email + " vía Mailtrap para activar tu acceso."
         );
     }
 }

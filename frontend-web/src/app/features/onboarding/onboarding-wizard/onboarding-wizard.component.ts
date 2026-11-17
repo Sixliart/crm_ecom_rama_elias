@@ -3,7 +3,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
-  ReactiveFormsModule, FormBuilder, Validators, AbstractControl, ValidatorFn
+  ReactiveFormsModule, FormsModule, FormBuilder, Validators, AbstractControl, ValidatorFn
 } from '@angular/forms';
 import { RouterLink, Router, ActivatedRoute } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -20,7 +20,7 @@ const subdominioValidator: ValidatorFn = (ctrl: AbstractControl) => {
 @Component({
   selector: 'app-onboarding-wizard',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink],
   templateUrl: './onboarding-wizard.component.html',
   styleUrls: ['./onboarding-wizard.component.css'],
 })
@@ -45,6 +45,16 @@ export class OnboardingWizardComponent implements OnInit, OnDestroy {
   readonly planSeleccionado = signal<PlanSaaS | null>(null);
   readonly metodoPago = signal<'TARJETA' | 'QR'>('TARJETA');
   readonly respuestaExito = signal<OnboardingResponse | null>(null);
+
+  // ── Estado Verificación de Correo (Paso 2) ──
+  readonly codigoOtp = signal<string>('');
+  readonly enviandoCodigo = signal<boolean>(false);
+  readonly verificandoCodigo = signal<boolean>(false);
+  readonly reenviandoCodigo = signal<boolean>(false);
+  readonly mensajeCodigo = signal<string | null>(null);
+  readonly errorCodigo = signal<string | null>(null);
+  readonly emailVerificadoExito = signal<boolean>(false);
+  readonly verificationToken = signal<string | null>(null);
 
   // ── Estado QR Asíncrono ──
   readonly qrTxId = signal<string | null>(null);
@@ -109,28 +119,130 @@ export class OnboardingWizardComponent implements OnInit, OnDestroy {
   // ──────────────────────────────────────────────
   avanzarPaso1(): void {
     this.paso1Form.markAllAsTouched();
-    if (this.paso1Form.valid) {
-      if (this.planSeleccionado()) {
-        this.pasoActual.set(3);
-        if (this.metodoPago() === 'QR') {
-          this.generarSesionQR();
-        }
-      } else {
-        this.pasoActual.set(2);
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    this.errorMessage.set(null);
+
+    if (this.paso1Form.invalid) {
+      this.errorMessage.set('Por favor completa todos los campos requeridos correctamente antes de continuar.');
+      return;
     }
+
+    if (this.emailVerificadoExito()) {
+      // Si ya fue verificado previamente, avanzar directo al catálogo de planes
+      this.pasoActual.set(3);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    this.enviandoCodigo.set(true);
+    this.errorCodigo.set(null);
+
+    const p1 = this.paso1Form.getRawValue();
+    this.onboardingService.enviarCodigoVerificacion(
+      p1.adminEmail!,
+      p1.adminNombreCompleto!,
+      p1.subdominio!
+    ).subscribe({
+      next: (res) => {
+        this.enviandoCodigo.set(false);
+        this.mensajeCodigo.set(res.mensaje || 'Hemos enviado un código OTP a tu bandeja de Mailtrap.');
+        this.pasoActual.set(2);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+      error: (err: unknown) => {
+        this.enviandoCodigo.set(false);
+        if (err instanceof HttpErrorResponse) {
+          const body = err.error;
+          let msg = 'Error al enviar código de verificación a Mailtrap.';
+          if (err.status === 0) {
+            msg = 'No se pudo conectar con el servidor Backend (http://localhost:8080). Asegúrate de iniciar el backend.';
+          } else if (body?.detail) {
+            msg = body.detail;
+          } else if (body?.message) {
+            msg = body.message;
+          } else if (typeof body === 'string') {
+            msg = body;
+          } else if (err.status === 409) {
+            msg = 'El subdominio o el correo electrónico ya se encuentran registrados. Por favor elige otros.';
+          }
+          this.errorMessage.set(msg);
+        } else {
+          this.errorMessage.set('Error de conexión con el servidor.');
+        }
+      }
+    });
+  }
+
+  verificarCodigoOtp(): void {
+    const cod = (this.codigoOtp() || '').trim();
+    if (!cod || cod.length < 6) {
+      this.errorCodigo.set('Por favor ingresa los 6 dígitos del código de verificación.');
+      return;
+    }
+
+    this.verificandoCodigo.set(true);
+    this.errorCodigo.set(null);
+    this.mensajeCodigo.set(null);
+
+    const email = this.paso1Form.getRawValue().adminEmail!;
+    this.onboardingService.validarCodigoVerificacion(email, cod).subscribe({
+      next: (res) => {
+        this.verificandoCodigo.set(false);
+        this.emailVerificadoExito.set(true);
+        if (res.verificationToken) {
+          this.verificationToken.set(res.verificationToken);
+        }
+        // Correo verificado: avanzamos al Paso 3 (Planes)
+        this.pasoActual.set(3);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+      error: (err: unknown) => {
+        this.verificandoCodigo.set(false);
+        if (err instanceof HttpErrorResponse) {
+          const body = err.error;
+          this.errorCodigo.set(body?.detail || body?.message || 'Código de verificación inválido o expirado.');
+        } else {
+          this.errorCodigo.set('Error al validar el código.');
+        }
+      }
+    });
+  }
+
+  reenviarCodigoOtp(): void {
+    this.reenviandoCodigo.set(true);
+    this.errorCodigo.set(null);
+    this.mensajeCodigo.set(null);
+
+    const p1 = this.paso1Form.getRawValue();
+    this.onboardingService.enviarCodigoVerificacion(
+      p1.adminEmail!,
+      p1.adminNombreCompleto!,
+      p1.subdominio!
+    ).subscribe({
+      next: (res) => {
+        this.reenviandoCodigo.set(false);
+        this.mensajeCodigo.set(res.mensaje || 'Se ha enviado un nuevo código a tu bandeja de Mailtrap.');
+      },
+      error: (err: unknown) => {
+        this.reenviandoCodigo.set(false);
+        if (err instanceof HttpErrorResponse) {
+          const body = err.error;
+          this.errorCodigo.set(body?.detail || body?.message || 'Error al reenviar el código.');
+        } else {
+          this.errorCodigo.set('Error de conexión.');
+        }
+      }
+    });
   }
 
   cambiarPlan(): void {
-    this.pasoActual.set(2);
+    this.pasoActual.set(3);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   seleccionarPlan(plan: PlanSaaS): void {
     this.planSeleccionado.set(plan);
     this.paso1Form.patchValue({ planSaaSId: plan.id });
-    this.pasoActual.set(3);
+    this.pasoActual.set(4);
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (this.metodoPago() === 'QR') {
       this.generarSesionQR();
@@ -140,7 +252,8 @@ export class OnboardingWizardComponent implements OnInit, OnDestroy {
   retroceder(): void {
     this.pasoActual.update(p => p - 1);
     this.errorMessage.set(null);
-    if (this.pasoActual() < 3) {
+    this.errorCodigo.set(null);
+    if (this.pasoActual() < 4) {
       this._limpiarTimersQR();
       this.qrTxId.set(null);
       this.qrUrlMovil.set('');
@@ -219,7 +332,7 @@ export class OnboardingWizardComponent implements OnInit, OnDestroy {
                 if (statusRes.onboardingResponse) {
                   this.respuestaExito.set(statusRes.onboardingResponse);
                 }
-                this.pasoActual.set(4);
+                this.pasoActual.set(5);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               } else if (statusRes.expirado) {
                 this._limpiarTimersQR();
@@ -305,7 +418,7 @@ export class OnboardingWizardComponent implements OnInit, OnDestroy {
       next: (res) => {
         this.isSubmitting.set(false);
         this.respuestaExito.set(res);
-        this.pasoActual.set(4);
+        this.pasoActual.set(5);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       },
       error: (err: unknown) => {
