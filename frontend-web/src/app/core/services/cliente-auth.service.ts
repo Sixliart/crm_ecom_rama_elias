@@ -98,12 +98,22 @@ export class ClienteAuthService {
     return this.http.post<ClienteAuthResponse>(`${API_BASE}/public/tiendas/${cleanSlug}/clientes/registro`, req).pipe(
       tap({
         next: (resp) => {
-          this.guardarSesion(cleanSlug, resp);
+          if (resp.token && resp.emailVerificado !== false) {
+            this.guardarSesion(cleanSlug, resp);
+          }
           this.cargando.set(false);
         },
         error: () => this.cargando.set(false)
       })
     );
+  }
+
+  /**
+   * Reenvía el correo de verificación para una cuenta de cliente en la tienda.
+   */
+  reenviarVerificacion(slug: string, email: string): Observable<any> {
+    const cleanSlug = slug ? slug.trim().toLowerCase() : this.currentSlug();
+    return this.http.post(`${API_BASE}/public/tiendas/${cleanSlug}/clientes/resend-verification`, { email });
   }
 
   /**

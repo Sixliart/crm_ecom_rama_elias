@@ -6,6 +6,11 @@ public record VerificacionEmailResponse(
         String email,
         String nombreCompleto,
         String subdominio,
-        String nombreEmpresa
-) {}
+        String nombreEmpresa,
+        String tipo
+) {
+    public VerificacionEmailResponse(boolean verificado, String mensaje, String email, String nombreCompleto, String subdominio, String nombreEmpresa) {
+        this(verificado, mensaje, email, nombreCompleto, subdominio, nombreEmpresa, "TENANT");
+    }
+}
 

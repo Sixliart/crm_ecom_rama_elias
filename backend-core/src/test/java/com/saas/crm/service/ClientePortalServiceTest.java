@@ -6,6 +6,7 @@ import com.saas.crm.exception.BadRequestException;
 import com.saas.crm.exception.ResourceNotFoundException;
 import com.saas.crm.repository.*;
 import com.saas.crm.security.JwtService;
+import com.saas.crm.service.email.EmailVerificationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -43,6 +44,8 @@ class ClientePortalServiceTest {
     private PasswordEncoder passwordEncoder;
     @Mock
     private JwtService jwtService;
+    @Mock
+    private EmailVerificationService emailVerificationService;
 
     @InjectMocks
     private ClientePortalService clientePortalService;
@@ -75,7 +78,6 @@ class ClientePortalServiceTest {
         when(clienteRepository.findByTenantIdAndEmailIgnoreCase(tenantAId, "juan@test.com"))
                 .thenReturn(Optional.empty());
         when(passwordEncoder.encode("Password123")).thenReturn("hashed-pwd");
-        when(jwtService.generateClienteToken(any(Cliente.class), eq(tenantAId), eq("tienda-a"))).thenReturn("mock-jwt-token");
 
         when(clienteRepository.save(any(Cliente.class))).thenAnswer(invocation -> {
             Cliente c = invocation.getArgument(0);
@@ -87,10 +89,12 @@ class ClientePortalServiceTest {
         ClienteAuthResponse resp = clientePortalService.registrarCliente("tienda-a", req);
 
         assertThat(resp).isNotNull();
-        assertThat(resp.token()).isEqualTo("mock-jwt-token");
+        assertThat(resp.token()).isNull();
+        assertThat(resp.emailVerificado()).isFalse();
         assertThat(resp.email()).isEqualTo("juan@test.com");
         assertThat(resp.nombre()).isEqualTo("Juan Perez");
         verify(clienteRepository).save(any(Cliente.class));
+        verify(emailVerificationService).generarTokenYEnviarCorreoCliente(any(Cliente.class), eq("Tienda A"), eq("tienda-a"));
     }
 
     @Test
@@ -142,7 +146,6 @@ class ClientePortalServiceTest {
                 .thenReturn(Optional.empty());
 
         when(passwordEncoder.encode(anyString())).thenReturn("hashed-pwd");
-        when(jwtService.generateClienteToken(any(Cliente.class), any(UUID.class), anyString())).thenReturn("jwt-mock");
         when(clienteRepository.save(any(Cliente.class))).thenAnswer(inv -> {
             Cliente c = inv.getArgument(0);
             c.setId(UUID.randomUUID());
@@ -156,8 +159,11 @@ class ClientePortalServiceTest {
 
         assertThat(respA.tenantId()).isEqualTo(tenantAId);
         assertThat(respB.tenantId()).isEqualTo(tenantBId);
-        assertThat(respA.token()).isNotNull();
-        assertThat(respB.token()).isNotNull();
+        assertThat(respA.emailVerificado()).isFalse();
+        assertThat(respB.emailVerificado()).isFalse();
+        assertThat(respA.token()).isNull();
+        assertThat(respB.token()).isNull();
+        verify(emailVerificationService, times(2)).generarTokenYEnviarCorreoCliente(any(Cliente.class), anyString(), anyString());
     }
 
     @Test
@@ -214,6 +220,31 @@ class ClientePortalServiceTest {
         assertThat(cliente.getIntentosFallidos()).isEqualTo(5);
         assertThat(cliente.getBloqueadoHasta()).isNotNull();
         assertThat(cliente.getBloqueadoHasta()).isAfter(LocalDateTime.now().plusMinutes(14));
+    }
+
+    @Test
+    @DisplayName("Login falla con 403 si el email no ha sido verificado")
+    void loginCliente_emailNoVerificado_lanzaForbidden() {
+        when(tiendaPublicaService.resolverTenantPorSubdominio("tienda-a")).thenReturn(tenantA);
+
+        Cliente cliente = new Cliente();
+        cliente.setId(UUID.randomUUID());
+        cliente.setTenant(tenantA);
+        cliente.setEmail("carlos@test.com");
+        cliente.setPasswordHash("hashed-val");
+        cliente.setActivo(true);
+        cliente.setEmailVerificado(false);
+
+        when(clienteRepository.findByTenantIdAndEmailIgnoreCase(tenantAId, "carlos@test.com"))
+                .thenReturn(Optional.of(cliente));
+        when(passwordEncoder.matches("Password123", "hashed-val")).thenReturn(true);
+
+        LoginClienteRequest req = new LoginClienteRequest("carlos@test.com", "Password123");
+
+        assertThatThrownBy(() -> clientePortalService.loginCliente("tienda-a", req))
+                .isInstanceOf(ResponseStatusException.class)
+                .matches(e -> ((ResponseStatusException) e).getStatusCode().value() == 403)
+                .hasMessageContaining("requiere verificación");
     }
 
     @Test

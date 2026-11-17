@@ -19,6 +19,8 @@ export interface ClienteAuthResponse {
   direccion?: string;
   tenantId: string;
   slug: string;
+  emailVerificado?: boolean;
+  mensaje?: string;
 }
 
 export interface ClientePerfil {

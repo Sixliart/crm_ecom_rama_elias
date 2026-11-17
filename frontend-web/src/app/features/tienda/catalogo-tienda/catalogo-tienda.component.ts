@@ -586,24 +586,26 @@ import { ClientePedidoResumen, ClientePedidoDetalle, ClientePerfil } from '../..
               }
 
               <!-- Tabs Ingresar / Registrarme -->
-              <div class="flex mt-4 p-1 rounded-2xl bg-slate-100 border border-slate-200/80">
-                <button
-                  type="button"
-                  (click)="tabAuth.set('login')"
-                  [class]="tabAuth() === 'login' ? 'bg-white text-slate-900 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
-                  class="flex-1 py-2 text-xs rounded-xl transition cursor-pointer"
-                >
-                  Ingresar
-                </button>
-                <button
-                  type="button"
-                  (click)="tabAuth.set('registro')"
-                  [class]="tabAuth() === 'registro' ? 'bg-white text-slate-900 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
-                  class="flex-1 py-2 text-xs rounded-xl transition cursor-pointer"
-                >
-                  Registrarme
-                </button>
-              </div>
+              @if (tabAuth() !== 'verificacion') {
+                <div class="flex mt-4 p-1 rounded-2xl bg-slate-100 border border-slate-200/80">
+                  <button
+                    type="button"
+                    (click)="tabAuth.set('login')"
+                    [class]="tabAuth() === 'login' ? 'bg-white text-slate-900 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
+                    class="flex-1 py-2 text-xs rounded-xl transition cursor-pointer"
+                  >
+                    Ingresar
+                  </button>
+                  <button
+                    type="button"
+                    (click)="tabAuth.set('registro')"
+                    [class]="tabAuth() === 'registro' ? 'bg-white text-slate-900 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
+                    class="flex-1 py-2 text-xs rounded-xl transition cursor-pointer"
+                  >
+                    Registrarme
+                  </button>
+                </div>
+              }
             </div>
 
             <!-- Contenido según Tab -->
@@ -612,9 +614,26 @@ import { ClientePedidoResumen, ClientePedidoDetalle, ClientePerfil } from '../..
                 <!-- Formulario Login -->
                 <form (ngSubmit)="onLoginSubmit()" class="space-y-4">
                   @if (loginError()) {
-                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-                      <span>⚠️</span>
-                      <span>{{ loginError() }}</span>
+                    <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex flex-col gap-2">
+                      <div class="flex items-center gap-2">
+                        <span>⚠️</span>
+                        <span class="font-medium">{{ loginError() }}</span>
+                      </div>
+                      @if (loginRequiereVerificacion()) {
+                        <div class="pt-1 border-t border-rose-200/60">
+                          <button
+                            type="button"
+                            (click)="solicitarReenvioCliente()"
+                            [disabled]="reenviandoVerificacion()"
+                            class="text-left text-xs font-bold text-indigo-700 hover:text-indigo-900 underline cursor-pointer"
+                          >
+                            {{ reenviandoVerificacion() ? 'Reenviando a Mailtrap...' : 'Reenviar enlace de activación a Mailtrap' }}
+                          </button>
+                          @if (mensajeReenvioVerificacion()) {
+                            <p class="text-[11px] text-emerald-700 font-semibold mt-1">{{ mensajeReenvioVerificacion() }}</p>
+                          }
+                        </div>
+                      }
                     </div>
                   }
 
@@ -670,7 +689,7 @@ import { ClientePedidoResumen, ClientePedidoDetalle, ClientePerfil } from '../..
                     </button>
                   </p>
                 </form>
-              } @else {
+              } @else if (tabAuth() === 'registro') {
                 <!-- Formulario Registro -->
                 <form (ngSubmit)="onRegistroSubmit()" class="space-y-3.5">
                   @if (regError()) {
@@ -758,6 +777,68 @@ import { ClientePedidoResumen, ClientePedidoDetalle, ClientePerfil } from '../..
                     </button>
                   </p>
                 </form>
+              } @else if (tabAuth() === 'verificacion') {
+                <!-- Pantallita de verificación requerida -->
+                <div class="py-2 text-center space-y-4">
+                  <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-3xl shadow-sm">
+                    ✉️
+                  </div>
+                  <div>
+                    <h4 class="text-base font-bold text-slate-900">¡Verifica tu Correo Electrónico!</h4>
+                    <p class="text-xs text-slate-500 mt-1">
+                      Hemos enviado un correo de confirmación a:
+                    </p>
+                    <p class="text-xs font-bold text-indigo-600 mt-0.5">
+                      {{ emailVerificacionPendiente() }}
+                    </p>
+                  </div>
+
+                  <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-left text-xs text-slate-600 space-y-2">
+                    <div class="flex items-start gap-2">
+                      <span class="text-indigo-500 font-bold">1.</span>
+                      <span>Abre tu bandeja de entrada en <strong>Mailtrap</strong>.</span>
+                    </div>
+                    <div class="flex items-start gap-2">
+                      <span class="text-indigo-500 font-bold">2.</span>
+                      <span>Haz clic en el botón <strong>"Verificar mi Correo Electrónico"</strong>.</span>
+                    </div>
+                    <div class="flex items-start gap-2">
+                      <span class="text-indigo-500 font-bold">3.</span>
+                      <span>Serás redirigido directamente a la tienda para continuar con tu compra.</span>
+                    </div>
+                  </div>
+
+                  @if (mensajeReenvioVerificacion()) {
+                    <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+                      {{ mensajeReenvioVerificacion() }}
+                    </div>
+                  }
+
+                  <div class="space-y-2 pt-2">
+                    <button
+                      type="button"
+                      (click)="solicitarReenvioCliente()"
+                      [disabled]="reenviandoVerificacion()"
+                      class="w-full py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-2"
+                    >
+                      @if (reenviandoVerificacion()) {
+                        <span class="w-3.5 h-3.5 border-2 border-slate-500 border-t-transparent rounded-full animate-spin"></span>
+                        <span>Reenviando...</span>
+                      } @else {
+                        <span>Reenviar correo de verificación a Mailtrap</span>
+                      }
+                    </button>
+
+                    <button
+                      type="button"
+                      (click)="tabAuth.set('login')"
+                      class="w-full py-2.5 rounded-xl text-white font-bold text-xs shadow-md transition cursor-pointer"
+                      [style.backgroundColor]="'var(--color-primario)'"
+                    >
+                      Ya verifiqué mi correo, Iniciar Sesión
+                    </button>
+                  </div>
+                </div>
               }
             </div>
           </div>
@@ -1255,7 +1336,11 @@ export class CatalogoTiendaComponent implements OnInit {
   menuCuentaAbierto = signal<boolean>(false);
   modalAuthAbierto = signal<boolean>(false);
   authPendienteCheckout = signal<boolean>(false);
-  tabAuth = signal<'login' | 'registro'>('login');
+  tabAuth = signal<'login' | 'registro' | 'verificacion'>('login');
+  emailVerificacionPendiente = signal<string>('');
+  loginRequiereVerificacion = signal<boolean>(false);
+  reenviandoVerificacion = signal<boolean>(false);
+  mensajeReenvioVerificacion = signal<string | null>(null);
   modalDatosAbierto = signal<boolean>(false);
   modalPedidosAbierto = signal<boolean>(false);
 
@@ -1514,17 +1599,41 @@ export class CatalogoTiendaComponent implements OnInit {
     this.menuCuentaAbierto.update(v => !v);
   }
 
-  abrirAuthModal(tab: 'login' | 'registro' = 'login'): void {
+  abrirAuthModal(tab: 'login' | 'registro' | 'verificacion' = 'login'): void {
     this.menuCuentaAbierto.set(false);
     this.tabAuth.set(tab);
     this.loginError.set(null);
     this.regError.set(null);
+    this.loginRequiereVerificacion.set(false);
+    this.mensajeReenvioVerificacion.set(null);
     this.modalAuthAbierto.set(true);
   }
 
   cerrarAuthModal(): void {
     this.modalAuthAbierto.set(false);
     this.authPendienteCheckout.set(false);
+  }
+
+  solicitarReenvioCliente(): void {
+    const email = this.emailVerificacionPendiente() || this.loginEmail;
+    if (!email || !email.includes('@')) {
+      this.mensajeReenvioVerificacion.set('Por favor ingresa o revisa tu correo electrónico.');
+      return;
+    }
+    this.reenviandoVerificacion.set(true);
+    this.mensajeReenvioVerificacion.set(null);
+
+    this.clienteAuthService.reenviarVerificacion(this.slugActual(), email).subscribe({
+      next: (res: any) => {
+        this.reenviandoVerificacion.set(false);
+        this.mensajeReenvioVerificacion.set(res?.mensaje || 'Se ha enviado un nuevo enlace de activación a tu bandeja en Mailtrap.');
+      },
+      error: (err) => {
+        this.reenviandoVerificacion.set(false);
+        const msg = err.error?.message || err.error?.detail || 'Error al reenviar el correo de verificación.';
+        this.mensajeReenvioVerificacion.set(msg);
+      }
+    });
   }
 
   onLoginSubmit(): void {
@@ -1534,6 +1643,7 @@ export class CatalogoTiendaComponent implements OnInit {
     }
     this.loginCargando.set(true);
     this.loginError.set(null);
+    this.loginRequiereVerificacion.set(false);
 
     this.clienteAuthService.login(this.slugActual(), {
       email: this.loginEmail,
@@ -1543,6 +1653,7 @@ export class CatalogoTiendaComponent implements OnInit {
         this.loginCargando.set(false);
         this.modalAuthAbierto.set(false);
         this.loginPassword = '';
+        this.loginRequiereVerificacion.set(false);
         if (this.authPendienteCheckout()) {
           this.authPendienteCheckout.set(false);
           this.router.navigate(['/tienda', this.slugActual(), 'checkout']);
@@ -1550,8 +1661,16 @@ export class CatalogoTiendaComponent implements OnInit {
       },
       error: (err) => {
         this.loginCargando.set(false);
-        const msg = err.error?.message || err.error?.detail || (err.status === 429 ? 'Cuenta bloqueada temporalmente por demasiados intentos.' : 'Credenciales inválidas.');
-        this.loginError.set(msg);
+        if (err.status === 403) {
+          const msg = err.error?.message || err.error?.detail || 'Tu cuenta requiere verificación de correo. Revisa tu buzón de Mailtrap para activarla.';
+          this.loginError.set(msg);
+          this.loginRequiereVerificacion.set(true);
+          this.emailVerificacionPendiente.set(this.loginEmail);
+        } else {
+          const msg = err.error?.message || err.error?.detail || (err.status === 429 ? 'Cuenta bloqueada temporalmente por demasiados intentos.' : 'Credenciales inválidas.');
+          this.loginError.set(msg);
+          this.loginRequiereVerificacion.set(false);
+        }
       }
     });
   }
@@ -1568,19 +1687,30 @@ export class CatalogoTiendaComponent implements OnInit {
     this.regCargando.set(true);
     this.regError.set(null);
 
+    const emailRegistrado = this.regEmail;
     this.clienteAuthService.registro(this.slugActual(), {
       nombre: this.regNombre,
       email: this.regEmail,
       telefono: this.regTelefono,
       password: this.regPassword
     }).subscribe({
-      next: () => {
+      next: (resp) => {
         this.regCargando.set(false);
-        this.modalAuthAbierto.set(false);
+        this.emailVerificacionPendiente.set(emailRegistrado);
+        this.mensajeReenvioVerificacion.set(null);
         this.regPassword = '';
-        if (this.authPendienteCheckout()) {
-          this.authPendienteCheckout.set(false);
-          this.router.navigate(['/tienda', this.slugActual(), 'checkout']);
+        this.regNombre = '';
+        this.regTelefono = '';
+        this.regEmail = '';
+
+        if (resp.emailVerificado === false) {
+          this.tabAuth.set('verificacion');
+        } else {
+          this.modalAuthAbierto.set(false);
+          if (this.authPendienteCheckout()) {
+            this.authPendienteCheckout.set(false);
+            this.router.navigate(['/tienda', this.slugActual(), 'checkout']);
+          }
         }
       },
       error: (err) => {

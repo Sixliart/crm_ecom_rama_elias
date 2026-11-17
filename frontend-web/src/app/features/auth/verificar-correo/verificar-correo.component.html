@@ -39,16 +39,22 @@
         @if (datosRespuesta()) {
           <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 text-left space-y-2 text-xs">
             <div class="flex justify-between">
-              <span class="text-slate-500">Usuario:</span>
+              <span class="text-slate-500">{{ datosRespuesta()?.tipo === 'CLIENTE' ? 'Cliente:' : 'Usuario:' }}</span>
               <span class="text-slate-200 font-medium">{{ datosRespuesta()?.nombreCompleto }}</span>
             </div>
             <div class="flex justify-between">
               <span class="text-slate-500">Email:</span>
               <span class="text-slate-200 font-medium">{{ datosRespuesta()?.email }}</span>
             </div>
+            @if (datosRespuesta()?.nombreEmpresa) {
+              <div class="flex justify-between">
+                <span class="text-slate-500">{{ datosRespuesta()?.tipo === 'CLIENTE' ? 'Tienda:' : 'Empresa:' }}</span>
+                <span class="text-indigo-400 font-medium">{{ datosRespuesta()?.nombreEmpresa }}</span>
+              </div>
+            }
             @if (datosRespuesta()?.subdominio) {
               <div class="flex justify-between">
-                <span class="text-slate-500">Subdominio:</span>
+                <span class="text-slate-500">Identificador:</span>
                 <span class="text-blue-400 font-mono font-semibold">{{ datosRespuesta()?.subdominio }}</span>
               </div>
             }
@@ -56,8 +62,8 @@
         }
 
         <div class="pt-2">
-          <button (click)="irAlLogin()" class="w-full py-3 px-4 bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white font-medium rounded-xl shadow-lg shadow-blue-600/30 transition-all duration-150">
-            Ir a Iniciar Sesión
+          <button (click)="irAccion()" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-medium rounded-xl shadow-lg shadow-indigo-600/30 transition-all duration-150 cursor-pointer">
+            {{ datosRespuesta()?.tipo === 'CLIENTE' ? 'Ir a la Tienda' : 'Ir a Iniciar Sesión' }}
           </button>
         </div>
       </div>

@@ -89,7 +89,16 @@ export class VerificarCorreoComponent implements OnInit {
   }
 
   irAlLogin(): void {
-    this.router.navigate(['/login']);
+    this.irAccion();
+  }
+
+  irAccion(): void {
+    if (this.datosRespuesta()?.tipo === 'CLIENTE') {
+      const slug = this.datosRespuesta()?.subdominio || 'acmecorp';
+      this.router.navigate(['/tienda', slug]);
+    } else {
+      this.router.navigate(['/login']);
+    }
   }
 }
 

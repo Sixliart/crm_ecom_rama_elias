@@ -36,6 +36,7 @@ public class ClientePortalService {
     private final TiendaPublicaService tiendaPublicaService;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final com.saas.crm.service.email.EmailVerificationService emailVerificationService;
 
     // Validación de fortaleza mínima de contraseña: al menos 6 caracteres, al menos 1 letra y 1 número
     private static final Pattern PATTERN_LETRAS = Pattern.compile(".*[a-zA-Z].*");
@@ -80,10 +81,11 @@ public class ClientePortalService {
             }
             cliente.setPasswordHash(passwordEncoder.encode(request.password()));
             cliente.setActivo(true);
+            cliente.setEmailVerificado(false);
             cliente.setIntentosFallidos(0);
             cliente.setBloqueadoHasta(null);
             cliente = clienteRepository.save(cliente);
-            log.info("Cuenta de cliente activada para cliente existente {} en tienda {}", emailLimpio, slug);
+            log.info("Cuenta de cliente activada (pendiente verificación) para cliente existente {} en tienda {}", emailLimpio, slug);
         } else {
             // Nuevo cliente desde cero
             cliente = new Cliente();
@@ -94,23 +96,40 @@ public class ClientePortalService {
             cliente.setPasswordHash(passwordEncoder.encode(request.password()));
             cliente.setClvAcumulado(BigDecimal.ZERO);
             cliente.setActivo(true);
+            cliente.setEmailVerificado(false);
             cliente.setIntentosFallidos(0);
             cliente.setBloqueadoHasta(null);
             cliente = clienteRepository.save(cliente);
-            log.info("Nuevo cliente registrado exitosamente {} en tienda {}", emailLimpio, slug);
+            log.info("Nuevo cliente registrado exitosamente (pendiente verificación) {} en tienda {}", emailLimpio, slug);
         }
 
-        String token = jwtService.generateClienteToken(cliente, tenant.getId(), tenant.getSubdominio());
+        // Generar token de verificación y enviar correo a Mailtrap
+        emailVerificationService.generarTokenYEnviarCorreoCliente(
+                cliente,
+                tenant.getNombreComercial(),
+                tenant.getSubdominio()
+        );
+
         return new ClienteAuthResponse(
-                token,
+                null,
                 cliente.getId(),
                 cliente.getRazonSocialONombre(),
                 cliente.getEmail(),
                 cliente.getTelefono(),
                 cliente.getDireccion(),
                 tenant.getId(),
-                tenant.getSubdominio()
+                tenant.getSubdominio(),
+                false,
+                "Registro exitoso. Se ha enviado un correo con el botón de verificación a tu bandeja de Mailtrap."
         );
+    }
+
+    /**
+     * Reenvía el correo de verificación para un cliente registrado en la tienda.
+     */
+    @Transactional
+    public com.saas.crm.dto.email.VerificacionEmailResponse reenviarVerificacionCliente(String slug, String email) {
+        return emailVerificationService.reenviarVerificacionCliente(slug, email);
     }
 
     /**
@@ -156,6 +175,14 @@ public class ClientePortalService {
             }
             clienteRepository.save(cliente);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciales inválidas");
+        }
+
+        // Exigir que el correo esté verificado para permitir el acceso a su cuenta
+        if (Boolean.FALSE.equals(cliente.getEmailVerificado())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Tu cuenta requiere verificación de correo electrónico. Revisa tu buzón de Mailtrap para activarla."
+            );
         }
 
         // Éxito: restablecer intentos

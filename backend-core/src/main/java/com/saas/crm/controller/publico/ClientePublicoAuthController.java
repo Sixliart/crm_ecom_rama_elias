@@ -48,5 +48,18 @@ public class ClientePublicoAuthController {
         ClienteAuthResponse response = clientePortalService.loginCliente(slug, request);
         return ResponseEntity.ok(response);
     }
+
+    /**
+     * POST /api/public/tiendas/{slug}/clientes/resend-verification
+     * Reenvía el correo de verificación para un cliente registrado en la tienda.
+     */
+    @PostMapping("/resend-verification")
+    public ResponseEntity<com.saas.crm.dto.email.VerificacionEmailResponse> reenviarVerificacionCliente(
+            @PathVariable String slug,
+            @Valid @RequestBody com.saas.crm.dto.email.ReenviarVerificacionRequest request) {
+        log.info("Solicitud de reenvío de verificación para cliente '{}' en tienda '{}'", request.email(), slug);
+        com.saas.crm.dto.email.VerificacionEmailResponse response = clientePortalService.reenviarVerificacionCliente(slug, request.email());
+        return ResponseEntity.ok(response);
+    }
 }
 

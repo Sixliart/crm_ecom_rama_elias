@@ -40,5 +40,6 @@ export interface VerificacionEmailResponse {
   nombreCompleto?: string;
   subdominio?: string;
   nombreEmpresa?: string;
+  tipo?: 'TENANT' | 'CLIENTE';
 }
 

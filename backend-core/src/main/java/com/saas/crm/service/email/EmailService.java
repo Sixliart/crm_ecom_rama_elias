@@ -356,5 +356,177 @@ public class EmailService {
                 urlVerificacion
             );
     }
+
+    /**
+     * Envía el correo de verificación para una cuenta de cliente en una tienda pública.
+     */
+    public void enviarCorreoVerificacionCliente(
+            String destinatario,
+            String nombreCliente,
+            String nombreTienda,
+            String slug,
+            String token) {
+
+        String urlVerificacion = String.format("%s/verificar-correo?token=%s", frontendUrl, token);
+        log.info("[EmailService] Preparando correo de verificación de cliente para: {} en tienda: {} con URL: {}", destinatario, slug, urlVerificacion);
+
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(
+                    message,
+                    MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED,
+                    StandardCharsets.UTF_8.name()
+            );
+
+            helper.setFrom(remitente);
+            helper.setTo(destinatario);
+            helper.setSubject("Verifica tu correo electrónico - " + (nombreTienda != null ? nombreTienda : "Mi Cuenta"));
+
+            String cuerpoHtml = construirPlantillaVerificacionCliente(nombreCliente, nombreTienda, slug, urlVerificacion);
+            helper.setText(cuerpoHtml, true);
+
+            mailSender.send(message);
+            log.info("[EmailService] Correo de verificación de cliente enviado exitosamente a: {}", destinatario);
+
+        } catch (Exception e) {
+            log.error("[EmailService] Error enviando email de verificación a cliente {}: {}", destinatario, e.getMessage(), e);
+        }
+    }
+
+    private String construirPlantillaVerificacionCliente(
+            String nombreCliente,
+            String nombreTienda,
+            String slug,
+            String urlVerificacion) {
+
+        return """
+            <!DOCTYPE html>
+            <html lang="es">
+            <head>
+              <meta charset="UTF-8">
+              <title>Verifica tu Correo Electrónico</title>
+              <style>
+                body {
+                  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+                  background-color: #0f172a;
+                  color: #e2e8f0;
+                  margin: 0;
+                  padding: 20px 0;
+                }
+                .container {
+                  max-width: 580px;
+                  margin: 0 auto;
+                  background-color: #1e293b;
+                  border-radius: 16px;
+                  overflow: hidden;
+                  border: 1px solid #334155;
+                  box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+                }
+                .header {
+                  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+                  padding: 30px 20px;
+                  text-align: center;
+                }
+                .header h1 {
+                  margin: 0;
+                  color: #ffffff;
+                  font-size: 24px;
+                  font-weight: 700;
+                  letter-spacing: -0.5px;
+                }
+                .content {
+                  padding: 30px 25px;
+                  line-height: 1.6;
+                }
+                .content h2 {
+                  margin-top: 0;
+                  font-size: 20px;
+                  color: #f8fafc;
+                }
+                .highlight-box {
+                  background-color: #0f172a;
+                  border-left: 4px solid #8b5cf6;
+                  padding: 15px;
+                  border-radius: 6px;
+                  margin: 20px 0;
+                }
+                .highlight-box p {
+                  margin: 5px 0;
+                  font-size: 14px;
+                }
+                .btn-container {
+                  text-align: center;
+                  margin: 35px 0;
+                }
+                .btn {
+                  background: #7c3aed;
+                  color: #ffffff !important;
+                  text-decoration: none;
+                  padding: 14px 32px;
+                  font-size: 15px;
+                  font-weight: 600;
+                  border-radius: 8px;
+                  display: inline-block;
+                  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.4);
+                }
+                .footer {
+                  background-color: #0f172a;
+                  padding: 20px;
+                  text-align: center;
+                  font-size: 12px;
+                  color: #64748b;
+                  border-top: 1px solid #334155;
+                }
+                .alt-link {
+                  word-break: break-all;
+                  font-size: 12px;
+                  color: #94a3b8;
+                }
+              </style>
+            </head>
+            <body>
+              <div class="container">
+                <div class="header">
+                  <h1>%s</h1>
+                </div>
+                <div class="content">
+                  <h2>¡Hola, %s!</h2>
+                  <p>Gracias por crear tu cuenta en <strong>%s</strong>. Para activar tu cuenta, realizar tus pedidos y acceder a <strong>Mi cuenta</strong>, por favor verifica tu correo electrónico.</p>
+                  
+                  <div class="highlight-box">
+                    <p><strong>Tienda:</strong> %s</p>
+                    <p><strong>Acceso a Mi cuenta:</strong> <span style="color: #a78bfa;">Activo tras verificar</span></p>
+                  </div>
+
+                  <div class="btn-container">
+                    <a href="%s" class="btn" target="_blank">Verificar mi Correo Electrónico</a>
+                  </div>
+
+                  <p style="font-size: 13px; color: #94a3b8;">
+                    Este enlace expirará en <strong>24 horas</strong>. Si no reconoces esta solicitud, puedes ignorar este mensaje.
+                  </p>
+
+                  <div style="margin-top: 25px; padding-top: 15px; border-top: 1px dashed #334155;">
+                    <p style="font-size: 12px; color: #94a3b8; margin-bottom: 5px;">¿El botón no funciona? Copia y pega el siguiente enlace en tu navegador:</p>
+                    <a href="%s" class="alt-link">%s</a>
+                  </div>
+                </div>
+                <div class="footer">
+                  <p>&copy; 2026 %s. Todos los derechos reservados.</p>
+                </div>
+              </div>
+            </body>
+            </html>
+            """.formatted(
+                nombreTienda != null ? nombreTienda : "Mi Cuenta",
+                nombreCliente != null ? nombreCliente : "Cliente",
+                nombreTienda != null ? nombreTienda : "nuestra tienda",
+                nombreTienda != null ? nombreTienda : "Tienda Online",
+                urlVerificacion,
+                urlVerificacion,
+                urlVerificacion,
+                nombreTienda != null ? nombreTienda : "Tienda Online"
+            );
+    }
 }
 

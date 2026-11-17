@@ -1,5 +1,6 @@
 package com.saas.crm.service.email;
 
+import com.saas.crm.domain.entity.Cliente;
 import com.saas.crm.domain.entity.PreOnboardingVerificacionEmail;
 import com.saas.crm.domain.entity.Tenant;
 import com.saas.crm.domain.entity.TokenVerificacionEmail;
@@ -11,6 +12,7 @@ import com.saas.crm.dto.onboarding.ValidarCodigoVerificacionResponse;
 import com.saas.crm.exception.BadRequestException;
 import com.saas.crm.exception.ConflictException;
 import com.saas.crm.exception.ResourceNotFoundException;
+import com.saas.crm.repository.ClienteRepository;
 import com.saas.crm.repository.PreOnboardingVerificacionEmailRepository;
 import com.saas.crm.repository.TenantRepository;
 import com.saas.crm.repository.TokenVerificacionEmailRepository;
@@ -34,6 +36,7 @@ public class EmailVerificationService {
     private final PreOnboardingVerificacionEmailRepository preOnboardingRepository;
     private final TenantRepository tenantRepository;
     private final UsuarioRepository usuarioRepository;
+    private final ClienteRepository clienteRepository;
     private final EmailService emailService;
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -75,7 +78,44 @@ public class EmailVerificationService {
     }
 
     /**
-     * Valida el token recibido y marca la cuenta del usuario como verificada y activa.
+     * Genera un token criptográfico único y envía el correo de verificación para un cliente de tienda.
+     */
+    @Transactional
+    public TokenVerificacionEmail generarTokenYEnviarCorreoCliente(Cliente cliente, String nombreTienda, String slug) {
+        log.info("[EmailVerification] Generando token para cliente: {} (Tienda: {})", cliente.getEmail(), slug);
+
+        // Invalidar tokens previos pendientes
+        List<TokenVerificacionEmail> tokensPrevios = tokenRepository.findByClienteAndUsadoFalse(cliente);
+        for (TokenVerificacionEmail t : tokensPrevios) {
+            t.setUsado(true);
+        }
+        if (!tokensPrevios.isEmpty()) {
+            tokenRepository.saveAll(tokensPrevios);
+        }
+
+        // Crear nuevo token con 24 horas de vigencia
+        String tokenString = UUID.randomUUID().toString().replace("-", "") + UUID.randomUUID().toString().replace("-", "");
+        TokenVerificacionEmail token = new TokenVerificacionEmail();
+        token.setToken(tokenString);
+        token.setCliente(cliente);
+        token.setFechaExpiracion(LocalDateTime.now().plusHours(24));
+        token.setUsado(false);
+        token = tokenRepository.save(token);
+
+        // Envío de correo
+        emailService.enviarCorreoVerificacionCliente(
+                cliente.getEmail(),
+                cliente.getRazonSocialONombre(),
+                nombreTienda,
+                slug,
+                tokenString
+        );
+
+        return token;
+    }
+
+    /**
+     * Valida el token recibido y marca la cuenta del usuario o cliente como verificada y activa.
      */
     @Transactional
     public VerificacionEmailResponse verificarToken(String tokenStr) {
@@ -94,28 +134,54 @@ public class EmailVerificationService {
             throw new BadRequestException("El enlace de verificación ha expirado. Por favor solicita un nuevo reenvío.");
         }
 
-        Usuario usuario = token.getUsuario();
-        usuario.setEmailVerificado(true);
-        usuario.setActivo(true);
-        usuarioRepository.save(usuario);
-
         token.setUsado(true);
         tokenRepository.save(token);
 
-        Tenant tenant = usuario.getTenant();
-        String subdominio = tenant != null ? tenant.getSubdominio() : null;
-        String nombreEmpresa = tenant != null ? tenant.getNombreComercial() : null;
+        if (token.getUsuario() != null) {
+            Usuario usuario = token.getUsuario();
+            usuario.setEmailVerificado(true);
+            usuario.setActivo(true);
+            usuarioRepository.save(usuario);
 
-        log.info("[EmailVerification] Correo verificado con éxito para: {} | subdominio: {}", usuario.getEmail(), subdominio);
+            Tenant tenant = usuario.getTenant();
+            String subdominio = tenant != null ? tenant.getSubdominio() : null;
+            String nombreEmpresa = tenant != null ? tenant.getNombreComercial() : null;
 
-        return new VerificacionEmailResponse(
-                true,
-                "¡Correo electrónico verificado exitosamente! Tu cuenta ha sido activada y ya puedes iniciar sesión.",
-                usuario.getEmail(),
-                usuario.getNombreCompleto(),
-                subdominio,
-                nombreEmpresa
-        );
+            log.info("[EmailVerification] Correo verificado con éxito para: {} | subdominio: {}", usuario.getEmail(), subdominio);
+
+            return new VerificacionEmailResponse(
+                    true,
+                    "¡Correo electrónico verificado exitosamente! Tu cuenta ha sido activada y ya puedes iniciar sesión.",
+                    usuario.getEmail(),
+                    usuario.getNombreCompleto(),
+                    subdominio,
+                    nombreEmpresa,
+                    "TENANT"
+            );
+        } else if (token.getCliente() != null) {
+            Cliente cliente = token.getCliente();
+            cliente.setEmailVerificado(true);
+            cliente.setActivo(true);
+            clienteRepository.save(cliente);
+
+            Tenant tenant = cliente.getTenant();
+            String subdominio = tenant != null ? tenant.getSubdominio() : null;
+            String nombreTienda = tenant != null ? tenant.getNombreComercial() : "Tienda";
+
+            log.info("[EmailVerification] Correo verificado con éxito para cliente: {} | tienda: {}", cliente.getEmail(), subdominio);
+
+            return new VerificacionEmailResponse(
+                    true,
+                    "¡Correo electrónico verificado exitosamente! Tu cuenta en " + nombreTienda + " ha sido activada. Ya puedes ingresar a Mi cuenta y completar tus compras.",
+                    cliente.getEmail(),
+                    cliente.getRazonSocialONombre(),
+                    subdominio,
+                    nombreTienda,
+                    "CLIENTE"
+            );
+        } else {
+            throw new BadRequestException("Token no asociado a ninguna cuenta válida.");
+        }
     }
 
     /**
@@ -165,7 +231,60 @@ public class EmailVerificationService {
                 emailNormalizado,
                 usuario.getNombreCompleto(),
                 subdominio,
-                nombreEmpresa
+                nombreEmpresa,
+                "TENANT"
+        );
+    }
+
+    /**
+     * Reenvía un nuevo correo de verificación si el cliente de tienda aún no ha verificado su cuenta.
+     */
+    @Transactional
+    public VerificacionEmailResponse reenviarVerificacionCliente(String slug, String email) {
+        if (email == null || email.trim().isEmpty()) {
+            throw new BadRequestException("El correo electrónico es requerido.");
+        }
+
+        String emailNormalizado = email.trim().toLowerCase();
+        Tenant tenant = tenantRepository.findBySubdominio(slug)
+                .orElseThrow(() -> new ResourceNotFoundException("Tienda no encontrada con slug: " + slug));
+
+        Cliente cliente = clienteRepository.findByTenantIdAndEmailIgnoreCase(tenant.getId(), emailNormalizado).orElse(null);
+
+        if (cliente == null) {
+            return new VerificacionEmailResponse(
+                    true,
+                    "Si el correo está registrado en esta tienda, recibirás un nuevo enlace de activación.",
+                    emailNormalizado,
+                    null,
+                    slug,
+                    tenant.getNombreComercial(),
+                    "CLIENTE"
+            );
+        }
+
+        if (Boolean.TRUE.equals(cliente.getEmailVerificado())) {
+            return new VerificacionEmailResponse(
+                    true,
+                    "Tu cuenta ya se encuentra verificada. Puedes iniciar sesión directamente en Mi cuenta.",
+                    emailNormalizado,
+                    cliente.getRazonSocialONombre(),
+                    slug,
+                    tenant.getNombreComercial(),
+                    "CLIENTE"
+            );
+        }
+
+        generarTokenYEnviarCorreoCliente(cliente, tenant.getNombreComercial(), slug);
+
+        return new VerificacionEmailResponse(
+                true,
+                "Se ha enviado un nuevo enlace de verificación a tu bandeja de entrada en Mailtrap.",
+                emailNormalizado,
+                cliente.getRazonSocialONombre(),
+                slug,
+                tenant.getNombreComercial(),
+                "CLIENTE"
         );
     }
 

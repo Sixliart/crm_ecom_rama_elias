@@ -1,5 +1,6 @@
 package com.saas.crm.repository;
 
+import com.saas.crm.domain.entity.Cliente;
 import com.saas.crm.domain.entity.TokenVerificacionEmail;
 import com.saas.crm.domain.entity.Usuario;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,5 +16,7 @@ public interface TokenVerificacionEmailRepository extends JpaRepository<TokenVer
     Optional<TokenVerificacionEmail> findByToken(String token);
 
     List<TokenVerificacionEmail> findByUsuarioAndUsadoFalse(Usuario usuario);
+
+    List<TokenVerificacionEmail> findByClienteAndUsadoFalse(Cliente cliente);
 }
 
