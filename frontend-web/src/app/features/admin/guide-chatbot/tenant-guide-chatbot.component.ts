@@ -1,4 +1,4 @@
-import { Component, signal, computed, inject, ElementRef, ViewChild, AfterViewChecked } from '@angular/core';
+import { Component, signal, computed, inject, ElementRef, ViewChild, AfterViewChecked, OnInit, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -44,44 +44,84 @@ export interface ChatMessage {
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <!-- ░░░░░░░░░ GLOBO INFORMATIVO FLOTANTE (Solo cuando está cerrado) ░░░░░░░░░ -->
+    <!-- ░░░░░░░░░ CONTENEDOR FLOTANTE ARRASTRABLE DEL BOTÓN Y GLOBO ░░░░░░░░░ -->
     <div
-      *ngIf="!isOpen() && showBadge()"
-      class="fixed bottom-20 right-6 z-40 max-w-xs animate-fade-in transition-all duration-300">
-      <div class="relative bg-slate-900 text-white text-xs px-4 py-2.5 rounded-2xl shadow-xl border border-slate-700/80 flex items-center gap-2.5">
-        <span class="text-base">🧭</span>
-        <div>
-          <p class="font-semibold text-blue-400">¿Creando tu tienda?</p>
-          <p class="text-slate-300 text-[11px] leading-tight">Haz clic para ver el manual interactivo paso a paso.</p>
-        </div>
-        <button
-          (click)="dismissBadge($event)"
-          class="ml-1 text-slate-400 hover:text-white p-0.5 rounded transition-colors"
-          title="Ocultar aviso">
-          ✕
-        </button>
-        <!-- Flechita decorativa inferior apuntando al botón -->
-        <div class="absolute -bottom-1.5 right-6 w-3 h-3 bg-slate-900 border-r border-b border-slate-700/80 transform rotate-45"></div>
-      </div>
-    </div>
-
-    <!-- ░░░░░░░░░ BOTÓN FLOTANTE DISPARADOR ░░░░░░░░░ -->
-    <button
       *ngIf="!isOpen()"
-      (click)="toggleChat()"
-      class="fixed bottom-6 right-6 z-40 group flex items-center gap-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white px-4 py-3 rounded-2xl shadow-xl shadow-blue-900/20 hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200 border border-white/20"
-      aria-label="Abrir manual y guía interactiva">
-      <div class="relative">
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-        </svg>
-        <span class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full animate-pulse border-2 border-slate-900"></span>
+      class="fixed z-40 select-none touch-none transition-none"
+      [class.bottom-6]="!buttonPosition()"
+      [class.right-6]="!buttonPosition()"
+      [style.left.px]="buttonPosition()?.x ?? null"
+      [style.top.px]="buttonPosition()?.y ?? null">
+
+      <!-- GLOBO INFORMATIVO FLOTANTE (Solo cuando está cerrado) -->
+      <div
+        *ngIf="showBadge()"
+        class="absolute pointer-events-auto transition-opacity duration-300 animate-fade-in"
+        [ngClass]="badgePlacementClass">
+        <div class="relative bg-slate-900 text-white text-xs px-4 py-2.5 rounded-2xl shadow-xl border border-slate-700/80 flex items-center gap-2.5">
+          <span class="text-base cursor-pointer" (click)="toggleChat()">🧭</span>
+          <div class="cursor-pointer" (click)="toggleChat()">
+            <p class="font-semibold text-blue-400">¿Creando tu tienda?</p>
+            <p class="text-slate-300 text-[11px] leading-tight">Haz clic para ver el manual interactivo paso a paso.</p>
+          </div>
+          <button
+            type="button"
+            (pointerdown)="$event.stopPropagation()"
+            (click)="dismissBadge($event)"
+            class="ml-1 text-slate-400 hover:text-white p-0.5 rounded transition-colors"
+            title="Ocultar aviso">
+            ✕
+          </button>
+          <!-- Flechita decorativa apuntando al botón -->
+          <div
+            class="absolute w-3 h-3 bg-slate-900 border-slate-700/80 transform rotate-45"
+            [ngClass]="badgeArrowClass"></div>
+        </div>
       </div>
-      <div class="text-left hidden sm:block">
-        <p class="text-xs font-bold leading-none tracking-wide uppercase text-blue-100">Guía de Tienda</p>
-        <p class="text-[11px] text-blue-200 opacity-90 leading-tight">Manual de usuario</p>
-      </div>
-    </button>
+
+      <!-- BOTÓN FLOTANTE DISPARADOR ARRASTRABLE -->
+      <button
+        #draggableBtn
+        type="button"
+        (pointerdown)="onPointerDown($event)"
+        (pointermove)="onPointerMove($event)"
+        (pointerup)="onPointerUp($event)"
+        (pointercancel)="onPointerCancel($event)"
+        (click)="onButtonClick($event)"
+        class="group flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white pl-2.5 pr-4 py-3 rounded-2xl shadow-xl shadow-blue-900/20 hover:shadow-2xl active:scale-95 border border-white/20 select-none touch-none transition-shadow"
+        [class.cursor-grab]="!isDragging()"
+        [class.cursor-grabbing]="isDragging()"
+        [class.scale-105]="isDragging()"
+        [class.ring-2]="isDragging()"
+        [class.ring-blue-300]="isDragging()"
+        [class.shadow-2xl]="isDragging()"
+        aria-label="Abrir manual y guía interactiva"
+        title="Arrastra para mover por la pantalla o haz clic para abrir la guía">
+
+        <!-- Grip indicator (icono sutil de arrastre) -->
+        <div class="flex items-center text-blue-200/60 group-hover:text-white/90 transition-colors" title="Arrastrar para mover">
+          <svg class="w-3.5 h-4" viewBox="0 0 10 16" fill="currentColor">
+            <circle cx="2" cy="2" r="1.5" />
+            <circle cx="8" cy="2" r="1.5" />
+            <circle cx="2" cy="8" r="1.5" />
+            <circle cx="8" cy="8" r="1.5" />
+            <circle cx="2" cy="14" r="1.5" />
+            <circle cx="8" cy="14" r="1.5" />
+          </svg>
+        </div>
+
+        <div class="relative">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+          <span class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full animate-pulse border-2 border-slate-900"></span>
+        </div>
+        <div class="text-left hidden sm:block">
+          <p class="text-xs font-bold leading-none tracking-wide uppercase text-blue-100">Guía de Tienda</p>
+          <p class="text-[11px] text-blue-200 opacity-90 leading-tight">Manual de usuario</p>
+        </div>
+      </button>
+    </div>
 
     <!-- ░░░░░░░░░ VENTANA / MODAL DEL CHATBOT GUÍA ░░░░░░░░░ -->
     <div
@@ -275,23 +315,196 @@ export interface ChatMessage {
     }
   `]
 })
-export class TenantGuideChatbotComponent implements AfterViewChecked {
+export class TenantGuideChatbotComponent implements OnInit, AfterViewChecked {
   @ViewChild('messagesContainer') private messagesContainer?: ElementRef<HTMLDivElement>;
+  @ViewChild('draggableBtn') private draggableBtn?: ElementRef<HTMLButtonElement>;
 
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
   private readonly tenantConfigService = inject(TenantConfigService);
+
+  private readonly STORAGE_KEY = 'tenant_guide_button_pos';
 
   readonly isOpen = signal(false);
   readonly showBadge = signal(true);
   readonly messages = signal<ChatMessage[]>([]);
   searchQuery = '';
 
+  // Posicionamiento y estado de arrastre del botón
+  readonly buttonPosition = signal<{ x: number; y: number } | null>(null);
+  readonly isDragging = signal(false);
+
+  private dragStartPointer = { x: 0, y: 0 };
+  private dragStartPos = { x: 0, y: 0 };
+  private hasMoved = false;
+  private isPointerActive = false;
+
   private shouldScrollToBottom = false;
 
   constructor() {
     // Inicializar conversación con el saludo y menú principal
     this.initWelcomeMessage();
+  }
+
+  ngOnInit(): void {
+    this.loadSavedPosition();
+  }
+
+  get badgePlacementClass(): string {
+    const pos = this.buttonPosition();
+    if (!pos) {
+      return 'bottom-full mb-3 right-0 w-72 max-w-xs';
+    }
+    const isNearTop = pos.y < 110;
+    const isNearLeft = pos.x < 180;
+    const vClass = isNearTop ? 'top-full mt-3' : 'bottom-full mb-3';
+    const hClass = isNearLeft ? 'left-0' : 'right-0';
+    return `${vClass} ${hClass} w-72 max-w-xs`;
+  }
+
+  get badgeArrowClass(): string {
+    const pos = this.buttonPosition();
+    const isNearTop = pos ? pos.y < 110 : false;
+    const isNearLeft = pos ? pos.x < 180 : false;
+
+    const vClass = isNearTop ? '-top-1.5 border-l border-t' : '-bottom-1.5 border-r border-b';
+    const hClass = isNearLeft ? 'left-6' : 'right-6';
+    return `${vClass} ${hClass}`;
+  }
+
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    const pos = this.buttonPosition();
+    if (pos) {
+      this.clampAndSetPosition(pos.x, pos.y);
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // MANIPULADORES DE ARRASTRE (DRAG & DROP)
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  onPointerDown(event: PointerEvent): void {
+    if (event.button !== 0) return;
+
+    const btnEl = this.draggableBtn?.nativeElement;
+    if (!btnEl) return;
+
+    const rect = btnEl.getBoundingClientRect();
+    this.isPointerActive = true;
+    this.hasMoved = false;
+    this.dragStartPointer = { x: event.clientX, y: event.clientY };
+
+    const currentPos = this.buttonPosition() || { x: rect.left, y: rect.top };
+    this.dragStartPos = { ...currentPos };
+
+    if (!this.buttonPosition()) {
+      this.buttonPosition.set({ x: rect.left, y: rect.top });
+    }
+
+    try {
+      btnEl.setPointerCapture(event.pointerId);
+    } catch {}
+  }
+
+  onPointerMove(event: PointerEvent): void {
+    if (!this.isPointerActive) return;
+
+    const dx = event.clientX - this.dragStartPointer.x;
+    const dy = event.clientY - this.dragStartPointer.y;
+
+    if (!this.hasMoved && Math.hypot(dx, dy) > 5) {
+      this.hasMoved = true;
+      this.isDragging.set(true);
+    }
+
+    if (this.hasMoved) {
+      const rawX = this.dragStartPos.x + dx;
+      const rawY = this.dragStartPos.y + dy;
+      this.clampAndSetPosition(rawX, rawY);
+    }
+  }
+
+  onPointerUp(event: PointerEvent): void {
+    if (!this.isPointerActive) return;
+    this.isPointerActive = false;
+
+    const btnEl = this.draggableBtn?.nativeElement;
+    if (btnEl) {
+      try {
+        if (btnEl.hasPointerCapture(event.pointerId)) {
+          btnEl.releasePointerCapture(event.pointerId);
+        }
+      } catch {}
+    }
+
+    if (this.hasMoved) {
+      this.isDragging.set(false);
+      this.savePosition();
+      // Evitar que el evento click subsecuente abra el chat tras soltar el arrastre
+      setTimeout(() => {
+        this.hasMoved = false;
+      }, 50);
+    } else {
+      this.isDragging.set(false);
+    }
+  }
+
+  onPointerCancel(event: PointerEvent): void {
+    this.isPointerActive = false;
+    this.isDragging.set(false);
+    this.hasMoved = false;
+  }
+
+  onButtonClick(event: MouseEvent): void {
+    if (this.hasMoved || this.isDragging()) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    this.toggleChat();
+  }
+
+  private clampAndSetPosition(rawX: number, rawY: number): void {
+    if (typeof window === 'undefined') return;
+
+    const btnEl = this.draggableBtn?.nativeElement;
+    const btnWidth = btnEl ? btnEl.offsetWidth : 180;
+    const btnHeight = btnEl ? btnEl.offsetHeight : 52;
+
+    const margin = 12;
+    const minX = margin;
+    const maxX = Math.max(margin, window.innerWidth - btnWidth - margin);
+    const minY = margin;
+    const maxY = Math.max(margin, window.innerHeight - btnHeight - margin);
+
+    const clampedX = Math.round(Math.min(Math.max(minX, rawX), maxX));
+    const clampedY = Math.round(Math.min(Math.max(minY, rawY), maxY));
+
+    this.buttonPosition.set({ x: clampedX, y: clampedY });
+  }
+
+  private loadSavedPosition(): void {
+    if (typeof window === 'undefined') return;
+    try {
+      const saved = localStorage.getItem(this.STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (typeof parsed?.x === 'number' && typeof parsed?.y === 'number') {
+          this.clampAndSetPosition(parsed.x, parsed.y);
+        }
+      }
+    } catch {}
+  }
+
+  private savePosition(): void {
+    if (typeof window === 'undefined') return;
+    try {
+      const pos = this.buttonPosition();
+      if (pos) {
+        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(pos));
+      }
+    } catch {}
   }
 
   ngAfterViewChecked(): void {
