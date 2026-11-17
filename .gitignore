@@ -4,6 +4,7 @@
 *.iml
 
 # Java / Spring Boot
+backend-core/uploads/
 backend-core/target/
 backend-core/.mvn/
 backend-core/mvnw
@@ -19,6 +20,11 @@ backend-analytics/.env
 frontend-web/node_modules/
 frontend-web/dist/
 frontend-web/.angular/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
 
 # Logs & OS
 *.log
