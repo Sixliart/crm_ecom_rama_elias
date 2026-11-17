@@ -65,6 +65,27 @@ python -m venv venv
 
 ### 3. Backend Core (Spring Boot — Puerto 8080)
 
+#### Configuración de Variables de Entorno de Correo (Gmail SMTP)
+
+El backend utiliza **Gmail SMTP** con contraseñas de aplicación para el envío de enlaces y códigos de verificación transaccionales. Cada desarrollador debe configurar las siguientes variables de entorno en su terminal o IDE:
+
+| Variable | Descripción | Valor por defecto / Ejemplo |
+| :--- | :--- | :--- |
+| `MAIL_USER` | Correo electrónico de Gmail autenticado (requerido para modo `smtp`) | `tu_correo@gmail.com` |
+| `MAIL_APP_PASSWORD` | Contraseña de aplicación de 16 caracteres de Google | `xxxx xxxx xxxx xxxx` |
+| `MAIL_HOST` | Host SMTP | `smtp.gmail.com` |
+| `MAIL_PORT` | Puerto SMTP con TLS | `587` |
+| `APP_EMAIL_MODO` | Modo de envío de correos (`smtp` o `consola`) | `smtp` |
+
+> 🔑 **Cómo obtener la Contraseña de Aplicación de Gmail:**
+> 1. Accede a tu [Cuenta de Google](https://myaccount.google.com/) -> **Seguridad**.
+> 2. Asegúrate de tener activada la **Verificación en dos pasos**.
+> 3. En el buscador o al final de seguridad, accede a **Contraseñas de aplicaciones**.
+> 4. Genera una contraseña para "Correo" (ej. nombre: `CRM SaaS`) y copia los 16 caracteres.
+>
+> 💡 **Modo Consola (Desarrollo / Demo / Offline):**
+> Si no deseas configurar credenciales de Gmail o necesitas probar sin conexión a internet, define `APP_EMAIL_MODO=consola` (o en `application.properties`: `app.email.modo=consola`). En este modo, ningún correo es enviado y los enlaces de activación y códigos OTP se imprimirán directamente en los logs de la consola del backend.
+
 Abre la Terminal 2 en la carpeta del backend transaccional:
 
 ```bash
