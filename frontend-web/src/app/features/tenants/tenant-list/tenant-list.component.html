@@ -1,0 +1,1131 @@
+<!-- ╔══════════════════════════════════════════════════════════════════╗
+     ║           TENANT LIST — Gestión de Empresas SaaS               ║
+     ╚══════════════════════════════════════════════════════════════════╝ -->
+
+<!-- ── Contenedor raíz con respiración corporativa ── -->
+<div class="max-w-7xl mx-auto px-8 py-6 space-y-6">
+
+  <!-- ── CABECERA DE SECCIÓN ── -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-6">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900">
+        Empresas &amp; Clientes SaaS
+      </h1>
+      <p class="mt-1 max-w-xl text-sm text-slate-500">
+        Administra las organizaciones cliente registradas en la plataforma. Cada empresa
+        dispone de su subdominio, plan y estado de suscripción independiente.
+      </p>
+    </div>
+
+    <!-- Botón principal — único punto de acción de alta -->
+    <button
+      id="btn-nueva-empresa"
+      type="button"
+      class="inline-flex shrink-0 items-center gap-2 rounded-lg
+             bg-brand-primary px-4 py-2.5
+             text-sm font-medium text-white
+             shadow-sm
+             transition-opacity duration-150 hover:opacity-90
+             focus-visible:outline focus-visible:outline-2
+             focus-visible:outline-offset-2 focus-visible:outline-brand-primary
+             active:scale-95"
+      (click)="abrirModal()"
+      aria-label="Crear nueva empresa">
+      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+           stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+      </svg>
+      Nueva Empresa
+    </button>
+  </div>
+
+  <!-- ── NOTIFICACIÓN DE ÉXITO GLOBAL ── -->
+  @if (successMessage()) {
+    <div
+      role="status"
+      class="flex items-start justify-between gap-3 rounded-xl border border-emerald-200
+             bg-emerald-50 px-4 py-3 text-sm text-emerald-800 shadow-sm animate-fade-in">
+      <div class="flex items-start gap-3">
+        <svg class="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" fill="none" viewBox="0 0 24 24"
+             stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
+        </svg>
+        <span>{{ successMessage() }}</span>
+      </div>
+      <button
+        type="button"
+        (click)="dismissSuccessMessage()"
+        class="text-emerald-500 hover:text-emerald-800 rounded-lg p-1 transition-colors"
+        aria-label="Cerrar notificación">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+  }
+
+  <!-- ── MENSAJE DE ERROR GLOBAL ── -->
+  @if (errorMessage()) {
+    <div
+      role="alert"
+      class="flex items-start gap-3 rounded-xl border border-red-200
+             bg-red-50 px-4 py-3 text-sm text-red-700">
+      <svg class="mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24"
+           stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round"
+              d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+      </svg>
+      <span>{{ errorMessage() }}</span>
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════
+       CARD DE LA TABLA CORPORATIVA
+       ══════════════════════════════════════════════════ -->
+  <section
+    aria-labelledby="tabla-empresas-titulo"
+    class="border border-slate-200/80 rounded-xl bg-white shadow-sm overflow-hidden">
+
+    <!-- Cabecera de la card -->
+    <div class="border-b border-slate-100 px-5 py-4">
+      <h2 id="tabla-empresas-titulo"
+          class="text-sm font-semibold text-slate-700">
+        Empresas registradas
+      </h2>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-100"
+             aria-label="Lista de empresas SaaS">
+
+        <!-- ── Cabecera de tabla ── -->
+        <thead class="bg-slate-50/75">
+          <tr>
+            <th scope="col"
+                class="py-3 pl-5 pr-3 text-left text-xs font-semibold
+                       uppercase tracking-wider text-slate-500">
+              Empresa
+            </th>
+            <th scope="col"
+                class="px-3 py-3 text-left text-xs font-semibold
+                       uppercase tracking-wider text-slate-500">
+              Subdominio (Slug)
+            </th>
+            <th scope="col"
+                class="px-3 py-3 text-left text-xs font-semibold
+                       uppercase tracking-wider text-slate-500">
+              Plan SaaS
+            </th>
+            <th scope="col"
+                class="px-3 py-3 text-left text-xs font-semibold
+                       uppercase tracking-wider text-slate-500">
+              Estado
+            </th>
+            <th scope="col"
+                class="px-3 py-3 text-left text-xs font-semibold
+                       uppercase tracking-wider text-slate-500">
+              Alta / Último Acceso
+            </th>
+            <th scope="col" class="relative py-3 pl-3 pr-5 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Acciones
+            </th>
+          </tr>
+        </thead>
+
+        <tbody class="divide-y divide-slate-100 bg-white">
+
+          <!-- ── SKELETON LOADER ── -->
+          @if (isLoading()) {
+            @for (row of [1, 2, 3]; track row) {
+              <tr class="animate-pulse">
+                <td class="py-4 pl-5 pr-3">
+                  <div class="flex items-center gap-3">
+                    <div class="h-9 w-9 rounded-xl bg-slate-200"></div>
+                    <div class="space-y-1.5">
+                      <div class="h-3 w-32 rounded bg-slate-200"></div>
+                      <div class="h-2.5 w-20 rounded bg-slate-100"></div>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-3 py-4">
+                  <div class="h-6 w-40 rounded-full bg-slate-200"></div>
+                </td>
+                <td class="px-3 py-4">
+                  <div class="h-3 w-24 rounded bg-slate-200"></div>
+                </td>
+                <td class="px-3 py-4">
+                  <div class="h-6 w-20 rounded-full bg-slate-200"></div>
+                </td>
+                <td class="px-3 py-4">
+                  <div class="h-5 w-5 rounded-full bg-slate-200"></div>
+                </td>
+                <td class="pl-3 pr-5 py-4">
+                  <div class="h-6 w-14 rounded bg-slate-200"></div>
+                </td>
+              </tr>
+            }
+          }
+
+          <!-- ── FILAS DE DATOS ── -->
+          @if (!isLoading()) {
+            @for (tenant of tenants(); track tenant.id) {
+              <tr class="group transition-colors duration-100 hover:bg-slate-50">
+
+                <!-- Empresa — avatar inicial + nombre -->
+                <td class="whitespace-nowrap py-4 pl-5 pr-3">
+                  <div class="flex items-center gap-3">
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center
+                                rounded-xl bg-gradient-to-br from-brand-primary to-blue-600
+                                text-sm font-bold text-white shadow-sm">
+                      {{ tenant.nombreComercial[0].toUpperCase() }}
+                    </div>
+                    <div class="min-w-0">
+                      <p class="truncate text-sm font-semibold text-slate-900">
+                        {{ tenant.nombreComercial }}
+                      </p>
+                      <p class="truncate text-xs text-slate-400">ID: {{ tenant.id }}</p>
+                    </div>
+                  </div>
+                </td>
+
+                <!-- Subdominio — badge tipo URL -->
+                <td class="whitespace-nowrap px-3 py-4">
+                  <span class="inline-flex items-center gap-1 rounded-full
+                               bg-slate-100 px-3 py-1 text-xs font-mono
+                               font-medium text-slate-700 ring-1 ring-slate-200">
+                    <svg class="h-3 w-3 text-slate-400" fill="none" viewBox="0 0 24 24"
+                         stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418"/>
+                    </svg>
+                    {{ tenant.subdominio }}.saas.com
+                  </span>
+                </td>
+
+                <!-- Plan con acción rápida de edición -->
+                <td class="whitespace-nowrap px-3 py-4">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-sm font-semibold text-slate-800">
+                      {{ tenant.planNombre }}
+                    </span>
+                    <button
+                      type="button"
+                      class="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
+                      (click)="abrirModalEditarPlan(tenant, $event)"
+                      title="Cambiar plan comercial">
+                      <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+                      </svg>
+                    </button>
+                  </div>
+                </td>
+
+                <!-- Estado — badge con color dinámico -->
+                <td class="whitespace-nowrap px-3 py-4">
+                  <span
+                    class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5
+                           text-xs font-semibold ring-1"
+                    [ngClass]="estadoBadgeClass(tenant.estadoSuscripcion)"
+                    [attr.aria-label]="'Estado: ' + tenant.estadoSuscripcion">
+                    <span class="inline-block h-1.5 w-1.5 rounded-full bg-current"
+                          aria-hidden="true"></span>
+                    {{ tenant.estadoSuscripcion }}
+                  </span>
+                </td>
+
+                <!-- Alta / Último Acceso -->
+                <td class="whitespace-nowrap px-3 py-4">
+                  <div class="text-xs space-y-0.5">
+                    <p class="font-medium text-slate-700">
+                      Alta: {{ tenant.fechaAlta ? (tenant.fechaAlta | date:'dd/MM/yyyy') : '—' }}
+                    </p>
+                    <p class="text-[11px] text-slate-400">
+                      Acceso: {{ tenant.ultimoAcceso ? (tenant.ultimoAcceso | date:'dd/MM/yyyy HH:mm') : 'Sin actividad' }}
+                    </p>
+                  </div>
+                </td>
+
+                <!-- Acciones -->
+                <td class="whitespace-nowrap pl-3 pr-5 py-4 text-right">
+                  <div class="inline-flex items-center justify-end gap-1.5">
+
+                    <!-- Botón Suspender / Reactivar -->
+                    @if (tenant.activo) {
+                      <button
+                        type="button"
+                        class="rounded-lg px-2.5 py-1 text-xs font-medium text-amber-700 bg-amber-50 ring-1 ring-amber-200 hover:bg-amber-100 transition-colors disabled:opacity-50"
+                        [disabled]="togglingEstadoId() === tenant.id"
+                        (click)="toggleSuspenderReactivar(tenant, $event)"
+                        title="Suspender acceso a la empresa">
+                        @if (togglingEstadoId() === tenant.id) {
+                          <span class="inline-flex items-center gap-1">…</span>
+                        } @else {
+                          <span class="inline-flex items-center gap-1">
+                            <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-7.5-13.5v13.5"/>
+                            </svg>
+                            Suspender
+                          </span>
+                        }
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="rounded-lg px-2.5 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 ring-1 ring-emerald-200 hover:bg-emerald-100 transition-colors disabled:opacity-50"
+                        [disabled]="togglingEstadoId() === tenant.id"
+                        (click)="toggleSuspenderReactivar(tenant, $event)"
+                        title="Reactivar acceso a la empresa">
+                        @if (togglingEstadoId() === tenant.id) {
+                          <span class="inline-flex items-center gap-1">…</span>
+                        } @else {
+                          <span class="inline-flex items-center gap-1">
+                            <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z"/>
+                            </svg>
+                            Reactivar
+                          </span>
+                        }
+                      </button>
+                    }
+
+                    <!-- Botón Cambiar Plan -->
+                    <button
+                      type="button"
+                      class="rounded-lg px-2.5 py-1 text-xs font-medium text-indigo-700 bg-indigo-50 ring-1 ring-indigo-200 hover:bg-indigo-100 transition-colors"
+                      (click)="abrirModalEditarPlan(tenant, $event)"
+                      title="Modificar plan comercial y vigencia">
+                      Plan
+                    </button>
+
+                    <!-- Botón Ver Detalles -->
+                    <button
+                      type="button"
+                      class="rounded-lg px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100 transition-colors"
+                      (click)="abrirDetallesTenant(tenant)">
+                      Detalles
+                    </button>
+
+                    <!-- Botón Eliminar -->
+                    <button
+                      type="button"
+                      class="rounded-lg p-1 text-rose-600 ring-1 ring-rose-200 hover:bg-rose-50 transition-colors"
+                      (click)="abrirModalEliminar(tenant, $event)"
+                      title="Eliminar empresa y todos sus datos">
+                      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/>
+                      </svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+
+            <!-- ── ESTADO VACÍO ── -->
+            @if (tenants().length === 0) {
+              <tr>
+                <td colspan="6" class="py-16 text-center">
+                  <div class="mx-auto max-w-sm">
+                    <!-- Icono ilustrativo -->
+                    <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center
+                                rounded-2xl bg-slate-100">
+                      <svg class="h-8 w-8 text-slate-400" fill="none" viewBox="0 0 24 24"
+                           stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"/>
+                      </svg>
+                    </div>
+                    <p class="text-base font-semibold text-slate-700">
+                      Sin empresas registradas
+                    </p>
+                    <p class="mt-1 text-sm text-slate-400">
+                      Aún no hay clientes en la plataforma. Crea la primera empresa
+                      haciendo clic en "Nueva Empresa".
+                    </p>
+                    <!-- Acción secundaria tipo texto — sin duplicar el botón primario -->
+                    <button
+                      type="button"
+                      class="mt-4 text-sm font-medium text-brand-primary
+                             hover:underline focus-visible:outline-none
+                             focus-visible:underline"
+                      (click)="abrirModal()">
+                      + Registrar primera empresa
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Footer de la card -->
+    @if (!isLoading() && tenants().length > 0) {
+      <div class="border-t border-slate-100 px-5 py-3">
+        <p class="text-xs text-slate-400">
+          {{ tenants().length }} empresa{{ tenants().length !== 1 ? 's' : '' }}
+          registrada{{ tenants().length !== 1 ? 's' : '' }}
+        </p>
+      </div>
+    }
+  </section>
+
+</div><!-- /contenedor raíz -->
+
+
+<!-- ════════════════════════════════════════════════════════════
+     MODAL — Crear nueva empresa
+     ════════════════════════════════════════════════════════════ -->
+@if (isModalOpen()) {
+  <!-- Backdrop -->
+  <div
+    id="modal-backdrop"
+    class="fixed inset-0 z-50 flex items-center justify-center
+           bg-slate-900/50 backdrop-blur-sm p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-titulo"
+    (click)="cerrarModal()">
+
+    <!-- Tarjeta del modal -->
+    <div
+      id="modal-card"
+      class="relative w-full max-w-lg overflow-hidden rounded-2xl
+             bg-white shadow-2xl ring-1 ring-slate-200"
+      (click)="$event.stopPropagation()">
+
+      <!-- ── Cabecera ── -->
+      <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+        <div>
+          <h2 id="modal-titulo" class="text-base font-semibold text-slate-900">
+            Registrar nueva empresa
+          </h2>
+          <p class="mt-0.5 text-xs text-slate-400">
+            Todos los campos son obligatorios
+          </p>
+        </div>
+        <button
+          id="btn-cerrar-modal"
+          type="button"
+          class="flex h-8 w-8 items-center justify-center rounded-lg
+                 text-slate-400 transition-colors
+                 hover:bg-slate-100 hover:text-slate-600
+                 focus-visible:outline focus-visible:outline-2
+                 focus-visible:outline-offset-1 focus-visible:outline-brand-primary"
+          (click)="cerrarModal()"
+          aria-label="Cerrar modal">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+               stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- ── Formulario ── -->
+      <form
+        id="form-nueva-empresa"
+        [formGroup]="tenantForm"
+        (ngSubmit)="onSubmit()"
+        class="space-y-5 px-6 py-5"
+        novalidate>
+
+        <!-- Error de envío dentro del modal -->
+        @if (errorMessage() && !isLoading()) {
+          <div role="alert"
+               class="flex items-start gap-2.5 rounded-xl border border-red-200
+                      bg-red-50 px-3.5 py-3 text-xs text-red-700">
+            <svg class="mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24"
+                 stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+            </svg>
+            {{ errorMessage() }}
+          </div>
+        }
+
+        <!-- Nombre comercial -->
+        <div>
+          <label for="input-nombre-comercial"
+                 class="block text-sm font-medium text-slate-700">
+            Nombre comercial
+          </label>
+          <input
+            id="input-nombre-comercial"
+            type="text"
+            formControlName="nombreComercial"
+            placeholder="Ej: Acme Corp, Innovatech S.A."
+            autocomplete="organization"
+            class="mt-1.5 block w-full rounded-xl border border-slate-200
+                   bg-white px-3.5 py-2.5 text-sm text-slate-900
+                   shadow-sm placeholder:text-slate-400
+                   transition-all duration-150
+                   hover:border-slate-300
+                   focus:border-brand-primary focus:outline-none focus:ring-2
+                   focus:ring-brand-primary/20"
+            [class.border-red-400]="hasError('nombreComercial', 'required') || hasError('nombreComercial', 'minlength')"
+            [attr.aria-invalid]="hasError('nombreComercial', 'required') || hasError('nombreComercial', 'minlength')"
+            aria-describedby="error-nombre-comercial"/>
+
+          @if (hasError('nombreComercial', 'required')) {
+            <p id="error-nombre-comercial" role="alert"
+               class="mt-1 text-xs text-red-600">
+              El nombre comercial es obligatorio.
+            </p>
+          } @else if (hasError('nombreComercial', 'minlength')) {
+            <p id="error-nombre-comercial" role="alert"
+               class="mt-1 text-xs text-red-600">
+              Mínimo 2 caracteres.
+            </p>
+          }
+        </div>
+
+        <!-- Subdominio -->
+        <div>
+          <label for="input-subdominio"
+                 class="block text-sm font-medium text-slate-700">
+            Subdominio
+          </label>
+          <div class="mt-1.5 flex overflow-hidden rounded-xl
+                      border border-slate-200 shadow-sm
+                      focus-within:border-brand-primary focus-within:ring-2
+                      focus-within:ring-brand-primary/20
+                      transition-all duration-150"
+               [class.border-red-400]="hasError('subdominio', 'required') || hasError('subdominio', 'pattern')">
+            <input
+              id="input-subdominio"
+              type="text"
+              formControlName="subdominio"
+              placeholder="mi-empresa"
+              autocomplete="off"
+              class="min-w-0 flex-1 bg-white px-3.5 py-2.5 text-sm text-slate-900
+                     placeholder:text-slate-400 focus:outline-none"
+              [attr.aria-invalid]="hasError('subdominio', 'required') || hasError('subdominio', 'pattern')"
+              aria-describedby="hint-subdominio error-subdominio"/>
+            <span class="flex items-center bg-slate-50 px-3 text-xs
+                         font-medium text-slate-400 border-l border-slate-200">
+              .saas.com
+            </span>
+          </div>
+          <p id="hint-subdominio" class="mt-1 text-xs text-slate-400">
+            Solo minúsculas, números y guiones. Sin espacios ni caracteres especiales.
+          </p>
+
+          @if (hasError('subdominio', 'required')) {
+            <p id="error-subdominio" role="alert" class="mt-1 text-xs text-red-600">
+              El subdominio es obligatorio.
+            </p>
+          } @else if (hasError('subdominio', 'pattern')) {
+            <p id="error-subdominio" role="alert" class="mt-1 text-xs text-red-600">
+              Solo letras minúsculas (a-z), números (0-9) y guiones (-)
+              sin comenzar ni terminar con un guion.
+            </p>
+          }
+        </div>
+
+        <!-- Plan SaaS -->
+        <div>
+          <label for="select-plan"
+                 class="block text-sm font-medium text-slate-700">
+            Plan SaaS
+          </label>
+          <select
+            id="select-plan"
+            formControlName="planSaaSId"
+            class="mt-1.5 block w-full appearance-none rounded-xl border border-slate-200
+                   bg-white px-3.5 py-2.5 text-sm text-slate-900
+                   shadow-sm transition-all duration-150
+                   hover:border-slate-300
+                   focus:border-brand-primary focus:outline-none focus:ring-2
+                   focus:ring-brand-primary/20"
+            [class.border-red-400]="hasError('planSaaSId', 'required')"
+            [attr.aria-invalid]="hasError('planSaaSId', 'required')"
+            aria-describedby="error-plan">
+
+            <option [ngValue]="null" disabled>— Selecciona un plan —</option>
+            @for (plan of planes(); track plan.id) {
+              <option [ngValue]="plan.id">
+                {{ plan.nombre }}
+                · ${{ plan.precioMensual }}/mes
+                · hasta {{ plan.limiteUsuarios }} usuarios
+              </option>
+            }
+          </select>
+
+          @if (hasError('planSaaSId', 'required')) {
+            <p id="error-plan" role="alert" class="mt-1 text-xs text-red-600">
+              Debes seleccionar un plan.
+            </p>
+          }
+
+          @if (planes().length === 0 && !isLoading()) {
+            <p class="mt-1 text-xs text-amber-600">
+              ⚠ No hay planes disponibles. Verifica la conexión con el servidor.
+            </p>
+          }
+        </div>
+
+      </form>
+
+      <!-- ── Footer del modal ── -->
+      <div class="flex justify-end gap-3 border-t border-slate-100 px-6 py-4">
+        <button
+          id="btn-cancelar"
+          type="button"
+          class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm
+                 font-medium text-slate-600 transition-all duration-150
+                 hover:bg-slate-50 hover:text-slate-800
+                 focus-visible:outline focus-visible:outline-2
+                 focus-visible:outline-offset-2 focus-visible:outline-brand-primary
+                 disabled:cursor-not-allowed disabled:opacity-50"
+          (click)="cerrarModal()"
+          [disabled]="isSubmitting()">
+          Cancelar
+        </button>
+
+        <button
+          id="btn-guardar-empresa"
+          type="submit"
+          form="form-nueva-empresa"
+          class="inline-flex items-center gap-2 rounded-xl bg-brand-primary
+                 px-4 py-2.5 text-sm font-semibold text-white shadow-sm
+                 transition-opacity duration-150 hover:opacity-90
+                 focus-visible:outline focus-visible:outline-2
+                 focus-visible:outline-offset-2 focus-visible:outline-brand-primary
+                 active:scale-95
+                 disabled:cursor-not-allowed disabled:opacity-60"
+          [disabled]="isSubmitting()"
+          [attr.aria-busy]="isSubmitting()">
+
+          @if (isSubmitting()) {
+            <svg class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24"
+                 aria-hidden="true">
+              <circle class="opacity-25" cx="12" cy="12" r="10"
+                      stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+            Guardando…
+          } @else {
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                 stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Guardar Empresa
+          }
+        </button>
+      </div>
+
+    </div><!-- /modal-card -->
+  </div><!-- /backdrop -->
+}
+
+
+<!-- ════════════════════════════════════════════════════════════
+     DRAWER / MODAL — Detalles de Empresa & Gestión de Usuarios
+     ════════════════════════════════════════════════════════════ -->
+@if (isUserModalOpen() && selectedTenant()) {
+  <!-- Backdrop -->
+  <div
+    id="drawer-backdrop"
+    class="fixed inset-0 z-50 flex items-start justify-end
+           bg-slate-900/50 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drawer-titulo"
+    (click)="cerrarDetallesTenant()">
+
+    <!-- Panel lateral -->
+    <div
+      id="drawer-panel"
+      class="relative flex h-full w-full max-w-xl flex-col
+             bg-white shadow-2xl ring-1 ring-slate-200
+             overflow-hidden"
+      (click)="$event.stopPropagation()">
+
+      <!-- ══ CABECERA DEL DRAWER ══ -->
+      <div class="flex items-start justify-between
+                  border-b border-slate-100 bg-gradient-to-r
+                  from-brand-primary/5 to-blue-600/5
+                  px-6 py-5">
+        <div class="flex items-center gap-4">
+          <!-- Avatar grande de la empresa -->
+          <div class="flex h-12 w-12 shrink-0 items-center justify-center
+                      rounded-2xl bg-gradient-to-br from-brand-primary to-blue-600
+                      text-lg font-bold text-white shadow-md">
+            {{ selectedTenant()!.nombreComercial[0].toUpperCase() }}
+          </div>
+          <div>
+            <h2 id="drawer-titulo"
+                class="text-base font-bold text-slate-900">
+              {{ selectedTenant()!.nombreComercial }}
+            </h2>
+            <div class="mt-1 flex items-center gap-2">
+              <!-- Subdominio -->
+              <span class="inline-flex items-center gap-1 rounded-full
+                           bg-slate-100 px-2.5 py-0.5 text-xs font-mono
+                           font-medium text-slate-600 ring-1 ring-slate-200">
+                {{ selectedTenant()!.subdominio }}.saas.com
+              </span>
+              <!-- Badge del plan -->
+              <span class="inline-flex items-center rounded-full
+                           bg-violet-100 px-2.5 py-0.5 text-xs font-semibold
+                           text-violet-700 ring-1 ring-violet-300">
+                {{ selectedTenant()!.planNombre }}
+              </span>
+              <!-- Badge del estado -->
+              <span
+                class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5
+                       text-xs font-semibold ring-1"
+                [ngClass]="estadoBadgeClass(selectedTenant()!.estadoSuscripcion)">
+                <span class="inline-block h-1.5 w-1.5 rounded-full bg-current"
+                      aria-hidden="true"></span>
+                {{ selectedTenant()!.estadoSuscripcion }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botón cerrar -->
+        <button
+          id="btn-cerrar-drawer"
+          type="button"
+          class="ml-4 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg
+                 text-slate-400 transition-colors
+                 hover:bg-slate-100 hover:text-slate-600
+                 focus-visible:outline focus-visible:outline-2
+                 focus-visible:outline-offset-1 focus-visible:outline-brand-primary"
+          (click)="cerrarDetallesTenant()"
+          aria-label="Cerrar panel de detalles">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+               stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- ══ CUERPO SCROLLABLE DEL DRAWER ══ -->
+      <div class="flex-1 overflow-y-auto">
+
+        <!-- ── Sección: Lista de usuarios actuales ── -->
+        <section aria-labelledby="seccion-equipo-titulo" class="px-6 py-5">
+          <div class="mb-4 flex items-center justify-between">
+            <div>
+              <h3 id="seccion-equipo-titulo"
+                  class="text-sm font-semibold text-slate-800">
+                Equipo de trabajo
+              </h3>
+              <p class="mt-0.5 text-xs text-slate-400">
+                Usuarios internos con acceso a la plataforma de esta empresa.
+              </p>
+            </div>
+            @if (!isLoadingUsuarios()) {
+              <span class="inline-flex items-center justify-center rounded-full
+                           bg-slate-100 px-2.5 py-0.5 text-xs font-semibold
+                           text-slate-600 ring-1 ring-slate-200">
+                {{ tenantUsuarios().length }}
+              </span>
+            }
+          </div>
+
+          <!-- Skeleton de usuarios -->
+          @if (isLoadingUsuarios()) {
+            <div class="space-y-2.5">
+              @for (s of [1, 2, 3]; track s) {
+                <div class="flex animate-pulse items-center gap-3 rounded-xl
+                            border border-slate-100 bg-slate-50 px-4 py-3">
+                  <div class="h-8 w-8 rounded-full bg-slate-200"></div>
+                  <div class="flex-1 space-y-1.5">
+                    <div class="h-3 w-40 rounded bg-slate-200"></div>
+                    <div class="h-2.5 w-28 rounded bg-slate-100"></div>
+                  </div>
+                  <div class="h-5 w-20 rounded-full bg-slate-200"></div>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- Error al cargar usuarios -->
+          @if (!isLoadingUsuarios() && userErrorMessage() && tenantUsuarios().length === 0) {
+            <div role="alert"
+                 class="flex items-start gap-3 rounded-xl border border-red-200
+                        bg-red-50 px-4 py-3 text-xs text-red-700">
+              <svg class="mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24"
+                   stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+              </svg>
+              {{ userErrorMessage() }}
+            </div>
+          }
+
+          <!-- Estado vacío — sin usuarios -->
+          @if (!isLoadingUsuarios() && tenantUsuarios().length === 0 && !userErrorMessage()) {
+            <div class="flex flex-col items-center justify-center rounded-xl
+                        border border-dashed border-slate-200 bg-slate-50
+                        py-10 text-center">
+              <div class="mb-3 flex h-12 w-12 items-center justify-center
+                          rounded-full bg-slate-200">
+                <svg class="h-6 w-6 text-slate-400" fill="none" viewBox="0 0 24 24"
+                     stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/>
+                </svg>
+              </div>
+              <p class="text-sm font-medium text-slate-700">Sin usuarios registrados</p>
+              <p class="mt-1 max-w-xs text-xs text-slate-400">
+                Esta empresa aún no cuenta con miembros registrados en la plataforma.
+              </p>
+            </div>
+          }
+
+          <!-- Tabla compacta de usuarios -->
+          @if (!isLoadingUsuarios() && tenantUsuarios().length > 0) {
+            <div class="overflow-hidden rounded-xl border border-slate-200">
+              <table class="min-w-full divide-y divide-slate-100"
+                     aria-label="Usuarios de la empresa">
+                <thead class="bg-slate-50">
+                  <tr>
+                    <th scope="col"
+                        class="py-2.5 pl-4 pr-3 text-left text-xs font-semibold
+                               uppercase tracking-wider text-slate-500">
+                      Miembro
+                    </th>
+                    <th scope="col"
+                        class="px-3 py-2.5 text-left text-xs font-semibold
+                               uppercase tracking-wider text-slate-500">
+                      Rol
+                    </th>
+                    <th scope="col"
+                        class="px-3 py-2.5 text-left text-xs font-semibold
+                               uppercase tracking-wider text-slate-500">
+                      Estado
+                    </th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 bg-white">
+                  @for (usuario of tenantUsuarios(); track usuario.id) {
+                    <tr class="transition-colors duration-75 hover:bg-slate-50">
+                      <!-- Nombre + Email -->
+                      <td class="py-3 pl-4 pr-3">
+                        <div class="flex items-center gap-2.5">
+                          <!-- Avatar inicial -->
+                          <div class="flex h-7 w-7 shrink-0 items-center justify-center
+                                      rounded-full bg-gradient-to-br
+                                      from-violet-500 to-blue-500
+                                      text-xs font-bold text-white">
+                            {{ (usuario.nombreCompleto.charAt(0) || 'U').toUpperCase() }}
+                          </div>
+                          <div class="min-w-0">
+                            <p class="truncate text-xs font-semibold text-slate-900">
+                              {{ usuario.nombreCompleto || '—' }}
+                            </p>
+                            <p class="truncate text-xs text-slate-400">
+                              {{ usuario.email }}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <!-- Rol -->
+                      <td class="whitespace-nowrap px-3 py-3">
+                        <span
+                          class="inline-flex items-center rounded-full px-2 py-0.5
+                                 text-xs font-semibold ring-1"
+                          [ngClass]="rolBadgeClass(usuario.rolNombre)">
+                          {{ rolLabel(usuario.rolNombre) }}
+                        </span>
+                      </td>
+                      <!-- Activo -->
+                      <td class="whitespace-nowrap px-3 py-3">
+                        @if (usuario.activo) {
+                          <span class="inline-flex items-center gap-1 text-xs
+                                       font-medium text-emerald-700">
+                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"
+                                  aria-hidden="true"></span>
+                            Activo
+                          </span>
+                        } @else {
+                          <span class="inline-flex items-center gap-1 text-xs
+                                       font-medium text-slate-400">
+                            <span class="h-1.5 w-1.5 rounded-full bg-slate-300"
+                                  aria-hidden="true"></span>
+                            Inactivo
+                          </span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+          <!-- Badge informativo de seguridad y auditoría delegada -->
+          <div class="mt-4 flex items-center gap-2.5 rounded-xl border border-blue-200 bg-blue-50/80 px-4 py-3 text-xs text-blue-900 shadow-sm" role="note">
+            <svg class="h-4 w-4 shrink-0 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+            </svg>
+            <span class="font-medium">Gestión de personal delegada al Administrador de la empresa cliente</span>
+          </div>
+
+          <!-- Zona de peligro — Eliminar Tenant y datos -->
+          <div class="mt-8 rounded-xl border border-red-200 bg-red-50/50 p-4">
+            <h4 class="text-xs font-bold text-red-900 uppercase tracking-wider">Zona de Peligro</h4>
+            <p class="mt-1 text-xs text-red-700 leading-relaxed">
+              Eliminar esta empresa removerá permanentemente todos sus productos, inventario, ventas, pedidos, clientes, sucursales y usuarios.
+            </p>
+            <button
+              type="button"
+              class="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-red-700 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+              (click)="abrirModalEliminar(selectedTenant()!)">
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/>
+              </svg>
+              Eliminar empresa definitivamente
+            </button>
+          </div>
+        </section>
+
+      </div><!-- /body scrollable -->
+    </div><!-- /drawer-panel -->
+  </div><!-- /drawer-backdrop -->
+}
+
+<!-- ════════════════════════════════════════════════════════════
+     MODAL — Confirmación de eliminación en cascada de tenant
+     ════════════════════════════════════════════════════════════ -->
+@if (isDeleteModalOpen() && tenantAEliminar()) {
+  <!-- Backdrop -->
+  <div
+    id="modal-eliminar-backdrop"
+    class="fixed inset-0 z-50 flex items-center justify-center
+           bg-slate-900/60 backdrop-blur-sm p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-eliminar-titulo"
+    (click)="cerrarModalEliminar()">
+
+    <!-- Card -->
+    <div
+      id="modal-eliminar-card"
+      class="relative w-full max-w-lg overflow-hidden rounded-2xl
+             bg-white shadow-2xl ring-1 ring-slate-200"
+      (click)="$event.stopPropagation()">
+
+      <!-- Encabezado de alerta -->
+      <div class="border-b border-red-100 bg-red-50/70 px-6 py-5">
+        <div class="flex items-start gap-4">
+          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600 shadow-sm">
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+            </svg>
+          </div>
+          <div>
+            <h2 id="modal-eliminar-titulo" class="text-base font-bold text-red-950">
+              ¿Eliminar empresa y todos sus datos?
+            </h2>
+            <p class="mt-1 text-xs text-red-700">
+              Esta acción es destructiva e irreversible.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cuerpo explicativo -->
+      <div class="space-y-4 px-6 py-5">
+        @if (deleteErrorMessage()) {
+          <div role="alert" class="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs text-red-700">
+            <svg class="mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+            </svg>
+            <span>{{ deleteErrorMessage() }}</span>
+          </div>
+        }
+
+        <p class="text-sm text-slate-600 leading-relaxed">
+          Estás a punto de eliminar permanentemente la empresa
+          <span class="font-bold text-slate-900">{{ tenantAEliminar()!.nombreComercial }}</span>
+          (<span class="font-mono text-xs font-semibold text-slate-700">{{ tenantAEliminar()!.subdominio }}.saas.com</span>).
+        </p>
+
+        <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-800 space-y-1.5">
+          <p class="font-semibold text-amber-900">Se eliminarán permanentemente en cascada:</p>
+          <ul class="list-disc list-inside space-y-0.5 text-amber-800">
+            <li>Catálogo de productos, variantes, categorías e inventario por sucursal</li>
+            <li>Historial de pedidos, detalles de venta, pagos y envíos</li>
+            <li>Clientes, prospectos (leads) e interacciones CRM</li>
+            <li>Tickets de soporte técnico y conversaciones del chatbot IA</li>
+            <li>Configuraciones del portal, temas de tienda y sucursales</li>
+            <li>Todos los usuarios y cuentas de acceso de la empresa</li>
+          </ul>
+        </div>
+
+        <div>
+          <label for="input-confirmar-subdominio" class="block text-xs font-semibold text-slate-700">
+            Para confirmar, escribe el subdominio de la empresa:
+            <span class="font-mono font-bold text-red-600 select-all">{{ tenantAEliminar()!.subdominio }}</span>
+          </label>
+          <input
+            id="input-confirmar-subdominio"
+            type="text"
+            [value]="confirmacionSubdominio()"
+            (input)="onConfirmacionSubdominioChange($any($event.target).value)"
+            placeholder="Escribe {{ tenantAEliminar()!.subdominio }}"
+            autocomplete="off"
+            class="mt-1.5 block w-full rounded-xl border border-slate-300
+                   bg-white px-3.5 py-2.5 text-sm font-mono text-slate-900
+                   shadow-sm placeholder:text-slate-400 placeholder:font-sans
+                   focus:border-red-500 focus:outline-none focus:ring-2
+                   focus:ring-red-500/20" />
+        </div>
+      </div>
+
+      <!-- Footer de acciones -->
+      <div class="flex justify-end gap-3 border-t border-slate-100 bg-slate-50 px-6 py-4">
+        <button
+          type="button"
+          class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm
+                 font-medium text-slate-600 transition-all duration-150
+                 hover:bg-slate-100 hover:text-slate-800
+                 disabled:opacity-50"
+          [disabled]="isDeleting()"
+          (click)="cerrarModalEliminar()">
+          Cancelar
+        </button>
+
+        <button
+          type="button"
+          id="btn-confirmar-eliminar-tenant"
+          class="inline-flex items-center gap-2 rounded-xl bg-red-600
+                 px-4 py-2.5 text-sm font-semibold text-white shadow-sm
+                 transition-opacity duration-150 hover:bg-red-700
+                 disabled:cursor-not-allowed disabled:opacity-40
+                 active:scale-95"
+          [disabled]="!puedeEliminar() || isDeleting()"
+          (click)="confirmarEliminarTenant()">
+          @if (isDeleting()) {
+            <svg class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+            Eliminando todo…
+          } @else {
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/>
+            </svg>
+            Eliminar empresa definitivamente
+          }
+        </button>
+      </div>
+
+    </div>
+  </div>
+}
+
+<!-- ════════════════════════════════════════════════════════════
+     MODAL — Modificar Plan Comercial del Tenant
+     ════════════════════════════════════════════════════════════ -->
+@if (isPlanModalOpen() && tenantAEditarPlan()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4"
+    role="dialog"
+    aria-modal="true"
+    (click)="cerrarModalEditarPlan()">
+
+    <div
+      class="relative w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200"
+      (click)="$event.stopPropagation()">
+
+      <!-- Cabecera -->
+      <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+        <div>
+          <h2 class="text-base font-semibold text-slate-900">
+            Modificar Plan Comercial
+          </h2>
+          <p class="mt-0.5 text-xs text-slate-500">
+            {{ tenantAEditarPlan()!.nombreComercial }} ({{ tenantAEditarPlan()!.subdominio }}.saas.com)
+          </p>
+        </div>
+        <button
+          type="button"
+          class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
+          (click)="cerrarModalEditarPlan()">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Contenido -->
+      <div class="space-y-4 px-6 py-5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700">Seleccionar nuevo plan SaaS</label>
+          <div class="mt-2 space-y-2 max-h-56 overflow-y-auto">
+            @for (plan of planes(); track plan.id) {
+              <label
+                class="flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all duration-150"
+                [ngClass]="selectedNuevoPlanId() === plan.id ? 'border-brand-primary bg-brand-primary/5 ring-1 ring-brand-primary' : 'border-slate-200 hover:border-slate-300'">
+                <div class="flex items-center gap-3">
+                  <input
+                    type="radio"
+                    name="nuevoPlanRadio"
+                    [value]="plan.id"
+                    [checked]="selectedNuevoPlanId() === plan.id"
+                    (change)="onSelectNuevoPlan(plan.id)"
+                    class="h-4 w-4 text-brand-primary focus:ring-brand-primary" />
+                  <div>
+                    <span class="text-sm font-semibold text-slate-900">{{ plan.nombre }}</span>
+                    <p class="text-xs text-slate-500">
+                      Hasta {{ plan.limiteUsuarios }} usuarios · {{ plan.limiteProductos }} productos
+                    </p>
+                  </div>
+                </div>
+                <span class="text-sm font-bold text-slate-800">${{ plan.precioMensual }}/mes</span>
+              </label>
+            }
+          </div>
+        </div>
+
+        <div>
+          <label for="input-dias-vigencia" class="block text-xs font-semibold text-slate-700">Días de vigencia adicional</label>
+          <input
+            id="input-dias-vigencia"
+            type="number"
+            min="0"
+            max="365"
+            [value]="diasVigencia()"
+            (input)="onDiasVigenciaChange(+$any($event.target).value)"
+            class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/20" />
+          <p class="mt-1 text-xs text-slate-400">Extiende la fecha de vencimiento a partir de la vigencia actual o del día de hoy.</p>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="flex justify-end gap-3 border-t border-slate-100 bg-slate-50 px-6 py-4">
+        <button
+          type="button"
+          class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors"
+          [disabled]="isUpdatingPlan()"
+          (click)="cerrarModalEditarPlan()">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-xl bg-brand-primary px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90 transition-opacity disabled:opacity-50"
+          [disabled]="!selectedNuevoPlanId() || isUpdatingPlan()"
+          (click)="confirmarCambioPlan()">
+          @if (isUpdatingPlan()) {
+            <svg class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+            Guardando…
+          } @else {
+            Actualizar Plan
+          }
+        </button>
+      </div>
+
+    </div>
+  </div>
+}

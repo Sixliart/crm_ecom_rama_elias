@@ -1,0 +1,853 @@
+<!-- ════════════════════════════════════════════════════════════════════
+     Landing Page — Portal Público de Marketing y Precios CRM360 SaaS
+     Estética: Dark Slate (slate-950 / slate-900) con acentos indigo & emerald
+     ════════════════════════════════════════════════════════════════════ -->
+<div class="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-indigo-500 selection:text-white">
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       1. NAVBAR STICKY
+       ══════════════════════════════════════════════════════════════════ -->
+  <header class="sticky top-0 z-50 w-full backdrop-blur-md bg-slate-950/80 border-b border-slate-800/80 transition-all duration-300">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-20">
+
+        <!-- Marca / Logo Izquierda -->
+        <a routerLink="/" class="flex items-center gap-3 group focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg p-1">
+          <div class="flex items-center justify-center w-11 h-11 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-blue-500 shadow-lg shadow-indigo-600/30 group-hover:scale-105 transition-transform duration-200">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <div class="flex items-center gap-1.5">
+              <span class="text-2xl font-black tracking-tight text-white">CRM<span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-blue-400">360</span></span>
+              <span class="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 rounded">SaaS</span>
+            </div>
+            <span class="text-[10px] text-slate-400 font-medium tracking-wide">CRM + eCommerce B2B</span>
+          </div>
+        </a>
+
+        <!-- Enlaces Centrales (Desktop) -->
+        <nav class="hidden md:flex items-center gap-8">
+          <button (click)="scrollToSection('modulos')" class="text-sm font-medium text-slate-300 hover:text-white transition-colors cursor-pointer">
+            Módulos
+          </button>
+          <button (click)="scrollToSection('beneficios')" class="text-sm font-medium text-slate-300 hover:text-white transition-colors cursor-pointer">
+            Beneficios
+          </button>
+          <button (click)="scrollToSection('planes')" class="text-sm font-medium text-slate-300 hover:text-white transition-colors cursor-pointer">
+            Planes y Precios
+          </button>
+        </nav>
+
+        <!-- Botones Derecha (Desktop) -->
+        <div class="hidden sm:flex items-center gap-3">
+          <a routerLink="/login" class="text-sm font-semibold text-slate-300 hover:text-white px-4 py-2.5 rounded-lg hover:bg-slate-900 border border-transparent hover:border-slate-800 transition-all duration-200">
+            Iniciar Sesión
+          </a>
+          <a routerLink="/registro" class="text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 px-5 py-2.5 rounded-xl shadow-lg shadow-indigo-600/25 transition-all duration-200 hover:shadow-indigo-600/40 hover:-translate-y-0.5">
+            Comenzar Ahora
+          </a>
+        </div>
+
+        <!-- Botón Menú Móvil -->
+        <div class="flex md:hidden">
+          <button (click)="toggleMobileMenu()" type="button" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 focus:outline-none" aria-label="Abrir menú">
+            @if (!mobileMenuOpen()) {
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            } @else {
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+            }
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Menú Desplegable Móvil -->
+    @if (mobileMenuOpen()) {
+    <div class="md:hidden border-b border-slate-800 bg-slate-950/95 backdrop-blur-xl px-4 pt-3 pb-6 space-y-3">
+      <button (click)="scrollToSection('modulos')" class="block w-full text-left px-3 py-2 text-base font-medium text-slate-300 hover:text-white hover:bg-slate-900 rounded-lg">
+        Módulos
+      </button>
+      <button (click)="scrollToSection('beneficios')" class="block w-full text-left px-3 py-2 text-base font-medium text-slate-300 hover:text-white hover:bg-slate-900 rounded-lg">
+        Beneficios
+      </button>
+      <button (click)="scrollToSection('planes')" class="block w-full text-left px-3 py-2 text-base font-medium text-slate-300 hover:text-white hover:bg-slate-900 rounded-lg">
+        Planes y Precios
+      </button>
+      <div class="pt-4 border-t border-slate-800 flex flex-col gap-2">
+        <a routerLink="/login" class="w-full text-center py-2.5 text-sm font-semibold text-slate-300 hover:text-white bg-slate-900 rounded-lg border border-slate-800">
+          Iniciar Sesión
+        </a>
+        <a routerLink="/registro" class="w-full text-center py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-blue-600 rounded-lg shadow-md shadow-indigo-600/30">
+          Comenzar Ahora
+        </a>
+      </div>
+    </div>
+    }
+  </header>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       2. HERO SECTION
+       ══════════════════════════════════════════════════════════════════ -->
+  <section class="relative overflow-hidden pt-12 pb-24 lg:pt-20 lg:pb-32">
+    <!-- Luces y halos de fondo -->
+    <div aria-hidden="true" class="absolute top-10 left-1/2 -translate-x-1/2 w-[700px] h-[360px] bg-indigo-600/15 rounded-full blur-[130px] pointer-events-none animate-glow"></div>
+    <div aria-hidden="true" class="absolute top-36 right-0 w-[420px] h-[320px] bg-emerald-500/10 rounded-full blur-[110px] pointer-events-none"></div>
+    <div aria-hidden="true" class="absolute top-64 left-0 w-[420px] h-[320px] bg-blue-600/10 rounded-full blur-[110px] pointer-events-none"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div class="text-center max-w-4xl mx-auto">
+
+        <!-- Badge Superior -->
+        <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 mb-8 backdrop-blur-md shadow-sm shadow-indigo-500/20">
+          <span class="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>Plataforma SaaS Todo-en-Uno para Empresas</span>
+        </div>
+
+        <!-- Título de Alto Impacto -->
+        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-[1.15] mb-6">
+          Gestiona tus <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-blue-400 to-emerald-400">clientes, ventas</span> y tienda online desde un solo lugar
+        </h1>
+
+        <!-- Subtítulo -->
+        <p class="text-lg sm:text-xl text-slate-300 mb-10 leading-relaxed font-normal max-w-3xl mx-auto">
+          La solución integral multi-tenant que unifica tu <strong class="text-white font-semibold">CRM comercial</strong>,
+          el control de <strong class="text-white font-semibold">inventario multi-sucursal</strong> en tiempo real y una
+          <strong class="text-white font-semibold">tienda eCommerce con subdominio propio</strong> para multiplicar tu facturación.
+        </p>
+
+        <!-- Dos botones CTA -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-14">
+          <button (click)="scrollToSection('planes')" class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-xl text-base font-bold text-white bg-gradient-to-r from-indigo-600 via-indigo-500 to-blue-600 hover:from-indigo-500 hover:to-blue-500 shadow-xl shadow-indigo-600/30 hover:shadow-indigo-600/40 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
+            <span>Ver Planes y Precios</span>
+            <svg class="w-5 h-5 text-indigo-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            </svg>
+          </button>
+          <a routerLink="/login" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl text-base font-semibold text-slate-200 bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-600 transition-all duration-200 hover:-translate-y-0.5">
+            <span>Probar Demo / Iniciar Sesión</span>
+            <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+            </svg>
+          </a>
+        </div>
+
+        <!-- Indicadores de Confianza -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-left border-t border-slate-800/80 pt-8 max-w-4xl mx-auto">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-white">Despliegue Rápido</p>
+              <p class="text-[11px] text-slate-400">Tienda lista en 2 min</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-white">Subdominio Propio</p>
+              <p class="text-[11px] text-slate-400">SSL gratis incluido</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-white">Pagos QR & Tarjeta</p>
+              <p class="text-[11px] text-slate-400">Pasarela integrada</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7C5 4 4 5 4 7z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6M9 16h6M9 8h2" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-white">Stock Concurrente</p>
+              <p class="text-[11px] text-slate-400">Control multi-almacén</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Preview Mockup SaaS Dashboard -->
+      <div class="mt-16 max-w-5xl mx-auto relative">
+        <div class="absolute -inset-1 bg-gradient-to-r from-indigo-500 via-blue-500 to-emerald-500 rounded-2xl blur-lg opacity-25"></div>
+        <div class="relative bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
+          <!-- Browser Top Bar -->
+          <div class="flex items-center justify-between px-4 py-3 bg-slate-950 border-b border-slate-800">
+            <div class="flex items-center gap-2">
+              <div class="w-3 h-3 rounded-full bg-rose-500/80"></div>
+              <div class="w-3 h-3 rounded-full bg-amber-500/80"></div>
+              <div class="w-3 h-3 rounded-full bg-emerald-500/80"></div>
+            </div>
+            <div class="flex items-center gap-2 bg-slate-900 px-4 py-1 rounded-md text-xs text-slate-400 font-mono border border-slate-800">
+              <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+              <span>https://mitienda.tudominio.com/admin/dashboard</span>
+            </div>
+            <div class="text-[11px] font-semibold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">
+              Tenant Activo
+            </div>
+          </div>
+
+          <!-- Mockup Content -->
+          <div class="p-6 bg-slate-900/90 space-y-6">
+            <!-- KPIs -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-slate-950/70 p-4 rounded-xl border border-slate-800">
+                <p class="text-xs text-slate-400">Facturación del Mes</p>
+                <p class="text-2xl font-black text-white mt-1">S/ 48,920.00</p>
+                <p class="text-xs text-emerald-400 mt-1 font-semibold">↑ +18.4% vs mes anterior</p>
+              </div>
+              <div class="bg-slate-950/70 p-4 rounded-xl border border-slate-800">
+                <p class="text-xs text-slate-400">Pipeline Kanban CRM</p>
+                <p class="text-2xl font-black text-indigo-400 mt-1">42 Oportunidades</p>
+                <p class="text-xs text-slate-400 mt-1 font-medium">8 cierres ganados esta semana</p>
+              </div>
+              <div class="bg-slate-950/70 p-4 rounded-xl border border-slate-800">
+                <p class="text-xs text-slate-400">Inventario Global</p>
+                <p class="text-2xl font-black text-white mt-1">1,850 ítems</p>
+                <p class="text-xs text-cyan-400 mt-1 font-semibold">3 sucursales sincronizadas</p>
+              </div>
+              <div class="bg-slate-950/70 p-4 rounded-xl border border-slate-800">
+                <p class="text-xs text-slate-400">Pedidos eCommerce</p>
+                <p class="text-2xl font-black text-emerald-400 mt-1">164 pedidos</p>
+                <p class="text-xs text-slate-400 mt-1 font-medium">Pagados con QR y Tarjeta</p>
+              </div>
+            </div>
+
+            <!-- Mini Kanban Preview & Pedidos Preview -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div class="lg:col-span-2 bg-slate-950/70 p-4 rounded-xl border border-slate-800">
+                <div class="flex items-center justify-between mb-3">
+                  <span class="text-xs font-bold text-slate-200">Pipeline de Ventas en Vivo</span>
+                  <span class="text-[11px] text-slate-400">CRM Comercial</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-xs">
+                  <div class="bg-slate-900 p-2.5 rounded-lg border border-slate-800">
+                    <p class="text-[11px] font-semibold text-blue-400 mb-1">Leads (14)</p>
+                    <div class="bg-slate-950 p-2 rounded border border-slate-800 text-[11px]">
+                      <p class="font-bold text-white">Importadora Textil SAC</p>
+                      <p class="text-slate-400 text-[10px]">Interés: 200u stock</p>
+                    </div>
+                  </div>
+                  <div class="bg-slate-900 p-2.5 rounded-lg border border-slate-800">
+                    <p class="text-[11px] font-semibold text-amber-400 mb-1">Negociación (6)</p>
+                    <div class="bg-slate-950 p-2 rounded border border-slate-800 text-[11px]">
+                      <p class="font-bold text-white">Distribuidora Norte</p>
+                      <p class="text-amber-400 text-[10px]">Cotización S/ 12,400</p>
+                    </div>
+                  </div>
+                  <div class="bg-slate-900 p-2.5 rounded-lg border border-slate-800">
+                    <p class="text-[11px] font-semibold text-emerald-400 mb-1">Cerrado Ganado (8)</p>
+                    <div class="bg-slate-950 p-2 rounded border border-slate-800 text-[11px]">
+                      <p class="font-bold text-white">Corporación Retail</p>
+                      <p class="text-emerald-400 text-[10px]">Facturado ✓</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-slate-950/70 p-4 rounded-xl border border-slate-800 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-slate-200">Ventas Online Recientes</span>
+                    <span class="text-[10px] text-emerald-400 font-bold">QR / Tarjeta</span>
+                  </div>
+                  <div class="space-y-2 text-xs">
+                    <div class="p-2 rounded bg-slate-900 border border-slate-800 flex items-center justify-between">
+                      <div>
+                        <p class="font-bold text-white text-[11px]">Pedido #1084</p>
+                        <p class="text-[10px] text-slate-400">Pago Móvil QR verificado</p>
+                      </div>
+                      <span class="text-emerald-400 font-bold text-xs">S/ 340.00</span>
+                    </div>
+                    <div class="p-2 rounded bg-slate-900 border border-slate-800 flex items-center justify-between">
+                      <div>
+                        <p class="font-bold text-white text-[11px]">Pedido #1083</p>
+                        <p class="text-[10px] text-slate-400">Tarjeta Visa aprobada</p>
+                      </div>
+                      <span class="text-emerald-400 font-bold text-xs">S/ 890.00</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="mt-3 pt-2 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+                  <span>Stock reservado atómicamente</span>
+                  <span class="text-emerald-400 font-semibold">100% Sincronizado</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       3. SECCIÓN DE MÓDULOS PRINCIPALES (#modulos)
+       ══════════════════════════════════════════════════════════════════ -->
+  <section id="modulos" class="py-24 bg-slate-900/40 border-y border-slate-800/80 relative">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+      <!-- Encabezado de la sección -->
+      <div class="text-center max-w-3xl mx-auto mb-16">
+        <span class="inline-block px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 rounded-full mb-3">
+          Arquitectura SaaS Integrada
+        </span>
+        <h2 class="text-3xl sm:text-4xl font-black text-white tracking-tight mb-4">
+          Cuatro módulos esenciales trabajando como un solo motor
+        </h2>
+        <p class="text-base sm:text-lg text-slate-400">
+          Diseñado para erradicar las hojas de cálculo caóticas y los sistemas desconectados.
+          Toda la operativa de tu empresa en una sola plataforma cloud.
+        </p>
+      </div>
+
+      <!-- Grid de 4 tarjetas -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+        <!-- 1. CRM & Pipeline Kanban -->
+        <div class="group relative bg-slate-900/60 hover:bg-slate-900/90 border border-slate-800 hover:border-indigo-500/50 rounded-2xl p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-indigo-500/10 backdrop-blur-sm">
+          <div class="flex items-start gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 flex items-center justify-center shrink-0 group-hover:bg-indigo-600 group-hover:text-white transition-all duration-300">
+              <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-xs font-bold text-indigo-400 uppercase tracking-wider">Módulo 1</span>
+                <span class="text-slate-600">•</span>
+                <span class="text-xs text-slate-400">Gestión Comercial</span>
+              </div>
+              <h3 class="text-xl font-bold text-white mb-2">CRM & Pipeline Kanban</h3>
+              <p class="text-slate-300 text-sm leading-relaxed mb-4">
+                Seguimiento de leads, scoring y conversión a clientes.
+              </p>
+            </div>
+          </div>
+          <ul class="space-y-2.5 text-sm text-slate-400 border-t border-slate-800/80 pt-4 mt-2">
+            <li class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+              <span>Tablero Kanban interactivo con etapas personalizables de oportunidad comercial.</span>
+            </li>
+            <li class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+              <span>Scoring automatizado de prospectos para priorizar clientes de alto valor.</span>
+            </li>
+            <li class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+              <span>Historial completo de llamadas, cotizaciones enviadas y compromisos de cierre.</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- 2. Tienda eCommerce Propia -->
+        <div class="group relative bg-slate-900/60 hover:bg-slate-900/90 border border-slate-800 hover:border-emerald-500/50 rounded-2xl p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-emerald-500/10 backdrop-blur-sm">
+          <div class="flex items-start gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0 group-hover:bg-emerald-600 group-hover:text-white transition-all duration-300">
+              <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Módulo 2</span>
+                <span class="text-slate-600">•</span>
+                <span class="text-xs text-slate-400">Canal Digital</span>
+              </div>
+              <h3 class="text-xl font-bold text-white mb-2">Tienda eCommerce Propia</h3>
+              <p class="text-slate-300 text-sm leading-relaxed mb-4">
+                Catálogo online público con carrito, reservas de stock y pagos QR/Tarjeta.
+              </p>
+            </div>
+          </div>
+          <ul class="space-y-2.5 text-sm text-slate-400 border-t border-slate-800/80 pt-4 mt-2">
+            <li class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+              <span>Subdominio personalizado exclusivo (ej. <code class="text-xs text-emerald-300 font-mono">tutienda.tudominio.com</code>).</span>
+            </li>
+            <li class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+              <span>Checkout fluido con confirmación de pago QR bancario móvil y tarjeta bancaria.</span>
+            </li>
+            <li class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+              <span>Reserva atómica y concurrente de stock en carrito para prevenir sobreventas.</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- 3. Inventario Multi-Sucursal -->
+        <div class="group relative bg-slate-900/60 hover:bg-slate-900/90 border border-slate-800 hover:border-blue-500/50 rounded-2xl p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-blue-500/10 backdrop-blur-sm">
+          <div class="flex items-start gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-blue-500/10 border border-blue-500/30 text-blue-400 flex items-center justify-center shrink-0 group-hover:bg-blue-600 group-hover:text-white transition-all duration-300">
+              <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" />
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-xs font-bold text-blue-400 uppercase tracking-wider">Módulo 3</span>
+                <span class="text-slate-600">•</span>
+                <span class="text-xs text-slate-400">Operaciones & Stock</span>
+              </div>
+              <h3 class="text-xl font-bold text-white mb-2">Inventario Multi-Sucursal</h3>
+              <p class="text-slate-300 text-sm leading-relaxed mb-4">
+                Control de stock en tiempo real por almacén y variantes.
+              </p>
+            </div>
+          </div>
+          <ul class="space-y-2.5 text-sm text-slate-400 border-t border-slate-800/80 pt-4 mt-2">
+            <li class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+              <span>Visibilidad unificada de existencias por tienda física, bodega central o showroom.</span>
+            </li>
+            <li class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+              <span>Control de catálogo por variantes (tallas, colores, modelos, números de serie).</span>
+            </li>
+            <li class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+              <span>Alertas tempranas de stock mínimo para reposiciones sin quiebres de venta.</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- 4. Analítica Comercial -->
+        <div class="group relative bg-slate-900/60 hover:bg-slate-900/90 border border-slate-800 hover:border-amber-500/50 rounded-2xl p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-amber-500/10 backdrop-blur-sm">
+          <div class="flex items-start gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0 group-hover:bg-amber-600 group-hover:text-white transition-all duration-300">
+              <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-xs font-bold text-amber-400 uppercase tracking-wider">Módulo 4</span>
+                <span class="text-slate-600">•</span>
+                <span class="text-xs text-slate-400">Inteligencia de Negocio</span>
+              </div>
+              <h3 class="text-xl font-bold text-white mb-2">Analítica Comercial</h3>
+              <p class="text-slate-300 text-sm leading-relaxed mb-4">
+                Reportes ejecutivos de facturación, ticket promedio y CLV.
+              </p>
+            </div>
+          </div>
+          <ul class="space-y-2.5 text-sm text-slate-400 border-t border-slate-800/80 pt-4 mt-2">
+            <li class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+              <span>Dashboard ejecutivo en tiempo real con facturación total y evolución periódica.</span>
+            </li>
+            <li class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+              <span>Medición precisa de Ticket Promedio, recurrencia y Customer Lifetime Value (CLV).</span>
+            </li>
+            <li class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+              <span>Rendimiento por vendedor y canal de conversión para optimizar incentivos.</span>
+            </li>
+          </ul>
+        </div>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       4. SECCIÓN DE BENEFICIOS CLAVE (#beneficios)
+       ══════════════════════════════════════════════════════════════════ -->
+  <section id="beneficios" class="py-20 relative overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="rounded-3xl bg-gradient-to-r from-indigo-950/60 via-slate-900 to-blue-950/60 border border-indigo-500/20 p-8 sm:p-12 lg:p-16 relative">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-3 py-1 rounded-full">
+              ¿Por qué elegir CRM360?
+            </span>
+            <h2 class="text-3xl sm:text-4xl font-black text-white mt-4 mb-6 leading-tight">
+              Construido específicamente para el crecimiento de empresas B2B
+            </h2>
+            <div class="space-y-4 text-slate-300 text-sm leading-relaxed">
+              <div class="flex items-start gap-3">
+                <div class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5 font-bold">✓</div>
+                <p><strong class="text-white">Aislamiento Seguro Multi-Tenant:</strong> Tu base de datos y clientes están estrictamente segregados por tenant con políticas de máxima seguridad.</p>
+              </div>
+              <div class="flex items-start gap-3">
+                <div class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5 font-bold">✓</div>
+                <p><strong class="text-white">Flujo Self-Service Automatizado:</strong> Te registras hoy, configuras tu subdominio y empiezas a vender en minutos sin esperar configuraciones técnicas manuales.</p>
+              </div>
+              <div class="flex items-start gap-3">
+                <div class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5 font-bold">✓</div>
+                <p><strong class="text-white">Sincronización Total Omnicanal:</strong> Si vendes un producto en tu tienda física, el inventario de tu eCommerce público se actualiza en el mismo segundo.</p>
+              </div>
+            </div>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6">
+            <div class="border-b border-slate-800 pb-4">
+              <p class="text-xs text-slate-400 uppercase tracking-wider">Testimonio de cliente</p>
+              <p class="text-sm italic text-slate-200 mt-2">
+                "Con CRM360 unificamos la atención a distribuidores por WhatsApp y la tienda online. El pago QR automático redujo nuestras demoras de cobranza a cero."
+              </p>
+              <div class="mt-4 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-indigo-600/30 border border-indigo-400 text-indigo-300 flex items-center justify-center font-bold">
+                  JS
+                </div>
+                <div>
+                  <p class="text-sm font-bold text-white">Jorge Suárez</p>
+                  <p class="text-xs text-slate-400">Director Comercial · FerreGlobal</p>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between text-xs text-slate-400 pt-2">
+              <span>Disponibilidad 99.9%</span>
+              <span>Soporte prioritario 24/7</span>
+              <span>Copias de seguridad diarias</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       5. SECCIÓN DE PLANES Y SUSCRIPCIONES (#planes)
+       ══════════════════════════════════════════════════════════════════ -->
+  <section id="planes" class="py-24 bg-slate-950 relative overflow-hidden">
+    <!-- Luz ambiente en la sección de precios -->
+    <div aria-hidden="true" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] bg-indigo-600/10 rounded-full blur-[140px] pointer-events-none"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+
+      <!-- Encabezado de la sección -->
+      <div class="text-center max-w-3xl mx-auto mb-16">
+        <span class="inline-block px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-full mb-3">
+          Precios Claros y Transparentes
+        </span>
+        <h2 class="text-3xl sm:text-4xl font-black text-white tracking-tight mb-4">
+          Planes diseñados para cada etapa de tu negocio
+        </h2>
+        <p class="text-base sm:text-lg text-slate-400">
+          Sin tarifas ocultas ni contratos forzados. Elige tu plan, suscríbete al instante y activa tu empresa en minutos.
+        </p>
+      </div>
+
+      <!-- SKELETON LOADER mientras isLoadingPlanes() sea true -->
+      @if (isLoadingPlanes()) {
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch" id="planes-skeleton">
+        @for (item of [1, 2, 3]; track item) {
+        <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-8 flex flex-col justify-between animate-pulse">
+          <div>
+            <div class="h-6 w-32 bg-slate-800 rounded mb-4"></div>
+            <div class="h-10 w-44 bg-slate-800 rounded mb-6"></div>
+            <div class="space-y-3 mb-8">
+              <div class="h-4 w-full bg-slate-800/80 rounded"></div>
+              <div class="h-4 w-5/6 bg-slate-800/80 rounded"></div>
+              <div class="h-4 w-4/6 bg-slate-800/80 rounded"></div>
+              <div class="h-4 w-3/4 bg-slate-800/80 rounded"></div>
+            </div>
+          </div>
+          <div class="h-12 w-full bg-slate-800 rounded-xl"></div>
+        </div>
+        }
+      </div>
+      } @else if (planes().length === 0) {
+      <!-- Estado vacío si el servicio no devolvió planes -->
+      <div class="text-center py-16 bg-slate-900/40 rounded-2xl border border-slate-800 p-8 max-w-lg mx-auto">
+        <svg class="w-12 h-12 text-slate-500 mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+        </svg>
+        <p class="text-base font-semibold text-white mb-2">No se pudieron cargar los planes en este momento</p>
+        <p class="text-sm text-slate-400 mb-6">Por favor verifica la conexión con el servidor o inténtalo nuevamente.</p>
+        <button (click)="cargarPlanes()" class="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition-colors">
+          Reintentar carga
+        </button>
+      </div>
+      } @else {
+      <!-- GRID DE PLANES RENDERIZADOS CON @for -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch" id="planes-grid">
+        @for (plan of planes(); track plan.id; let i = $index) {
+        <div
+          class="relative rounded-2xl p-8 flex flex-col justify-between transition-all duration-300 backdrop-blur-sm"
+          [ngClass]="isPlanDestacado(plan, i)
+            ? 'bg-gradient-to-b from-indigo-950/50 via-slate-900/90 to-slate-900/90 border-2 border-indigo-500 shadow-2xl shadow-indigo-500/20 ring-2 ring-indigo-500/30 md:-translate-y-2'
+            : 'bg-slate-900/60 hover:bg-slate-900/90 border border-slate-800 hover:border-slate-700 shadow-xl'">
+
+          <!-- Badge 'Más Elegido' para el plan intermedio/destacado -->
+          @if (isPlanDestacado(plan, i)) {
+          <div class="absolute -top-3.5 left-1/2 -translate-x-1/2">
+            <span class="inline-flex items-center gap-1.5 bg-gradient-to-r from-indigo-500 via-indigo-600 to-blue-500 text-white text-xs font-black uppercase tracking-wider px-4 py-1 rounded-full shadow-lg shadow-indigo-600/30">
+              <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+              </svg>
+              Más Elegido
+            </span>
+          </div>
+          }
+
+          <div>
+            <!-- Nombre del Plan -->
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-xl font-bold text-white">{{ plan.nombre }}</h3>
+              @if (plan.precioMensual === 0) {
+              <span class="px-2 py-0.5 text-xs font-semibold rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Prueba</span>
+              }
+            </div>
+
+            <!-- Precio Mensual -->
+            <div class="flex items-baseline gap-1.5 mb-6">
+              @if (plan.precioMensual === 0) {
+              <span class="text-4xl sm:text-5xl font-black text-emerald-400">Gratis</span>
+              } @else {
+              <span class="text-4xl sm:text-5xl font-black text-white tracking-tight">{{ formatearPrecio(plan.precioMensual) }}</span>
+              <span class="text-sm font-semibold text-slate-400">/ mes</span>
+              }
+            </div>
+
+            <p class="text-xs text-slate-400 mb-6 pb-6 border-b border-slate-800">
+              @if (isPlanDestacado(plan, i)) {
+              Ideal para empresas en expansión con equipo comercial y volumen medio/alto de ventas.
+              } @else if (i === 0) {
+              Perfecto para emprendimientos o negocios que inician su digitalización comercial.
+              } @else {
+              Para corporaciones o empresas grandes que requieren capacidad ilimitada y alto rendimiento.
+              }
+            </p>
+
+            <!-- Lista de Características del Plan -->
+            <ul class="space-y-3 text-sm mb-8">
+              <!-- Límite de usuarios internos -->
+              <li class="flex items-center gap-3">
+                <div class="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                </div>
+                <span class="text-slate-300">
+                  <strong class="text-white font-semibold">{{ formatearLimiteUsuarios(plan.limiteUsuarios) }}</strong>
+                </span>
+              </li>
+
+              <!-- Límite de productos -->
+              <li class="flex items-center gap-3">
+                <div class="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                </div>
+                <span class="text-slate-300">
+                  <strong class="text-white font-semibold">{{ formatearLimiteProductos(plan.limiteProductos) }}</strong>
+                </span>
+              </li>
+
+              <!-- Soporte de sucursales -->
+              <li class="flex items-center gap-3">
+                <div class="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                </div>
+                <span class="text-slate-300">
+                  <strong class="text-white font-semibold">{{ formatearSucursales(plan.limiteSucursales, i) }}</strong>
+                </span>
+              </li>
+
+              <!-- eCommerce con subdominio propio -->
+              <li class="flex items-center gap-3">
+                <div class="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                </div>
+                <span class="text-slate-300">Tienda online con subdominio propio y SSL</span>
+              </li>
+
+              <!-- Pasarelas QR y Tarjeta -->
+              <li class="flex items-center gap-3">
+                <div class="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                </div>
+                <span class="text-slate-300">Pasarela de Pagos QR y Tarjeta de crédito</span>
+              </li>
+
+              <!-- CRM Pipeline -->
+              <li class="flex items-center gap-3">
+                <div class="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                </div>
+                <span class="text-slate-300">CRM Comercial con Tablero Kanban</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Botón de Suscripción conectado a /registro con query param planId -->
+          <a
+            [routerLink]="['/registro']"
+            [queryParams]="{ planId: plan.id }"
+            [attr.id]="'btn-suscribirme-' + plan.id"
+            class="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl font-bold text-sm transition-all duration-200 active:scale-[0.99]"
+            [ngClass]="isPlanDestacado(plan, i)
+              ? 'bg-gradient-to-r from-indigo-600 via-indigo-500 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white shadow-lg shadow-indigo-600/30 hover:shadow-indigo-600/40'
+              : 'bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 hover:border-slate-600'">
+            <span>Suscribirme ahora</span>
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+            </svg>
+          </a>
+
+        </div>
+        }
+      </div>
+      }
+
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       6. FOOTER CORPORATIVO
+       ══════════════════════════════════════════════════════════════════ -->
+  <footer class="mt-auto bg-slate-950 border-t border-slate-800/80 pt-16 pb-12 text-slate-400">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-10 pb-12 border-b border-slate-800/80">
+
+        <!-- Columna Marca -->
+        <div class="md:col-span-2 space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-blue-500 text-white font-bold">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+            </div>
+            <span class="text-xl font-black text-white">CRM<span class="text-indigo-400">360</span></span>
+          </div>
+          <p class="text-sm text-slate-400 max-w-md leading-relaxed">
+            Plataforma SaaS Multi-Tenant para empresas B2B. Aceleramos las ventas comerciales mediante la integración nativa de CRM, inventario multi-almacén y tiendas virtuales autogestionables.
+          </p>
+          <div class="flex items-center gap-4 text-xs text-slate-500">
+            <span class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Sistemas Operativos 100%
+            </span>
+            <span>•</span>
+            <span>Infraestructura Segura Cloud</span>
+          </div>
+        </div>
+
+        <!-- Columna Navegación Rápida -->
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-white mb-4">Navegación</h4>
+          <ul class="space-y-2.5 text-sm">
+            <li>
+              <button (click)="scrollToSection('modulos')" class="hover:text-white transition-colors cursor-pointer text-left">
+                Módulos del Sistema
+              </button>
+            </li>
+            <li>
+              <button (click)="scrollToSection('planes')" class="hover:text-white transition-colors cursor-pointer text-left">
+                Planes y Tarifas
+              </button>
+            </li>
+            <li>
+              <button (click)="scrollToSection('beneficios')" class="hover:text-white transition-colors cursor-pointer text-left">
+                Beneficios B2B
+              </button>
+            </li>
+            <li>
+              <a routerLink="/registro" class="hover:text-white transition-colors text-indigo-400 font-semibold">
+                Registro de Nueva Empresa
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Columna Acceso & Soporte -->
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-white mb-4">Acceso Clientes</h4>
+          <ul class="space-y-2.5 text-sm">
+            <li>
+              <a routerLink="/login" class="hover:text-white transition-colors flex items-center gap-1.5">
+                <span>Acceso al Portal</span>
+                <span class="text-[10px] bg-slate-800 px-1.5 py-0.5 rounded text-slate-300">Login</span>
+              </a>
+            </li>
+            <li>
+              <a routerLink="/registro" class="hover:text-white transition-colors">
+                Prueba Gratuita
+              </a>
+            </li>
+            <li>
+              <span class="text-slate-500">Soporte: contacto&#64;crm360.com</span>
+            </li>
+          </ul>
+        </div>
+
+      </div>
+
+      <!-- Copyright inferior -->
+      <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+        <p>© 2026 CRM360 SaaS Multi-Tenant. Todos los derechos reservados.</p>
+        <div class="flex items-center gap-6">
+          <a routerLink="/login" class="hover:text-slate-300 transition-colors">Portal Administrativo</a>
+          <a routerLink="/registro" class="hover:text-slate-300 transition-colors">Comenzar Registro</a>
+        </div>
+      </div>
+
+    </div>
+  </footer>
+
+</div>
+

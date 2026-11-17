@@ -1,0 +1,509 @@
+<!-- ╔══════════════════════════════════════════════════════════════════╗
+     ║            ADMIN DASHBOARD – Layout base Multi-Tenant            ║
+     ╚══════════════════════════════════════════════════════════════════╝ -->
+<div class="flex h-screen overflow-hidden bg-brand-background font-sans">
+
+  <!-- ░░░░░░░░░░░░░░░ OVERLAY MÓVIL ░░░░░░░░░░░░░░░ -->
+  @if (isSidebarOpen()) {
+  <div id="sidebar-overlay" class="fixed inset-0 z-20 bg-slate-900/50 backdrop-blur-sm lg:hidden"
+    (click)="toggleSidebar()" aria-hidden="true">
+  </div>
+  }
+
+  <!-- ╔══════════════════════════════╗
+       ║         SIDEBAR              ║
+       ╚══════════════════════════════╝ -->
+  <aside id="admin-sidebar" [class]="isSidebarOpen()
+      ? 'translate-x-0'
+      : '-translate-x-full lg:translate-x-0'" class="fixed inset-y-0 left-0 z-30 flex w-64 flex-col
+           bg-brand-secondary shadow-2xl
+           transition-transform duration-300 ease-in-out
+           lg:static lg:inset-0"
+         [style.backgroundColor]="'var(--brand-secondary, #0f172a)'"
+         aria-label="Menú lateral de administración">
+
+    <!-- ── Cabecera del sidebar ── -->
+    <div class="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-5">
+      <!-- Branding: Logo de la Empresa o Isotipo por defecto -->
+      @if (tenantConfig()?.logoUrl) {
+        <img [src]="tenantConfig()!.logoUrl" class="h-9 w-9 object-contain rounded-lg mr-2" alt="Logo">
+      } @else {
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl
+                    bg-brand-primary shadow-lg shadow-blue-500/30"
+             [style.backgroundColor]="'var(--brand-primary, #2563eb)'">
+          <svg class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"
+            aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+      }
+      <!-- Nombre del workspace -->
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-sm font-semibold leading-tight text-white">
+          {{ workspaceName() }}
+        </p>
+        @if (currentUser()?.nombreTenant && !isSuperAdmin()) {
+        <p class="truncate text-[10px] font-medium uppercase tracking-widest text-blue-300/70">
+          Tenant
+        </p>
+        }
+        @if (isSuperAdmin()) {
+        <p class="text-[10px] font-medium uppercase tracking-widest text-emerald-400/80">
+          Global Access
+        </p>
+        }
+      </div>
+    </div>
+
+    <!-- ── Navegación ── -->
+    <nav class="flex-1 overflow-y-auto px-3 py-4" aria-label="Navegación principal">
+      <ul class="space-y-1" role="list">
+        @for (item of menuItems(); track item.route) {
+        <li>
+          <a [routerLink]="item.route"
+            routerLinkActive="bg-brand-primary/10 text-brand-primary font-semibold border-r-2 border-brand-primary"
+            [routerLinkActiveOptions]="{ exact: item.route === '/admin/dashboard' }" class="group flex items-center gap-3 rounded-lg px-3 py-2.5
+                     text-sm text-slate-300 transition-all duration-150
+                     hover:bg-white/5 hover:text-white" [attr.aria-label]="item.label">
+
+            <!-- Icono SVG inline según tipo -->
+            <span
+              class="flex h-5 w-5 shrink-0 items-center justify-center text-current opacity-70 group-hover:opacity-100 transition-opacity"
+              aria-hidden="true">
+              @switch (item.icon) {
+
+              <!-- Dashboard: Métricas / Gráfico de barras -->
+              @case ('dashboard') {
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+              </svg>
+              }
+
+              <!-- Empresas SaaS: Edificio corporativo / Organización -->
+              @case ('crm') {
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008z" />
+              </svg>
+              }
+
+              <!-- CRM & Prospectos: Embudo / Filtrado de Leads -->
+              @case ('crm-leads') {
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 01-.659 1.591l-5.432 5.432a2.25 2.25 0 00-.659 1.591v2.927a2.25 2.25 0 01-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 00-.659-1.591L3.659 7.409A2.25 2.25 0 013 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0112 3z" />
+              </svg>
+              }
+
+              <!-- Pipeline: Columnas / Tablero Kanban comercial -->
+              @case ('pipeline') {
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M9 4.5v15m6-15v15m-10.875 0h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125C3.504 4.5 3 5.004 3 5.625v12.75c0 .621.504 1.125 1.125 1.125z" />
+              </svg>
+              }
+
+              <!-- Catálogo & Stock: Caja / Paquete de inventario -->
+              @case ('catalog') {
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+              </svg>
+              }
+
+              <!-- Ventas & Pedidos: Bolsa de compras transaccional -->
+              @case ('orders') {
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25c-.669 0-1.189-.578-1.119-1.243l1.263-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+              </svg>
+              }
+
+              <!-- Clientes & Compradores: Tarjeta de cliente / Usuario fidelizado -->
+              @case ('customers') {
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.999-3.199a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
+              </svg>
+              }
+
+              <!-- Soporte & Tickets: Auriculares y asistencia postventa -->
+              @case ('support') {
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
+              </svg>
+              }
+
+              <!-- Equipo Comercial: Grupo de personas / Vendedores -->
+              @case ('users') {
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+              </svg>
+              }
+
+              <!-- Bitácora & Auditoría: Portapapeles con listado de auditoría -->
+              @case ('audit') {
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              }
+
+              <!-- Roles y Permisos: Escudo de seguridad -->
+              @case ('roles') {
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+              </svg>
+              }
+
+              <!-- Reportes & Analítica: Gráfica de barras ascendente -->
+              @case ('analytics') {
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+              </svg>
+              }
+
+              <!-- Personalizar tienda: Paleta de colores / brocha -->
+              @case ('theme') {
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M4.098 19.902a3.75 3.75 0 005.304 0l6.401-6.402M6.75 21A3.75 3.75 0 013 17.25V4.125C3 3.504 3.504 3 4.125 3h5.25c.621 0 1.125.504 1.125 1.125v4.072M6.75 21a3.75 3.75 0 003.75-3.75V8.197M6.75 21h13.125c.621 0 1.125-.504 1.125-1.125v-5.25c0-.621-.504-1.125-1.125-1.125h-4.072M10.5 8.197l9.75-9.75" />
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-1.245c0-.799-.26-1.542-.7-2.128z" />
+              </svg>
+              }
+
+              <!-- Configuración: Engranaje estándar -->
+              @case ('settings') {
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              }
+
+              <!-- Importar datos: Carga de archivo CSV -->
+              @case ('import') {
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.5V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+              </svg>
+              }
+              }
+            </span>
+
+            <span class="flex-1 truncate">{{ item.label }}</span>
+          </a>
+        </li>
+        }
+      </ul>
+    </nav>
+
+    <!-- ── Footer del sidebar: info de sesión (con enlace a /admin/perfil) ── -->
+    <div class="shrink-0 border-t border-white/10 p-3">
+      <a routerLink="/admin/perfil" class="group flex items-center gap-3 rounded-lg bg-white/5 p-2.5 transition hover:bg-white/10" title="Ver mi perfil">
+        <!-- Avatar de Usuario -->
+        @if (currentUser()?.avatarUrl) {
+          <img [src]="currentUser()!.avatarUrl" class="h-8 w-8 rounded-full object-cover ring-2 ring-brand-primary" alt="Avatar">
+        } @else {
+          <div class="h-8 w-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs">{{ inicial() }}</div>
+        }
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-xs font-medium text-white group-hover:text-blue-200 transition-colors">
+            {{ currentUser()?.nombreCompleto || currentUser()?.email || '—' }}
+          </p>
+          <p class="text-[10px] text-slate-400">{{ roleLabel() }}</p>
+        </div>
+        <svg class="h-4 w-4 text-slate-400 opacity-50 group-hover:opacity-100 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+        </svg>
+      </a>
+    </div>
+  </aside>
+
+  <!-- ╔══════════════════════════════════════════╗
+       ║      COLUMNA DERECHA (header + contenido) ║
+       ╚══════════════════════════════════════════╝ -->
+  <div class="flex flex-1 flex-col overflow-hidden">
+
+    <!-- ── HEADER SUPERIOR ── -->
+    <header id="admin-topbar" class="flex h-16 shrink-0 items-center justify-between
+             border-b border-slate-200 bg-brand-surface px-4 shadow-sm sm:px-6" role="banner">
+
+      <!-- Botón hamburguesa (móvil) -->
+      <button id="sidebar-toggle-btn" type="button" class="flex h-9 w-9 items-center justify-center rounded-lg
+               text-slate-500 hover:bg-slate-100 hover:text-slate-700
+               transition-colors lg:hidden" (click)="toggleSidebar()" [attr.aria-expanded]="isSidebarOpen()"
+        aria-controls="admin-sidebar" aria-label="Abrir menú lateral">
+        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+        </svg>
+      </button>
+
+      <!-- Título de página (desktop) -->
+      <span class="hidden text-sm font-semibold text-slate-800 lg:block">
+        Panel de Control
+      </span>
+
+      <!-- Controles de sesión -->
+      <div class="ml-auto flex items-center gap-3">
+
+        <!-- Badge de rol -->
+        <span class="hidden items-center gap-1.5 rounded-full px-3 py-1
+                 text-xs font-semibold ring-1 sm:flex" [ngClass]="isSuperAdmin()
+            ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+            : 'bg-blue-50 text-blue-700 ring-blue-200'">
+          <!-- Indicador de sesión activa -->
+          <span class="inline-block h-1.5 w-1.5 rounded-full"
+            [ngClass]="isSuperAdmin() ? 'bg-emerald-500' : 'bg-blue-500'" aria-hidden="true"></span>
+          {{ roleLabel() }}
+        </span>
+
+        <!-- Botón cerrar sesión -->
+        <button id="logout-btn" type="button" class="flex items-center gap-1.5 rounded-lg border border-slate-200
+                 bg-white px-3 py-1.5 text-sm font-medium text-slate-600
+                 shadow-sm transition-all duration-150
+                 hover:border-red-300 hover:bg-red-50 hover:text-red-600
+                 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2
+                 focus-visible:outline-brand-primary" (click)="onLogout()" aria-label="Cerrar sesión">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"
+            aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
+          </svg>
+          <span class="hidden sm:inline">Cerrar sesión</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ── CONTENIDO PRINCIPAL — las vistas hijas se renderizan aquí ── -->
+    <main id="admin-main-content" class="flex-1 overflow-y-auto bg-slate-50" role="main">
+
+      <!-- ── WIDGET DE CUOTAS Y CONSUMO (ROLE_ADMIN_EMPRESA) ── -->
+      @if (currentUser()?.rol === 'ROLE_ADMIN_EMPRESA' && consumo(); as c) {
+      <section id="tenant-quota-widget" aria-label="Consumo y cuotas del plan"
+        class="border-b border-slate-200 bg-white px-4 py-4 sm:px-6 lg:px-8 shadow-sm">
+
+        <!-- Banner ámbar preventivo -->
+        @if (c.limiteUsuariosAlcanzado || c.limiteProductosAlcanzado || (c.sucursalesLimite > 0 && c.sucursalesActuales >= c.sucursalesLimite)) {
+        <div id="quota-warning-banner"
+          class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900 shadow-sm"
+          role="alert">
+          <div class="flex items-start gap-3 flex-1 min-w-[280px]">
+            <svg class="h-5 w-5 shrink-0 text-amber-600 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+              stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+            </svg>
+            <div class="text-sm">
+              <p class="font-bold text-amber-900">Atención: Límite de recursos alcanzado al 100%</p>
+              <p class="mt-0.5 text-amber-800">
+                @if (c.sucursalesLimite > 0 && c.sucursalesActuales >= c.sucursalesLimite) {
+                Has alcanzado el límite de almacenes ({{ c.sucursalesActuales }}/{{ c.sucursalesLimite }}). Para gestionar múltiples almacenes sin restricciones, actualiza al Plan Business.
+                } @else if (c.limiteUsuariosAlcanzado && c.limiteProductosAlcanzado) {
+                Has alcanzado el límite máximo de usuarios y productos permitidos en tu plan actual.
+                } @else if (c.limiteUsuariosAlcanzado) {
+                Has alcanzado el límite máximo de usuarios permitidos en tu plan actual.
+                } @else {
+                Has alcanzado el límite máximo de productos en catálogo permitidos en tu plan actual.
+                }
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            (click)="abrirUpgradeModal()"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-amber-700 transition-colors">
+            ⚡ Ampliar a Plan Business
+          </button>
+        </div>
+        }
+
+        <!-- Encabezado de plan y estado -->
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-100 text-brand-primary">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+              </svg>
+            </span>
+            <div>
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Plan Actual:</span>
+              <span class="ml-1.5 text-sm font-bold text-slate-900">{{ c.planNombre }}</span>
+            </div>
+            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
+              [ngClass]="c.estadoSuscripcion === 'ACTIVA' || c.estadoSuscripcion === 'ACTIVO' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'">
+              {{ c.estadoSuscripcion }}
+            </span>
+
+            <!-- Botón estilizado: Mejorar Plan -->
+            <button
+              id="btn-mejorar-plan"
+              type="button"
+              (click)="abrirUpgradeModal()"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-blue-600 px-3 py-1 text-xs font-semibold text-white shadow-sm hover:from-indigo-700 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all active:scale-95"
+              title="Mejorar cuotas de suscripción">
+              <svg class="h-3.5 w-3.5 text-amber-300" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+              </svg>
+              Mejorar Plan
+            </button>
+
+            <!-- Enlace reactivo: Ampliar cuota si algún recurso está al 100% -->
+            @if (haAlcanzadoCuota()) {
+            <button
+              id="btn-ampliar-cuota"
+              type="button"
+              (click)="abrirUpgradeModal()"
+              class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800 ring-1 ring-amber-400 hover:bg-amber-200 transition-colors animate-pulse cursor-pointer">
+              <svg class="h-3 w-3 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              Ampliar cuota (100% alcanzado)
+            </button>
+            }
+          </div>
+
+          @if (c.diasRestantesMembresia > 0) {
+          <span class="text-xs text-slate-500">
+            {{ c.diasRestantesMembresia }} días restantes de membresía
+            @if (c.fechaVencimientoPlan) {
+            • Vence el {{ c.fechaVencimientoPlan | date:'dd/MM/yyyy' }}
+            }
+          </span>
+          }
+        </div>
+
+        <!-- Barras de progreso de cuotas: Usuarios, Productos y Almacenes -->
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+
+          <!-- Usuarios -->
+          <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+            <div class="flex items-center justify-between text-xs font-medium">
+              <span class="text-slate-600">Usuarios</span>
+              <span class="font-semibold text-slate-900">
+                {{ c.usuariosActuales }} / {{ c.usuariosLimite === -1 ? 'Ilimitado' : c.usuariosLimite }}
+              </span>
+            </div>
+            <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+              <div class="h-full rounded-full transition-all duration-300"
+                [ngClass]="c.limiteUsuariosAlcanzado ? 'bg-amber-500' : (c.usuariosLimite === -1 ? 'bg-emerald-500' : 'bg-brand-primary')"
+                [style.width.%]="c.usuariosLimite === -1 ? 100 : calcularPorcentaje(c.usuariosActuales, c.usuariosLimite)">
+              </div>
+            </div>
+            <div class="mt-1 flex items-center justify-between text-[11px] text-slate-400">
+              <span>{{ c.usuariosLimite === -1 ? 'Ilimitado' : (calcularPorcentaje(c.usuariosActuales, c.usuariosLimite)
+                + '% usado') }}</span>
+              @if (c.limiteUsuariosAlcanzado) {
+              <button type="button" (click)="abrirUpgradeModal()" class="font-medium text-amber-600 hover:underline">
+                Límite alcanzado • Ampliar
+              </button>
+              }
+            </div>
+          </div>
+
+          <!-- Productos -->
+          <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+            <div class="flex items-center justify-between text-xs font-medium">
+              <span class="text-slate-600">Productos</span>
+              <span class="font-semibold text-slate-900">
+                {{ c.productosActuales }} / {{ c.productosLimite === -1 ? 'Ilimitado' : c.productosLimite }}
+              </span>
+            </div>
+            <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+              <div class="h-full rounded-full transition-all duration-300"
+                [ngClass]="c.limiteProductosAlcanzado ? 'bg-amber-500' : (c.productosLimite === -1 ? 'bg-emerald-500' : 'bg-brand-primary')"
+                [style.width.%]="c.productosLimite === -1 ? 100 : calcularPorcentaje(c.productosActuales, c.productosLimite)">
+              </div>
+            </div>
+            <div class="mt-1 flex items-center justify-between text-[11px] text-slate-400">
+              <span>{{ c.productosLimite === -1 ? 'Ilimitado' : (calcularPorcentaje(c.productosActuales,
+                c.productosLimite) + '% usado') }}</span>
+              @if (c.limiteProductosAlcanzado) {
+              <button type="button" (click)="abrirUpgradeModal()" class="font-medium text-amber-600 hover:underline">
+                Límite alcanzado • Ampliar
+              </button>
+              }
+            </div>
+          </div>
+
+          <!-- Almacenes -->
+          <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+            <div class="flex items-center justify-between text-xs font-medium">
+              <span class="text-slate-600">Almacenes</span>
+              <span class="font-semibold text-slate-900">
+                {{ c.sucursalesActuales }} / {{ c.sucursalesLimite === -1 ? 'Ilimitado' : c.sucursalesLimite }}
+              </span>
+            </div>
+            <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+              <div class="h-full rounded-full transition-all duration-300"
+                [ngClass]="c.sucursalesLimite === -1 ? 'bg-emerald-500' : ((c.sucursalesLimite > 0 && c.sucursalesActuales >= c.sucursalesLimite) ? 'bg-amber-500' : 'bg-brand-primary')"
+                [style.width.%]="c.sucursalesLimite === -1 ? 100 : calcularPorcentaje(c.sucursalesActuales, c.sucursalesLimite)">
+              </div>
+            </div>
+            <div class="mt-1 flex items-center justify-between text-[11px] text-slate-400">
+              <span>{{ c.sucursalesLimite === -1 ? 'Ilimitado' : (calcularPorcentaje(c.sucursalesActuales,
+                c.sucursalesLimite) + '% usado') }}</span>
+              @if (c.sucursalesLimite > 0 && c.sucursalesActuales >= c.sucursalesLimite) {
+              <button type="button" (click)="abrirUpgradeModal()" class="font-medium text-amber-600 hover:underline">
+                {{ c.sucursalesActuales }}/{{ c.sucursalesLimite }} • Ampliar a Multi-Almacén
+              </button>
+              }
+            </div>
+          </div>
+
+        </div>
+      </section>
+      }
+
+      <!-- Toast Flotante Reactivo de Éxito de Upgrade -->
+      @if (upgradeSuccessToast(); as toast) {
+      <div
+        id="toast-upgrade-success"
+        class="fixed bottom-5 right-5 z-50 flex items-center gap-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-3.5 text-white shadow-2xl ring-1 ring-white/20 transition-all animate-bounce"
+        role="status"
+        aria-live="polite">
+        <div class="flex h-7 w-7 items-center justify-center rounded-full bg-white/20">
+          <svg class="h-4 w-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+          </svg>
+        </div>
+        <div class="text-xs font-semibold pr-2">
+          {{ toast }}
+        </div>
+        <button
+          type="button"
+          (click)="upgradeSuccessToast.set(null)"
+          class="rounded-lg p-1 text-white/80 hover:bg-white/10 hover:text-white"
+          aria-label="Cerrar notificación">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      }
+
+      <!-- Modal de Upgrade de Plan Standalone -->
+      @if (isUpgradeModalOpen()) {
+      <app-upgrade-modal
+        [consumoActual]="consumo()"
+        (cerrar)="cerrarUpgradeModal()"
+        (upgradeExitoso)="onUpgradeExitoso($event)">
+      </app-upgrade-modal>
+      }
+
+      <!-- Chatbot Guía / Manual de Usuario para Administrador de Tenant -->
+      @if (!isSuperAdmin()) {
+      <app-tenant-guide-chatbot></app-tenant-guide-chatbot>
+      }
+
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

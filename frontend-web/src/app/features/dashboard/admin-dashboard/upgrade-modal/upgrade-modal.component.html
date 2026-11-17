@@ -1,0 +1,428 @@
+<!-- ═══════════════════════════════════════════════════════════════
+     MODAL DE UPGRADE / MEJORA DE PLAN SAAS (SELF-SERVICE)
+     ═══════════════════════════════════════════════════════════════ -->
+<div
+  id="modal-upgrade-backdrop"
+  class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm transition-opacity"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="modal-upgrade-titulo">
+
+  <!-- Contenedor del Modal -->
+  <div
+    class="relative w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-900/10 transition-all max-h-[92vh] flex flex-col">
+
+    <!-- ── Encabezado del Modal ── -->
+    <div class="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 px-6 py-5 text-white">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-500 to-blue-400 text-white shadow-md shadow-indigo-500/20">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+          </svg>
+        </div>
+        <div>
+          <h2 id="modal-upgrade-titulo" class="text-lg font-bold text-white tracking-tight">
+            Mejorar Plan de Suscripción
+          </h2>
+          <p class="text-xs text-indigo-200">
+            Amplía los límites de usuarios, productos y activa almacenes ilimitados para tu negocio.
+          </p>
+        </div>
+      </div>
+
+      <!-- Botón cerrar (X) -->
+      <button
+        type="button"
+        (click)="onCerrar()"
+        class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+        aria-label="Cerrar modal">
+        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- ── Contenido con Scroll ── -->
+    <div class="flex-1 overflow-y-auto p-6 space-y-6">
+
+      <!-- ── VISTA DE CONFIRMACIÓN / ÉXITO ── -->
+      @if (confirmacionUpgrade(); as exito) {
+      <div class="py-8 text-center space-y-4">
+        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 ring-8 ring-emerald-50">
+          <svg class="h-8 w-8 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+          </svg>
+        </div>
+        <div class="space-y-1">
+          <h3 class="text-xl font-bold text-slate-900">¡Plan Actualizado con Éxito!</h3>
+          <p class="text-sm text-slate-500 max-w-md mx-auto">
+            Tu suscripción ha sido mejorada al <strong class="text-slate-800">Plan {{ exito.nombrePlan }}</strong>. Tus nuevas cuotas y límites ya están activos en tiempo real.
+          </p>
+        </div>
+
+        <div class="mx-auto max-w-sm rounded-xl border border-slate-200 bg-slate-50 p-4 text-left space-y-2 text-xs">
+          <div class="flex justify-between text-slate-600">
+            <span>Nuevo Plan:</span>
+            <span class="font-bold text-slate-900">{{ exito.nombrePlan }}</span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span>Monto Cobrado:</span>
+            <span class="font-bold text-emerald-600">${{ exito.nuevoMonto }} / mes</span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span>Estado de Suscripción:</span>
+            <span class="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+              {{ exito.estadoSuscripcion }}
+            </span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span>Válido hasta:</span>
+            <span class="font-medium text-slate-800">{{ exito.fechaVencimiento | date:'dd/MM/yyyy' }}</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          (click)="onCerrar()"
+          class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-800 transition-all">
+          Continuar al Panel
+        </button>
+      </div>
+      } @else {
+
+      <!-- Alerta de Error -->
+      @if (errorMensaje()) {
+      <div class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-800" role="alert">
+        <svg class="h-5 w-5 shrink-0 text-red-600 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+        </svg>
+        <div class="flex-1">
+          <p class="font-semibold text-red-900">No se pudo procesar el upgrade</p>
+          <p class="mt-0.5 text-red-700">{{ errorMensaje() }}</p>
+        </div>
+      </div>
+      }
+
+      <!-- ── 1. COMPARATIVA DE PLANES ── -->
+      <div>
+        <div class="mb-3 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wide">
+            1. Selecciona tu nuevo plan SaaS
+          </h3>
+          <span class="text-xs text-slate-500">
+            Plan actual: <strong class="text-slate-800">{{ consumoActual?.planNombre ?? 'Básico' }}</strong>
+          </span>
+        </div>
+
+        @if (isLoadingPlanes()) {
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          @for (i of [1, 2, 3]; track i) {
+          <div class="h-64 animate-pulse rounded-2xl border border-slate-200 bg-slate-100 p-4"></div>
+          }
+        </div>
+        } @else {
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          @for (p of planes(); track p.id) {
+          <div
+            (click)="seleccionarPlan(p)"
+            class="relative flex flex-col justify-between rounded-2xl border-2 p-5 transition-all duration-200 cursor-pointer"
+            [ngClass]="{
+              'border-indigo-600 bg-indigo-50/30 shadow-md ring-2 ring-indigo-500/20 scale-[1.02]': planSeleccionado()?.id === p.id,
+              'border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm': planSeleccionado()?.id !== p.id && esPlanSuperior(p),
+              'border-slate-200/70 bg-slate-50/80 opacity-60 cursor-not-allowed': !esPlanSuperior(p)
+            }">
+
+            <!-- Badge destacado para Plan Business o Plan Actual -->
+            @if (p.nombre.toLowerCase().includes('business')) {
+            <span class="absolute -top-3 right-4 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
+              Recomendado • Multi-Almacén
+            </span>
+            } @else if (esPlanActual(p)) {
+            <span class="absolute -top-3 right-4 rounded-full bg-slate-700 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
+              Plan Actual
+            </span>
+            }
+
+            <div>
+              <div class="flex items-center justify-between">
+                <h4 class="text-base font-bold text-slate-900">{{ p.nombre }}</h4>
+                <div class="text-right">
+                  <span class="text-2xl font-black text-slate-900">${{ p.precioMensual }}</span>
+                  <span class="text-xs text-slate-500">/mes</span>
+                </div>
+              </div>
+
+              <!-- Lista de características -->
+              <ul class="mt-4 space-y-2.5 text-xs text-slate-600">
+                <!-- Usuarios -->
+                <li class="flex items-center gap-2">
+                  <svg class="h-4 w-4 shrink-0 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                  <span>
+                    Hasta <strong>{{ p.limiteUsuarios === -1 ? 'Usuarios Ilimitados' : p.limiteUsuarios + ' usuarios' }}</strong>
+                  </span>
+                </li>
+
+                <!-- Productos -->
+                <li class="flex items-center gap-2">
+                  <svg class="h-4 w-4 shrink-0 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                  <span>
+                    {{ p.limiteProductos === -1 ? 'Catálogo y stock ilimitado' : 'Hasta ' + p.limiteProductos + ' productos' }}
+                  </span>
+                </li>
+
+                <!-- Sucursales / Almacenes -->
+                <li class="flex items-center gap-2" [class.font-semibold]="p.nombre.toLowerCase().includes('business')">
+                  <svg class="h-4 w-4 shrink-0" [ngClass]="p.nombre.toLowerCase().includes('business') ? 'text-indigo-600' : 'text-emerald-500'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                  <span [class.text-indigo-950]="p.nombre.toLowerCase().includes('business')">
+                    @if (p.nombre.toLowerCase().includes('business')) {
+                      <strong>Multi-Almacén Ilimitado</strong>
+                    } @else if (p.nombre.toLowerCase().includes('pro')) {
+                      Hasta <strong>2 almacenes</strong>
+                    } @else {
+                      1 almacén central
+                    }
+                  </span>
+                </li>
+
+                <!-- Analítica y CRM -->
+                <li class="flex items-center gap-2">
+                  <svg class="h-4 w-4 shrink-0 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                  <span>CRM, Tienda virtual y analítica</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="mt-5 pt-3 border-t border-slate-100">
+              @if (esPlanActual(p)) {
+              <span class="block text-center text-xs font-semibold text-slate-400 py-1.5">
+                Tu plan vigente
+              </span>
+              } @else if (!esPlanSuperior(p)) {
+              <span class="block text-center text-xs font-medium text-slate-400 py-1.5">
+                Nivel inferior
+              </span>
+              } @else {
+              <button
+                type="button"
+                class="w-full rounded-xl py-2 text-xs font-bold transition-all text-center"
+                [ngClass]="planSeleccionado()?.id === p.id ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/30' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'">
+                {{ planSeleccionado()?.id === p.id ? 'Plan Seleccionado ✓' : 'Seleccionar ' + p.nombre }}
+              </button>
+              }
+            </div>
+
+          </div>
+          }
+        </div>
+        }
+      </div>
+
+      <!-- ── 2. MÉTODO DE PAGO SIMULADO ── -->
+      @if (planSeleccionado() && esPlanSuperior(planSeleccionado()!)) {
+      <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+          <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wide">
+            2. Método de pago simulado
+          </h3>
+          <span class="text-xs text-indigo-700 font-semibold bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-200">
+            Monto a pagar: ${{ planSeleccionado()!.precioMensual }} USD
+          </span>
+        </div>
+
+        <!-- Pestañas de método de pago -->
+        <div class="flex gap-2">
+          <button
+            type="button"
+            (click)="cambiarMetodo('TARJETA')"
+            class="flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all"
+            [ngClass]="metodoPago() === 'TARJETA' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" />
+            </svg>
+            Tarjeta de Crédito / Débito
+          </button>
+
+          <button
+            type="button"
+            (click)="cambiarMetodo('QR')"
+            class="flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all"
+            [ngClass]="metodoPago() === 'QR' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z" />
+            </svg>
+            Pago Móvil / Código QR
+          </button>
+        </div>
+
+        <!-- Vista Pestaña: TARJETA -->
+        @if (metodoPago() === 'TARJETA') {
+        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 pt-2">
+
+          <!-- Mock Visualizador de Tarjeta -->
+          <div class="flex flex-col justify-between rounded-2xl bg-gradient-to-tr from-slate-900 via-indigo-900 to-blue-900 p-5 text-white shadow-xl aspect-[1.58/1]">
+            <div class="flex items-center justify-between">
+              <div class="h-7 w-10 rounded-md bg-amber-400/80 ring-1 ring-amber-300"></div>
+              <span class="text-xs font-mono tracking-widest text-slate-300">UPGRADE SAAS</span>
+            </div>
+            <div class="space-y-1">
+              <div class="font-mono text-base tracking-widest text-white/90">
+                {{ tarjetaForm.get('numeroTarjeta')?.value || '•••• •••• •••• ••••' }}
+              </div>
+              <div class="flex justify-between text-[10px] text-slate-300 uppercase">
+                <span>{{ tarjetaForm.get('titular')?.value || 'TITULAR DE LA EMPRESA' }}</span>
+                <span>{{ tarjetaForm.get('expiracion')?.value || 'MM/AA' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Formulario de Tarjeta -->
+          <form [formGroup]="tarjetaForm" class="space-y-3" novalidate>
+            <div class="flex items-center justify-between">
+              <label for="upgrade-num-tarjeta" class="text-xs font-medium text-slate-700">
+                Número de Tarjeta (16 dígitos) <span class="text-red-500">*</span>
+              </label>
+              <button
+                type="button"
+                (click)="usarTarjetaPrueba()"
+                class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 hover:underline">
+                ⚡ Usar tarjeta de prueba
+              </button>
+            </div>
+            <input
+              id="upgrade-num-tarjeta"
+              type="text"
+              formControlName="numeroTarjeta"
+              placeholder="4242 4242 4242 4242"
+              maxlength="19"
+              (input)="formatearNumeroTarjeta($event)"
+              class="block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 shadow-sm focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+              [class.border-red-400]="hasError('numeroTarjeta', 'required') || hasError('numeroTarjeta', 'pattern')" />
+            @if (hasError('numeroTarjeta', 'required') || hasError('numeroTarjeta', 'pattern')) {
+            <p class="text-[11px] text-red-600">Introduce un número de tarjeta válido de 16 dígitos.</p>
+            }
+
+            <div>
+              <label for="upgrade-titular" class="block text-xs font-medium text-slate-700">
+                Nombre del Titular <span class="text-red-500">*</span>
+              </label>
+              <input
+                id="upgrade-titular"
+                type="text"
+                formControlName="titular"
+                placeholder="Ej: MARÍA GONZALES"
+                class="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 shadow-sm focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+                [class.border-red-400]="hasError('titular', 'required')" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="upgrade-exp" class="block text-xs font-medium text-slate-700">
+                  Expiración (MM/AA) <span class="text-red-500">*</span>
+                </label>
+                <input
+                  id="upgrade-exp"
+                  type="text"
+                  formControlName="expiracion"
+                  placeholder="12/28"
+                  maxlength="5"
+                  (input)="formatearExpiracion($event)"
+                  class="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 shadow-sm focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+                  [class.border-red-400]="hasError('expiracion', 'required') || hasError('expiracion', 'pattern')" />
+              </div>
+              <div>
+                <label for="upgrade-cvv" class="block text-xs font-medium text-slate-700">
+                  CVV <span class="text-red-500">*</span>
+                </label>
+                <input
+                  id="upgrade-cvv"
+                  type="password"
+                  formControlName="cvv"
+                  placeholder="123"
+                  maxlength="4"
+                  class="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 shadow-sm focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+                  [class.border-red-400]="hasError('cvv', 'required') || hasError('cvv', 'pattern')" />
+              </div>
+            </div>
+          </form>
+        </div>
+        }
+
+        <!-- Vista Pestaña: QR -->
+        @if (metodoPago() === 'QR') {
+        <div class="flex flex-col items-center justify-center p-6 text-center space-y-3">
+          <div class="rounded-2xl border-4 border-indigo-600/30 bg-white p-3 shadow-md">
+            <!-- Mock QR Visualizer -->
+            <div class="flex h-36 w-36 items-center justify-center bg-slate-900 text-white rounded-xl">
+              <svg class="h-28 w-28 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5zM13.5 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5z" />
+              </svg>
+            </div>
+          </div>
+          <div class="space-y-1">
+            <p class="text-xs font-bold text-slate-800">Código QR de Cobro Instantáneo</p>
+            <p class="text-[11px] text-slate-500 max-w-xs">
+              Al confirmar, el sistema validará el pago QR simulado de ${{ planSeleccionado()!.precioMensual }} USD y actualizará tus capacidades.
+            </p>
+          </div>
+        </div>
+        }
+
+      </div>
+      }
+
+      }
+
+    </div>
+
+    <!-- ── Pie de Modal / Acciones ── -->
+    @if (!confirmacionUpgrade()) {
+    <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-6 py-4">
+      <div class="text-xs text-slate-500">
+        @if (planSeleccionado() && esPlanSuperior(planSeleccionado()!)) {
+        <span>Nuevo total mensual: <strong class="text-slate-900">${{ planSeleccionado()!.precioMensual }} USD</strong></span>
+        } @else {
+        <span>Selecciona un plan superior para continuar</span>
+        }
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button
+          type="button"
+          (click)="onCerrar()"
+          class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
+          Cancelar
+        </button>
+
+        <button
+          id="btn-confirmar-upgrade"
+          type="button"
+          (click)="confirmarUpgrade()"
+          [disabled]="isProcesando() || !planSeleccionado() || !esPlanSuperior(planSeleccionado()!)"
+          class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 px-5 py-2 text-xs font-bold text-white shadow-md shadow-indigo-600/20 hover:from-indigo-700 hover:to-blue-700 transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-50">
+          @if (isProcesando()) {
+          <svg class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+          </svg>
+          Procesando pago...
+          } @else {
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Confirmar y Activar Plan
+          }
+        </button>
+      </div>
+    </div>
+    }
+
+  </div>
+</div>

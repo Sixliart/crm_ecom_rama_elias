@@ -1,0 +1,1045 @@
+<div class="px-4 py-6 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
+
+  <!-- ── 1. CABECERA Y FILTROS DEL DASHBOARD ── -->
+  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-2 border-b border-slate-200">
+    <div>
+      <div class="flex items-center gap-2">
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">
+          Panel de Control
+        </h1>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold"
+              [ngClass]="isVendedor() ? 'bg-amber-100 text-amber-800' : (isSuperAdmin() ? 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300' : 'bg-blue-100 text-blue-800')">
+          {{ isVendedor() ? 'Vendedor' : (isSuperAdmin() ? 'Super Admin SaaS' : 'Administrador') }}
+        </span>
+      </div>
+      <p class="mt-1 text-sm text-slate-500">
+        {{ isVendedor()
+            ? 'Monitorea tus ventas personales y productos asignados en tiempo real.'
+            : (isSuperAdmin()
+                ? 'Vista global analítica consolidada de la plataforma SaaS con métricas agregadas de todas las empresas y tiendas.'
+                : 'Métricas analíticas esenciales que transparentan la salud comercial y operativa de la tienda.') }}
+      </p>
+    </div>
+
+    <!-- Barra de acciones: Pastillas de escala temporal y personalización -->
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Selector de escala (Pastillas: Hoy, 7 Días, Este Mes) -->
+      <div class="inline-flex rounded-lg border border-slate-200 bg-white p-1 shadow-sm">
+        <button type="button"
+                (click)="aplicarPresetFechas('hoy')"
+                class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors"
+                [ngClass]="activePreset() === 'hoy' ? 'bg-brand-primary text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'">
+          Hoy
+        </button>
+        <button type="button"
+                (click)="aplicarPresetFechas('semana')"
+                class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors"
+                [ngClass]="activePreset() === 'semana' ? 'bg-brand-primary text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'">
+          7 Días
+        </button>
+        <button type="button"
+                (click)="aplicarPresetFechas('mes')"
+                class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors"
+                [ngClass]="activePreset() === 'mes' ? 'bg-brand-primary text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'">
+          Este Mes
+        </button>
+      </div>
+
+      <!-- Inputs de fecha personalizados -->
+      <div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 shadow-sm text-xs">
+        <input type="date"
+               [ngModel]="fechaInicio()"
+               (ngModelChange)="fechaInicio.set($event); alCambiarFechaManual()"
+               class="border-0 p-0 text-xs text-slate-700 focus:ring-0 focus:outline-none" />
+        <span class="text-slate-400 font-medium">a</span>
+        <input type="date"
+               [ngModel]="fechaFin()"
+               (ngModelChange)="fechaFin.set($event); alCambiarFechaManual()"
+               class="border-0 p-0 text-xs text-slate-700 focus:ring-0 focus:outline-none" />
+      </div>
+
+      <!-- Botón Refrescar -->
+      <button type="button"
+              (click)="cargarDatosTodosLosWidgets()"
+              [disabled]="isGlobalLoading()"
+              title="Actualizar métricas"
+              class="inline-flex items-center justify-center p-2 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 shadow-sm transition-all disabled:opacity-50">
+        <svg class="h-4 w-4" [ngClass]="{'animate-spin text-brand-primary': isGlobalLoading()}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+      </button>
+
+      <!-- Botón Personalizar Dashboard -->
+      <button type="button"
+              (click)="abrirModalConfiguracion()"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-sm transition-all">
+        <svg class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+        </svg>
+        <span>Personalizar ({{ activeWidgets().length }})</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ── BANNER Y PANEL EJECUTIVO EXCLUSIVO SUPER ADMIN SAAS ── -->
+  @if (isSuperAdmin()) {
+    <div class="space-y-6">
+
+      <!-- BANNER DE NAVEGACIÓN Y RESUMEN -->
+      <div class="rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50/90 via-teal-50/60 to-emerald-50/90 p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-start sm:items-center gap-3.5">
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-md shadow-emerald-500/20">
+              <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-emerald-950 flex items-center gap-2">
+                Panel Maestro del Negocio SaaS
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-200 text-emerald-800">
+                  SaaS Executive Control
+                </span>
+              </h2>
+              <p class="mt-0.5 text-xs text-emerald-700/90">
+                Monitorea en tiempo real los ingresos recurrentes (MRR), retención de clientes (Churn), planes y vencimientos de suscripciones.
+              </p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <a routerLink="/admin/tenants" class="inline-flex items-center gap-1.5 rounded-xl bg-white border border-emerald-200 px-3.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 transition shadow-sm">
+              Empresas
+            </a>
+            <a routerLink="/admin/planes" class="inline-flex items-center gap-1.5 rounded-xl bg-white border border-emerald-200 px-3.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 transition shadow-sm">
+              Planes &amp; Cuotas
+            </a>
+            <a routerLink="/admin/facturacion-saas" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 transition">
+              Facturación SaaS
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 TARJETAS EJECUTIVAS SAAS -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- MRR -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">MRR (Ingreso Mensual Recurrente)</span>
+            <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+          </div>
+          <p class="mt-3 text-2xl font-extrabold tracking-tight text-slate-900">
+            ${{ (saasMetricas()?.mrr || 0) | number:'1.2-2' }}
+          </p>
+          <div class="mt-2 flex items-center gap-1.5 text-xs">
+            <span class="inline-flex items-center gap-0.5 font-semibold text-emerald-600">
+              <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
+              </svg>
+              +{{ saasMetricas()?.crecimientoMrrPorcentaje || 0 }}%
+            </span>
+            <span class="text-slate-400">vs mes anterior</span>
+          </div>
+        </div>
+
+        <!-- Tenants Activos -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tenants Activos</span>
+            <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
+              </svg>
+            </div>
+          </div>
+          <p class="mt-3 text-2xl font-extrabold tracking-tight text-slate-900">
+            {{ saasMetricas()?.tenantsActivos || 0 }} <span class="text-sm font-medium text-slate-400">/ {{ saasMetricas()?.totalTenants || 0 }}</span>
+          </p>
+          <div class="mt-2 text-xs text-slate-500 font-medium">
+            <span class="text-brand-primary font-semibold">+{{ saasMetricas()?.tenantsNuevosMes || 0 }}</span> nuevos en este mes
+          </div>
+        </div>
+
+        <!-- Churn Rate -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tasa de Churn (Cancelados)</span>
+            <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+              </svg>
+            </div>
+          </div>
+          <p class="mt-3 text-2xl font-extrabold tracking-tight text-slate-900">
+            {{ saasMetricas()?.tasaChurn || 0 }}%
+          </p>
+          <div class="mt-2 text-xs text-slate-500 font-medium">
+            {{ saasMetricas()?.tenantsCancelados || 0 }} baja{{ (saasMetricas()?.tenantsCancelados || 0) !== 1 ? 's' : '' }} registrada{{ (saasMetricas()?.tenantsCancelados || 0) !== 1 ? 's' : '' }}
+          </div>
+        </div>
+
+        <!-- Suscripciones por vencer -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Suscripciones por Vencer</span>
+            <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+          </div>
+          <p class="mt-3 text-2xl font-extrabold tracking-tight text-slate-900">
+            {{ saasMetricas()?.suscripcionesPorVencer?.length || 0 }}
+          </p>
+          <div class="mt-2 text-xs text-slate-500 font-medium">
+            Próximos 15 días a renovar
+          </div>
+        </div>
+      </div>
+
+      <!-- 2 GRÁFICOS / PANELES ANALÍTICOS SAAS -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Gráfico: Crecimiento de MRR Últimos 6 Meses -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Crecimiento de MRR (Últimos 6 Meses)</h3>
+              <p class="text-xs text-slate-500">Evolución de ingresos mensuales por suscripciones activas</p>
+            </div>
+            <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg ring-1 ring-emerald-200">
+              ${{ (saasMetricas()?.mrr || 0) | number:'1.2-2' }} actual
+            </span>
+          </div>
+
+          <!-- Barras de evolución -->
+          <div class="h-48 flex items-end justify-between gap-3 pt-6 border-b border-slate-100">
+            @for (mes of (saasMetricas()?.mrrHistorico6Meses || []); track mes.mes) {
+              <div class="flex-1 flex flex-col items-center gap-2 h-full justify-end group">
+                <span class="text-[10px] font-bold text-slate-700 opacity-0 group-hover:opacity-100 transition-opacity">
+                  ${{ mes.montoMrr }}
+                </span>
+                <div
+                  class="w-full max-w-[42px] rounded-t-lg bg-gradient-to-t from-brand-primary to-blue-500 group-hover:from-blue-600 group-hover:to-cyan-400 transition-all duration-300 shadow-sm"
+                  [style.height.%]="calcularPorcentajeAltura(mes.montoMrr)">
+                </div>
+                <span class="text-[11px] font-semibold text-slate-500 whitespace-nowrap pt-1">
+                  {{ mes.mes }}
+                </span>
+              </div>
+            }
+          </div>
+          <div class="mt-3 flex items-center justify-between text-xs text-slate-400">
+            <span>Fuente: cobros conciliados y contratos activos</span>
+            <span>Periodo de facturación mensual</span>
+          </div>
+        </div>
+
+        <!-- Distribución: Tenants por Plan Comercial -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Tenants por Plan Comercial</h3>
+              <p class="text-xs text-slate-500">Distribución de empresas y aportación económica al MRR</p>
+            </div>
+            <a routerLink="/admin/planes" class="text-xs font-semibold text-brand-primary hover:underline">
+              Ver límites →
+            </a>
+          </div>
+
+          <div class="space-y-4 pt-1">
+            @for (plan of (saasMetricas()?.tenantsPorPlan || []); track plan.planId) {
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-xs font-semibold">
+                  <div class="flex items-center gap-2">
+                    <span class="text-slate-800">{{ plan.planNombre }}</span>
+                    <span class="text-[11px] font-normal text-slate-400">
+                      ({{ plan.cantidadTenants }} empresa{{ plan.cantidadTenants !== 1 ? 's' : '' }})
+                    </span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <span class="text-slate-900 font-bold">${{ plan.mrrAportado }} MRR</span>
+                    <span class="text-brand-primary font-mono w-10 text-right">{{ plan.porcentaje }}%</span>
+                  </div>
+                </div>
+                <!-- Barra de progreso -->
+                <div class="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                  <div
+                    class="h-full rounded-full transition-all duration-500"
+                    [ngClass]="{
+                      'bg-emerald-500': plan.planNombre === 'Business',
+                      'bg-brand-primary': plan.planNombre === 'Pro',
+                      'bg-slate-400': plan.planNombre === 'Básico'
+                    }"
+                    [style.width.%]="plan.porcentaje">
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <span>Total de cuentas evaluadas: <strong>{{ saasMetricas()?.totalTenants || 0 }}</strong></span>
+            <span>100% de la base instalada</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- TABLA: SUSCRIPCIONES POR VENCER (7 O 15 DÍAS) -->
+      <section class="rounded-2xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
+        <div class="border-b border-slate-100 px-6 py-4 flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              Suscripciones Próximas a Vencer
+              <span class="text-xs font-medium text-slate-400">(Ventana de 15 días)</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">Empresas clientes que requieren renovación de plan o emisión de factura de suscripción</p>
+          </div>
+          <a routerLink="/admin/facturacion-saas" class="text-xs font-semibold text-brand-primary hover:underline">
+            Ir a Facturación SaaS →
+          </a>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-100">
+            <thead class="bg-slate-50/75">
+              <tr>
+                <th class="py-3 pl-6 pr-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Empresa Cliente</th>
+                <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Plan Actual</th>
+                <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Monto Mensual</th>
+                <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Fecha de Expiración</th>
+                <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Días Restantes</th>
+                <th class="pl-3 pr-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">Acción</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 bg-white">
+              @for (sub of (saasMetricas()?.suscripcionesPorVencer || []); track sub.tenantId) {
+                <tr class="hover:bg-slate-50/75 transition-colors">
+                  <td class="whitespace-nowrap py-3.5 pl-6 pr-3">
+                    <div class="text-sm font-semibold text-slate-900">{{ sub.tenantNombre }}</div>
+                    <div class="text-xs text-slate-400 font-mono">{{ sub.subdominio }}.saas.com</div>
+                  </td>
+                  <td class="whitespace-nowrap px-3 py-3.5 text-xs font-semibold text-slate-700">
+                    {{ sub.planNombre }}
+                  </td>
+                  <td class="whitespace-nowrap px-3 py-3.5 text-xs font-bold text-slate-900">
+                    ${{ sub.precioPlan }}/mes
+                  </td>
+                  <td class="whitespace-nowrap px-3 py-3.5 text-xs text-slate-500">
+                    {{ sub.fechaVencimiento | date:'dd/MM/yyyy' }}
+                  </td>
+                  <td class="whitespace-nowrap px-3 py-3.5">
+                    <span
+                      class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1"
+                      [ngClass]="sub.diasRestantes <= 7 ? 'bg-red-50 text-red-700 ring-red-200' : 'bg-amber-50 text-amber-700 ring-amber-200'">
+                      <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      {{ sub.diasRestantes }} día{{ sub.diasRestantes !== 1 ? 's' : '' }}
+                    </span>
+                  </td>
+                  <td class="whitespace-nowrap pl-3 pr-6 py-3.5 text-right">
+                    <a
+                      routerLink="/admin/facturacion-saas"
+                      class="rounded-lg bg-brand-primary/10 px-3 py-1.5 text-xs font-semibold text-brand-primary hover:bg-brand-primary/20 transition-colors">
+                      Simular Cobro
+                    </a>
+                  </td>
+                </tr>
+              }
+
+              @if ((saasMetricas()?.suscripcionesPorVencer || []).length === 0) {
+                <tr>
+                  <td colspan="6" class="py-8 text-center text-xs text-slate-400">
+                    ✓ No hay suscripciones que venzan en los próximos 15 días. Todas las cuentas están al día.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  }
+
+  <!-- ── 2. BANDA EJECUTIVA DE 4 TARJETAS KPI (SE ADAPTA AUTOMÁTICAMENTE A HOY, 7 DÍAS O MES) ── -->
+  @if (getBalanceMesData('BALANCE_DEL_MES'); as d) {
+    <section aria-labelledby="kpis-ejecutivos-title" class="space-y-3">
+      <h2 id="kpis-ejecutivos-title" class="sr-only">Indicadores Financieros Principales</h2>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+        <!-- 1. Facturación del Período -->
+        <article class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
+                Facturación ({{ d.etiquetaPeriodo || 'Período' }})
+              </span>
+              @if (d.rangoActualTexto) {
+                <span class="text-[10px] text-blue-600 font-medium block mt-0.5">{{ d.rangoActualTexto }}</span>
+              }
+            </div>
+            <div class="h-9 w-9 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 shadow-sm flex-shrink-0">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+          </div>
+          <p class="text-2xl font-bold tracking-tight text-slate-900 mt-2 truncate" [title]="d.totalVentas | tenantCurrency">
+            {{ d.totalVentas | tenantCurrency }}
+          </p>
+          <div class="flex items-center gap-1.5 mt-3 pt-2 border-t border-slate-100 text-xs">
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded font-bold"
+                  [ngClass]="d.variacionPorcentaje >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'">
+              {{ d.variacionPorcentaje >= 0 ? '↑ +' : '↓ ' }}{{ d.variacionPorcentaje | number:'1.1-1' }}%
+            </span>
+            <span class="text-slate-400 truncate" [title]="d.etiquetaComparacion || 'vs ciclo anterior'">{{ d.etiquetaComparacion || 'vs ciclo anterior' }}</span>
+          </div>
+        </article>
+
+        <!-- 2. Pedidos Exitosos -->
+        <article class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Pedidos ({{ d.etiquetaPeriodo || 'Período' }})
+            </span>
+            <div class="h-9 w-9 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 shadow-sm">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+              </svg>
+            </div>
+          </div>
+          <p class="text-2xl font-bold tracking-tight text-slate-900 mt-2">
+            {{ d.cantidadPedidos }} <span class="text-sm font-normal text-slate-500">órdenes</span>
+          </p>
+          <div class="mt-3 pt-2 border-t border-slate-100 text-xs text-slate-500 truncate">
+            Operaciones completadas y facturadas
+          </div>
+        </article>
+
+        <!-- 3. Ganancia Bruta & Margen -->
+        <article class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Ganancia Bruta
+            </span>
+            <div class="h-9 w-9 rounded-xl bg-violet-50 flex items-center justify-center text-violet-600 shadow-sm">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+              </svg>
+            </div>
+          </div>
+          <p class="text-2xl font-bold tracking-tight text-slate-900 mt-2 truncate" [title]="d.gananciaBruta | tenantCurrency">
+            {{ d.gananciaBruta | tenantCurrency }}
+          </p>
+          <div class="flex items-center gap-1.5 mt-3 pt-2 border-t border-slate-100 text-xs text-slate-500 truncate">
+            <span>Margen: <strong class="text-slate-800">{{ d.margenPorcentaje | number:'1.1-1' }}%</strong></span>
+            <span class="text-slate-300">·</span>
+            <span class="truncate">Costos: {{ d.totalCostos | tenantCurrency }}</span>
+          </div>
+        </article>
+
+        <!-- 4. Reembolsos & Bajas -->
+        <article class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Reembolsos & Bajas
+            </span>
+            <div class="h-9 w-9 rounded-xl bg-rose-50 flex items-center justify-center text-rose-600 shadow-sm">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 15v-1a4 4 0 00-4-4H8m0 0l3 3m-3-3l3-3m9 14V5a2 2 0 00-2-2H6a2 2 0 00-2 2v16l4-2 4 2 4-2 4 2z" />
+              </svg>
+            </div>
+          </div>
+          <p class="text-2xl font-bold tracking-tight mt-2 truncate"
+             [ngClass]="d.totalReembolsos > 0 ? 'text-rose-600' : 'text-slate-900'"
+             [title]="d.totalReembolsos | tenantCurrency">
+            {{ d.totalReembolsos | tenantCurrency }}
+          </p>
+          <div class="mt-3 pt-2 border-t border-slate-100 text-xs text-slate-500 truncate">
+            {{ d.cantidadReembolsos }} cancelaciones o devoluciones
+          </div>
+        </article>
+
+      </div>
+    </section>
+  }
+
+  <!-- ── 3. GRID DINÁMICO DE WIDGETS Y GRÁFICOS (ORDENABLE POR EL USUARIO) ── -->
+  @if (activeWidgets().length === 0 && !isGlobalLoading()) {
+    <div class="rounded-2xl border-2 border-dashed border-slate-200 p-12 text-center bg-white shadow-sm">
+      <svg class="mx-auto h-12 w-12 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z" />
+      </svg>
+      <h3 class="mt-3 text-base font-semibold text-slate-900">No hay widgets activos</h3>
+      <p class="mt-1 text-sm text-slate-500">Personaliza tu panel para seleccionar qué gráficos e indicadores deseas ver.</p>
+      <button type="button"
+              (click)="abrirModalConfiguracion()"
+              class="mt-4 inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-brand-primary rounded-lg shadow hover:bg-blue-700">
+        Configurar Widgets
+      </button>
+    </div>
+  }
+
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+    @for (w of activeWidgets(); track w.widget) {
+
+      <!-- Si es BALANCE_DEL_MES, ya está destacado en la banda superior de KPIs ejecutivos -->
+      @if (w.widget !== 'BALANCE_DEL_MES') {
+
+        <!-- CONTENEDOR DE CADA WIDGET ANALÍTICO -->
+        <article class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col justify-between transition-all duration-200 hover:shadow-md"
+                 [ngClass]="{
+                   'md:col-span-2 lg:col-span-2': w.widget === 'VENTAS_HOY_VS_AYER' || w.widget === 'TOP_PRODUCTOS' || w.widget === 'MARGEN_POR_PRODUCTO' || w.widget === 'VENTAS_POR_VENDEDOR',
+                   'col-span-1': w.widget === 'TICKET_PROMEDIO' || w.widget === 'PEDIDOS_POR_ESTADO',
+                   'col-span-full': w.widget === 'STOCK_BAJO' || w.widget === 'PRODUCTOS_MAS_REEMBOLSADOS' || w.widget === 'PRODUCTOS_SIN_VENTAS_30_DIAS'
+                 }">
+
+          <!-- Header del Widget -->
+          <div class="flex items-start justify-between gap-3 mb-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-bold text-slate-900">{{ getTituloWidget(w) }}</h2>
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-slate-100 text-slate-600">
+                  {{ w.tipoVisual }}
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5 line-clamp-1" [title]="w.descripcion">
+                {{ w.descripcion }}
+              </p>
+            </div>
+
+            <!-- Botón recargar widget individual -->
+            <button type="button"
+                    (click)="cargarWidget(w.widget)"
+                    [title]="'Actualizar ' + w.titulo"
+                    class="text-slate-400 hover:text-slate-700 p-1 rounded hover:bg-slate-100 transition-colors">
+              <svg class="h-4 w-4" [ngClass]="{'animate-spin text-brand-primary': estaCargando(w.widget)}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Estado de Carga -->
+          @if (estaCargando(w.widget)) {
+            <div class="py-12 flex flex-col items-center justify-center space-y-3">
+              <div class="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-brand-primary"></div>
+              <span class="text-xs font-medium text-slate-400">Calculando métricas...</span>
+            </div>
+          } @else if (obtenerError(w.widget)) {
+            <!-- Estado de Error -->
+            <div class="rounded-xl bg-red-50 p-4 text-xs text-red-700 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <svg class="h-5 w-5 text-red-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <span>{{ obtenerError(w.widget) }}</span>
+              </div>
+              <button type="button"
+                      (click)="cargarWidget(w.widget)"
+                      class="font-semibold underline ml-2 hover:text-red-900">
+                Reintentar
+              </button>
+            </div>
+          } @else {
+
+            <!-- ── RENDERIZADO DEL WIDGET ── -->
+
+            <!-- VENTAS COMPARATIVAS (ADAPTA SU ESCALA: HOY VS AYER, 7 DÍAS VS 7 ANTERIORES, MES VS ANTERIOR) -->
+            @if (w.widget === 'VENTAS_HOY_VS_AYER') {
+              @if (getVentasHoyAyerData(w.widget); as d) {
+                <div class="space-y-4">
+                  <!-- Tag explicativo de período estricto de igual tamaño -->
+                  <div class="flex items-center justify-between text-xs text-slate-500 pb-0.5">
+                    <span class="inline-flex items-center gap-1.5 font-medium text-slate-600">
+                      <span class="h-2 w-2 rounded-full bg-blue-600"></span>
+                      Comparando ciclos de igual tamaño ({{ d.diasRango }} {{ d.diasRango === 1 ? 'día' : 'días' }})
+                    </span>
+                    <span class="text-[11px] text-slate-400">
+                      Variación:
+                      <strong [ngClass]="d.variacionVentasPorcentaje >= 0 ? 'text-emerald-600' : 'text-rose-600'">
+                        {{ d.variacionVentasPorcentaje >= 0 ? '+' : '' }}{{ d.variacionVentasPorcentaje | number:'1.1-1' }}%
+                      </strong>
+                    </span>
+                  </div>
+
+                  <!-- Barra resumen comparativa con fechas explícitas -->
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Período Actual -->
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
+                      <div>
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">{{ d.etiquetaActual || 'Período Actual' }}</span>
+                          <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold"
+                                [ngClass]="d.variacionVentasPorcentaje >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'">
+                            {{ d.variacionVentasPorcentaje >= 0 ? '↑ +' : '↓ ' }}{{ d.variacionVentasPorcentaje | number:'1.1-1' }}%
+                          </span>
+                        </div>
+                        @if (d.rangoActualTexto) {
+                          <span class="text-[11px] text-blue-600 font-semibold block mt-0.5">{{ d.rangoActualTexto }}</span>
+                        }
+                      </div>
+                      <div class="mt-3">
+                        <p class="text-2xl font-black text-slate-900 truncate" [title]="d.ventasActual | tenantCurrency">
+                          {{ d.ventasActual | tenantCurrency }}
+                        </p>
+                        <p class="text-xs text-slate-500 mt-1">
+                          <strong class="text-slate-700">{{ d.pedidosActual }}</strong> pedidos completados
+                        </p>
+                      </div>
+                    </div>
+
+                    <!-- Período Anterior -->
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
+                      <div>
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">{{ d.etiquetaAnterior || 'Período Anterior' }}</span>
+                        @if (d.rangoAnteriorTexto) {
+                          <span class="text-[11px] text-slate-400 font-medium block mt-0.5">{{ d.rangoAnteriorTexto }}</span>
+                        }
+                      </div>
+                      <div class="mt-3">
+                        <p class="text-2xl font-bold text-slate-700 truncate" [title]="d.ventasAnterior | tenantCurrency">
+                          {{ d.ventasAnterior | tenantCurrency }}
+                        </p>
+                        <p class="text-xs text-slate-500 mt-1">
+                          <strong class="text-slate-600">{{ d.pedidosAnterior }}</strong> pedidos completados
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Gráfico interactivo Chart.js -->
+                  <div class="h-64 w-full relative">
+                    <canvas [id]="'chart-canvas-' + w.widget"></canvas>
+                  </div>
+                </div>
+              }
+            }
+
+            <!-- TICKET PROMEDIO -->
+            @if (w.widget === 'TICKET_PROMEDIO') {
+              @if (getTicketPromedioData(w.widget); as d) {
+                <div class="space-y-4">
+                  <div class="p-4 rounded-xl bg-gradient-to-br from-purple-50 to-indigo-50 border border-purple-100">
+                    <span class="text-xs font-semibold text-purple-600 uppercase tracking-wider">Ticket Medio</span>
+                    <p class="text-3xl font-black text-slate-900 mt-1 truncate" [title]="d.ticketPromedio | tenantCurrency">
+                      {{ d.ticketPromedio | tenantCurrency }}
+                    </p>
+                    <div class="flex items-center justify-between mt-3 text-xs text-slate-600 border-t border-purple-200/50 pt-2">
+                      <span>Mín: <strong>{{ d.pedidoMinimo | tenantCurrency }}</strong></span>
+                      <span>Máx: <strong>{{ d.pedidoMaximo | tenantCurrency }}</strong></span>
+                    </div>
+                  </div>
+
+                  <!-- Mini gráfico de evolución -->
+                  <div class="h-32 w-full relative">
+                    <canvas [id]="'chart-canvas-' + w.widget"></canvas>
+                  </div>
+                </div>
+              }
+            }
+
+            <!-- MARGEN POR PRODUCTO -->
+            @if (w.widget === 'MARGEN_POR_PRODUCTO') {
+              @if (getMargenProductoData(w.widget); as d) {
+                <div class="space-y-4">
+                  <div class="h-64 w-full relative">
+                    <canvas [id]="'chart-canvas-' + w.widget"></canvas>
+                  </div>
+
+                  @if (d.items && d.items.length > 0) {
+                    <div class="overflow-x-auto border border-slate-100 rounded-xl">
+                      <table class="min-w-full divide-y divide-slate-200 text-xs">
+                        <thead class="bg-slate-50">
+                          <tr>
+                            <th class="px-3 py-2 text-left font-semibold text-slate-600">Producto</th>
+                            <th class="px-3 py-2 text-right font-semibold text-slate-600">Ingresos</th>
+                            <th class="px-3 py-2 text-right font-semibold text-slate-600">Costos</th>
+                            <th class="px-3 py-2 text-right font-semibold text-slate-600">Ganancia</th>
+                            <th class="px-3 py-2 text-right font-semibold text-slate-600">Margen %</th>
+                          </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 bg-white">
+                          @for (it of d.items; track it.producto) {
+                            <tr class="hover:bg-slate-50/60">
+                              <td class="px-3 py-2 font-medium text-slate-900 truncate max-w-[200px]">{{ it.producto }}</td>
+                              <td class="px-3 py-2 text-right text-slate-700">{{ it.ingresos | tenantCurrency }}</td>
+                              <td class="px-3 py-2 text-right text-slate-500">{{ it.costos | tenantCurrency }}</td>
+                              <td class="px-3 py-2 text-right font-semibold text-emerald-600">{{ it.ganancia | tenantCurrency }}</td>
+                              <td class="px-3 py-2 text-right">
+                                <span class="inline-flex px-1.5 py-0.5 rounded text-[11px] font-bold"
+                                      [ngClass]="it.margenPorcentaje >= 35 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'">
+                                  {{ it.margenPorcentaje | number:'1.1-1' }}%
+                                </span>
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+                </div>
+              }
+            }
+
+            <!-- TOP PRODUCTOS -->
+            @if (w.widget === 'TOP_PRODUCTOS') {
+              @if (getTopProductosData(w.widget); as d) {
+                <div class="space-y-4">
+                  <div class="h-64 w-full relative">
+                    <canvas [id]="'chart-canvas-' + w.widget"></canvas>
+                  </div>
+                </div>
+              }
+            }
+
+            <!-- PRODUCTOS CON MÁS REEMBOLSOS -->
+            @if (w.widget === 'PRODUCTOS_MAS_REEMBOLSADOS') {
+              @if (getReembolsosData(w.widget); as d) {
+                @if (!d.items || d.items.length === 0) {
+                  <div class="py-8 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                    <svg class="h-8 w-8 text-emerald-500 mx-auto mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Excelente: No se registraron productos con devoluciones o reembolsos en este período.
+                  </div>
+                } @else {
+                  <div class="overflow-x-auto border border-slate-100 rounded-xl">
+                    <table class="min-w-full divide-y divide-slate-200 text-xs">
+                      <thead class="bg-rose-50/50">
+                        <tr>
+                          <th class="px-3 py-2 text-left font-semibold text-rose-800">Producto</th>
+                          <th class="px-3 py-2 text-right font-semibold text-rose-800">Órdenes Afectadas</th>
+                          <th class="px-3 py-2 text-right font-semibold text-rose-800">Unidades Devueltas</th>
+                          <th class="px-3 py-2 text-right font-semibold text-rose-800">Monto Reembolsado</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-100 bg-white">
+                        @for (it of d.items; track it.productoId) {
+                          <tr class="hover:bg-rose-50/20">
+                            <td class="px-3 py-2 font-medium text-slate-900">{{ it.producto }}</td>
+                            <td class="px-3 py-2 text-right text-slate-700">{{ it.pedidosAfectados }}</td>
+                            <td class="px-3 py-2 text-right font-bold text-rose-600">{{ it.unidadesDevueltas }}</td>
+                            <td class="px-3 py-2 text-right font-bold text-rose-700">{{ it.montoReembolsado | tenantCurrency }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+              }
+            }
+
+            <!-- STOCK BAJO -->
+            @if (w.widget === 'STOCK_BAJO') {
+              @if (getStockBajoData(w.widget); as d) {
+                @if (!d.items || d.items.length === 0) {
+                  <div class="py-8 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                    <svg class="h-8 w-8 text-emerald-500 mx-auto mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                    Niveles de stock óptimos: Ninguna variante se encuentra bajo el stock mínimo.
+                  </div>
+                } @else {
+                  <div class="overflow-x-auto border border-slate-100 rounded-xl">
+                    <table class="min-w-full divide-y divide-slate-200 text-xs">
+                      <thead class="bg-amber-50/50">
+                        <tr>
+                          <th class="px-3 py-2 text-left font-semibold text-amber-900">Producto / Variante</th>
+                          <th class="px-3 py-2 text-left font-semibold text-amber-900">SKU</th>
+                          <th class="px-3 py-2 text-left font-semibold text-amber-900">Sucursal</th>
+                          <th class="px-3 py-2 text-center font-semibold text-amber-900">Físico</th>
+                          <th class="px-3 py-2 text-center font-semibold text-amber-900">Reservado</th>
+                          <th class="px-3 py-2 text-center font-semibold text-amber-900">Disponible</th>
+                          <th class="px-3 py-2 text-center font-semibold text-amber-900">Mínimo</th>
+                          <th class="px-3 py-2 text-center font-semibold text-amber-900">Estado</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-100 bg-white">
+                        @for (it of d.items; track it.sku) {
+                          <tr class="hover:bg-amber-50/20">
+                            <td class="px-3 py-2 font-medium text-slate-900">
+                              {{ it.producto }} <span class="text-slate-400 font-normal">({{ it.variante }})</span>
+                            </td>
+                            <td class="px-3 py-2 font-mono text-slate-600">{{ it.sku }}</td>
+                            <td class="px-3 py-2 text-slate-600">{{ it.sucursal }}</td>
+                            <td class="px-3 py-2 text-center text-slate-700">{{ it.stockFisico }}</td>
+                            <td class="px-3 py-2 text-center text-amber-600 font-medium">{{ it.stockReservado }}</td>
+                            <td class="px-3 py-2 text-center font-bold"
+                                [ngClass]="it.stockDisponible <= 0 ? 'text-red-600' : 'text-amber-700'">
+                              {{ it.stockDisponible }}
+                            </td>
+                            <td class="px-3 py-2 text-center text-slate-500">{{ it.stockMinimo }}</td>
+                            <td class="px-3 py-2 text-center">
+                              <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                    [ngClass]="{
+                                      'bg-red-100 text-red-800': it.nivelAlerta === 'AGOTADO',
+                                      'bg-rose-100 text-rose-800': it.nivelAlerta === 'CRITICO',
+                                      'bg-amber-100 text-amber-800': it.nivelAlerta === 'BAJO'
+                                    }">
+                                {{ it.nivelAlerta }}
+                              </span>
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+              }
+            }
+
+            <!-- PRODUCTOS SIN VENTAS (30 DÍAS) -->
+            @if (w.widget === 'PRODUCTOS_SIN_VENTAS_30_DIAS') {
+              @if (getSinVentasData(w.widget); as d) {
+                @if (!d.items || d.items.length === 0) {
+                  <div class="py-8 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                    <svg class="h-8 w-8 text-emerald-500 mx-auto mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                    Catálogo con alta rotación: Todos los productos activos registraron ventas en el último mes.
+                  </div>
+                } @else {
+                  <div class="overflow-x-auto border border-slate-100 rounded-xl">
+                    <table class="min-w-full divide-y divide-slate-200 text-xs">
+                      <thead class="bg-slate-50">
+                        <tr>
+                          <th class="px-3 py-2 text-left font-semibold text-slate-600">Producto Estancado</th>
+                          <th class="px-3 py-2 text-center font-semibold text-slate-600">Alta en Catálogo</th>
+                          <th class="px-3 py-2 text-center font-semibold text-slate-600">Stock Inmovilizado</th>
+                          <th class="px-3 py-2 text-right font-semibold text-slate-600">Precio Ref.</th>
+                          <th class="px-3 py-2 text-right font-semibold text-slate-600">Capital Retenido Estimado</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-100 bg-white">
+                        @for (it of d.items; track it.productoId) {
+                          <tr class="hover:bg-slate-50/60">
+                            <td class="px-3 py-2 font-medium text-slate-900">{{ it.producto }}</td>
+                            <td class="px-3 py-2 text-center text-slate-500">{{ it.fechaCreacion | date:'dd/MM/yyyy' }}</td>
+                            <td class="px-3 py-2 text-center font-bold text-amber-700">{{ it.stockInmovilizado }} un.</td>
+                            <td class="px-3 py-2 text-right text-slate-700">{{ it.precioReferencia | tenantCurrency }}</td>
+                            <td class="px-3 py-2 text-right font-bold text-slate-900">
+                              {{ (it.stockInmovilizado * it.precioReferencia) | tenantCurrency }}
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+              }
+            }
+
+            <!-- VENTAS POR VENDEDOR -->
+            @if (w.widget === 'VENTAS_POR_VENDEDOR') {
+              @if (getVentasVendedorData(w.widget); as d) {
+                <div class="space-y-4">
+                  <div class="h-56 w-full relative">
+                    <canvas [id]="'chart-canvas-' + w.widget"></canvas>
+                  </div>
+
+                  @if (d.items && d.items.length > 0) {
+                    <div class="overflow-x-auto border border-slate-100 rounded-xl">
+                      <table class="min-w-full divide-y divide-slate-200 text-xs">
+                        <thead class="bg-sky-50/50">
+                          <tr>
+                            <th class="px-3 py-2 text-left font-semibold text-sky-900">Asesor Comercial</th>
+                            <th class="px-3 py-2 text-center font-semibold text-sky-900">Pedidos</th>
+                            <th class="px-3 py-2 text-right font-semibold text-sky-900">Ticket Promedio</th>
+                            <th class="px-3 py-2 text-right font-semibold text-sky-900">Total Facturado</th>
+                          </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 bg-white">
+                          @for (it of d.items; track it.vendedorId) {
+                            <tr class="hover:bg-sky-50/20">
+                              <td class="px-3 py-2">
+                                <p class="font-medium text-slate-900">{{ it.nombre }}</p>
+                                <p class="text-[10px] text-slate-400">{{ it.email }}</p>
+                              </td>
+                              <td class="px-3 py-2 text-center font-semibold text-slate-700">{{ it.cantidadPedidos }}</td>
+                              <td class="px-3 py-2 text-right text-slate-600">{{ it.ticketPromedio | tenantCurrency }}</td>
+                              <td class="px-3 py-2 text-right font-bold text-sky-700">{{ it.totalVentas | tenantCurrency }}</td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+                </div>
+              }
+            }
+
+            <!-- PEDIDOS POR ESTADO -->
+            @if (w.widget === 'PEDIDOS_POR_ESTADO') {
+              @if (getPedidosEstadoData(w.widget); as d) {
+                <div class="space-y-4">
+                  <div class="h-48 w-full relative flex items-center justify-center">
+                    <canvas [id]="'chart-canvas-' + w.widget"></canvas>
+                  </div>
+
+                  @if (d.items && d.items.length > 0) {
+                    <div class="space-y-1.5 pt-2 border-t border-slate-100 text-xs">
+                      @for (it of d.items; track it.estado) {
+                        <div class="flex items-center justify-between py-0.5">
+                          <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full"
+                                  [ngClass]="{
+                                    'bg-emerald-500': it.estado === 'COMPLETADO',
+                                    'bg-amber-500': it.estado === 'PENDIENTE_PAGO',
+                                    'bg-rose-500': it.estado === 'CANCELADO',
+                                    'bg-purple-500': it.estado === 'REEMBOLSADO'
+                                  }"></span>
+                            <span class="font-medium text-slate-700">{{ it.estado }}</span>
+                          </div>
+                          <div class="text-right">
+                            <span class="font-bold text-slate-900">{{ it.cantidad }}</span>
+                            <span class="text-slate-400 text-[11px] ml-1">({{ it.porcentaje }}%)</span>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            }
+
+          }
+
+        </article>
+
+      }
+
+    }
+
+  </div>
+
+  <!-- ── 4. MODAL DE PERSONALIZACIÓN DE WIDGETS ── -->
+  @if (isConfigModalOpen()) {
+    <div class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+
+        <!-- Modal Header -->
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Personalizar Dashboard</h3>
+            <p class="text-xs text-slate-500">Ordena tus widgets y elige cuáles deseas visualizar en tu panel.</p>
+          </div>
+          <button type="button"
+                  (click)="cerrarModalConfiguracion()"
+                  class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-200 transition-colors">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Feedback Msg -->
+        @if (configSuccessMsg()) {
+          <div class="mx-6 mt-4 p-3 bg-emerald-50 text-emerald-800 text-xs font-semibold rounded-lg flex items-center gap-2">
+            <svg class="h-4 w-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+            </svg>
+            <span>{{ configSuccessMsg() }}</span>
+          </div>
+        }
+
+        <!-- Modal Body: Lista de Widgets Ordenables -->
+        <div class="px-6 py-4 max-h-[60vh] overflow-y-auto space-y-2.5">
+          @for (item of modalConfigList(); track item.widget; let idx = $index) {
+            <div class="flex items-center justify-between p-3 rounded-xl border transition-all"
+                 [ngClass]="item.activo && item.permitido ? 'bg-white border-slate-200 shadow-sm' : 'bg-slate-50/70 border-slate-200/50 opacity-75'">
+
+              <!-- Checkbox y Datos del Widget -->
+              <div class="flex items-center gap-3">
+                <input type="checkbox"
+                       [checked]="item.activo && item.permitido"
+                       [disabled]="!item.permitido"
+                       (change)="toggleWidgetActivo(idx)"
+                       [id]="'check-' + item.widget"
+                       class="h-4 w-4 rounded border-slate-300 text-brand-primary focus:ring-brand-primary disabled:opacity-40" />
+
+                <div>
+                  <label [for]="'check-' + item.widget" class="text-sm font-semibold text-slate-900 cursor-pointer">
+                    {{ item.titulo }}
+                  </label>
+                  <p class="text-xs text-slate-500 line-clamp-1">{{ item.descripcion }}</p>
+                </div>
+              </div>
+
+              <!-- Acciones de orden y estado de permisos -->
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                @if (!item.permitido) {
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800" title="Widget exclusivo para rol Administrador">
+                    <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                    Admin Only
+                  </span>
+                } @else {
+                  <!-- Botón Subir -->
+                  <button type="button"
+                          (click)="moverWidgetArriba(idx)"
+                          [disabled]="idx === 0"
+                          title="Mover arriba"
+                          class="p-1 rounded text-slate-500 hover:text-slate-900 hover:bg-slate-200 disabled:opacity-30 transition-colors">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
+                    </svg>
+                  </button>
+
+                  <!-- Botón Bajar -->
+                  <button type="button"
+                          (click)="moverWidgetAbajo(idx)"
+                          [disabled]="idx === modalConfigList().length - 1"
+                          title="Mover abajo"
+                          class="p-1 rounded text-slate-500 hover:text-slate-900 hover:bg-slate-200 disabled:opacity-30 transition-colors">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+                }
+              </div>
+
+            </div>
+          }
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+          <button type="button"
+                  (click)="restaurarPredeterminados()"
+                  class="text-xs font-semibold text-slate-600 hover:text-slate-900 underline">
+            Restablecer por defecto
+          </button>
+
+          <div class="flex items-center gap-2">
+            <button type="button"
+                    (click)="cerrarModalConfiguracion()"
+                    class="px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200 rounded-lg transition-colors">
+              Cancelar
+            </button>
+            <button type="button"
+                    (click)="guardarConfiguracion()"
+                    [disabled]="isSavingConfig()"
+                    class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-brand-primary hover:bg-blue-700 rounded-lg shadow-sm transition-all disabled:opacity-50">
+              @if (isSavingConfig()) {
+                <div class="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
+              }
+              <span>Guardar Cambios</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  }
+
+</div>

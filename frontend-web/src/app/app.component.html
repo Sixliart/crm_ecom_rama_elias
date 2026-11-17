@@ -1,0 +1,4 @@
+<router-outlet></router-outlet>
+
+<!-- Widget de chatbot (solo en rutas públicas, no en admin) -->
+<app-chatbot-widget *ngIf="shouldShowChatbot()"></app-chatbot-widget>
