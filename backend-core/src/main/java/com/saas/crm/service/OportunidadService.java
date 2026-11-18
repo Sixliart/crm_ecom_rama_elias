@@ -192,7 +192,7 @@ public class OportunidadService {
     }
 
     /** Convierte una {@link Oportunidad} en su {@link OportunidadResponse} inmutable. */
-    private OportunidadResponse toResponse(Oportunidad op) {
+    public OportunidadResponse toResponse(Oportunidad op) {
         return new OportunidadResponse(
                 op.getId(),
                 op.getCliente().getId(),
