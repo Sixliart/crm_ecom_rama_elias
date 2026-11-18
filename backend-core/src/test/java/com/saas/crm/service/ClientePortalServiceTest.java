@@ -46,6 +46,10 @@ class ClientePortalServiceTest {
     private JwtService jwtService;
     @Mock
     private EmailVerificationService emailVerificationService;
+    @Mock
+    private TicketSoporteRepository ticketSoporteRepository;
+    @Mock
+    private SoporteService soporteService;
 
     @InjectMocks
     private ClientePortalService clientePortalService;

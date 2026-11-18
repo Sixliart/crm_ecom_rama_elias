@@ -1,6 +1,7 @@
 package com.saas.crm.controller.cliente;
 
 import com.saas.crm.dto.cliente.*;
+import com.saas.crm.dto.soporte.TicketSoporteResponse;
 import com.saas.crm.security.TenantContext;
 import com.saas.crm.service.ClientePortalService;
 import jakarta.validation.Valid;
@@ -14,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -102,6 +104,28 @@ public class ClientePortalController {
         UUID tenantId = resolverTenantId();
         UUID clienteId = resolverClienteId();
         return ResponseEntity.ok(clientePortalService.obtenerDetallePedido(tenantId, clienteId, id));
+    }
+
+    /**
+     * GET /api/cliente/tickets
+     * Retorna el historial de tickets de soporte e incidencias levantados por el cliente autenticado.
+     */
+    @GetMapping("/tickets")
+    public ResponseEntity<List<TicketSoporteResponse>> listarMisTickets() {
+        UUID tenantId = resolverTenantId();
+        UUID clienteId = resolverClienteId();
+        return ResponseEntity.ok(clientePortalService.listarTicketsCliente(tenantId, clienteId));
+    }
+
+    /**
+     * POST /api/cliente/tickets
+     * Registra un nuevo reclamo o ticket de soporte para el cliente autenticado.
+     */
+    @PostMapping("/tickets")
+    public ResponseEntity<TicketSoporteResponse> crearTicketCliente(@Valid @RequestBody TicketClienteCreateRequest request) {
+        UUID tenantId = resolverTenantId();
+        UUID clienteId = resolverClienteId();
+        return ResponseEntity.status(HttpStatus.CREATED).body(clientePortalService.crearTicketCliente(tenantId, clienteId, request));
     }
 }
 

@@ -9,6 +9,7 @@ import { CatalogoProducto, CatalogoVariante, SucursalInfo } from '../../../core/
 import { TiendaTema, TEMA_DEFAULT } from '../../../core/models/tienda-tema.models';
 import { ClienteAuthService } from '../../../core/services/cliente-auth.service';
 import { ClientePedidoResumen, ClientePedidoDetalle, ClientePerfil } from '../../../core/models/cliente.models';
+import { TicketSoporte } from '../../../core/models/soporte.models';
 
 @Component({
   selector: 'app-catalogo-tienda',
@@ -173,6 +174,14 @@ import { ClientePedidoResumen, ClientePedidoDetalle, ClientePerfil } from '../..
                     >
                       <span class="text-sm">📦</span>
                       <span>Mis pedidos</span>
+                    </button>
+
+                    <button
+                      (click)="abrirMisTickets()"
+                      class="w-full text-left px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center space-x-2 cursor-pointer transition"
+                    >
+                      <span class="text-sm">🎫</span>
+                      <span>Mis tickets</span>
                     </button>
 
                     <button
@@ -1302,6 +1311,418 @@ import { ClientePedidoResumen, ClientePedidoDetalle, ClientePerfil } from '../..
         </div>
       }
 
+      <!-- ─── MODAL MIS TICKETS & POSTVENTA ──────────────────────────────── -->
+      @if (modalTicketsAbierto()) {
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] shadow-2xl border border-slate-100 flex flex-col overflow-hidden relative">
+            <!-- Header Modal Tickets -->
+            <div class="p-5 sm:p-6 border-b border-slate-100 flex items-center justify-between bg-white shrink-0">
+              <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg shadow-2xs border border-amber-100">
+                  🎫
+                </div>
+                <div>
+                  <h3 class="text-base sm:text-lg font-black text-slate-900 tracking-tight">
+                    Mis Tickets de Soporte
+                  </h3>
+                  <p class="text-xs text-slate-500">
+                    Atención postventa, reclamos y consultas de tu cuenta
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex items-center space-x-2">
+                <!-- Botón Tengo un problema -->
+                <button
+                  type="button"
+                  (click)="abrirModalReclamo()"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs shadow-2xs transition cursor-pointer"
+                >
+                  <svg class="w-4 h-4 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                  </svg>
+                  <span>Tengo un problema</span>
+                </button>
+
+                <button
+                  (click)="modalTicketsAbierto.set(false)"
+                  class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center font-bold text-sm cursor-pointer transition"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            <!-- Filtros de Estado de Tickets -->
+            <div class="px-5 sm:px-6 py-2.5 bg-slate-50/70 border-b border-slate-100 flex items-center justify-between gap-2 overflow-x-auto shrink-0">
+              <div class="flex items-center space-x-1.5">
+                <button
+                  (click)="filtroEstadoTicket.set('TODOS')"
+                  [class]="filtroEstadoTicket() === 'TODOS' ? 'bg-slate-900 text-white shadow-xs font-bold' : 'text-slate-600 hover:bg-slate-200 font-semibold'"
+                  class="px-3 py-1 rounded-xl text-xs transition cursor-pointer"
+                >
+                  Todos ({{ misTickets().length }})
+                </button>
+                <button
+                  (click)="filtroEstadoTicket.set('ABIERTO')"
+                  [class]="filtroEstadoTicket() === 'ABIERTO' ? 'bg-amber-600 text-white shadow-xs font-bold' : 'text-slate-600 hover:bg-slate-200 font-semibold'"
+                  class="px-3 py-1 rounded-xl text-xs transition cursor-pointer"
+                >
+                  Abiertos ({{ conteoTicketsAbiertos() }})
+                </button>
+                <button
+                  (click)="filtroEstadoTicket.set('RESUELTO')"
+                  [class]="filtroEstadoTicket() === 'RESUELTO' ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'text-slate-600 hover:bg-slate-200 font-semibold'"
+                  class="px-3 py-1 rounded-xl text-xs transition cursor-pointer"
+                >
+                  Resueltos ({{ conteoTicketsResueltos() }})
+                </button>
+              </div>
+
+              <button
+                (click)="cargarMisTickets()"
+                title="Actualizar lista de tickets"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+              >
+                🔄
+              </button>
+            </div>
+
+            <!-- Lista de Tickets -->
+            <div class="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1">
+              @if (cargandoTickets()) {
+                <div class="space-y-3 animate-pulse">
+                  <div class="h-20 bg-slate-100 rounded-2xl"></div>
+                  <div class="h-20 bg-slate-100 rounded-2xl"></div>
+                  <div class="h-20 bg-slate-100 rounded-2xl"></div>
+                </div>
+              } @else if (ticketsFiltrados().length === 0) {
+                <div class="py-12 text-center space-y-3">
+                  <div class="w-14 h-14 mx-auto rounded-3xl bg-slate-100 text-slate-400 flex items-center justify-center text-2xl">
+                    🎫
+                  </div>
+                  <p class="text-sm font-bold text-slate-700">No tienes tickets de soporte en esta categoría</p>
+                  <p class="text-xs text-slate-400 max-w-sm mx-auto">
+                    Si tienes algún problema con un pedido o consulta con tu cuenta, estamos para ayudarte.
+                  </p>
+                  <button
+                    type="button"
+                    (click)="abrirModalReclamo()"
+                    class="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm transition cursor-pointer"
+                  >
+                    <span>Reportar un problema</span>
+                  </button>
+                </div>
+              } @else {
+                <div class="space-y-3">
+                  @for (ticket of ticketsFiltrados(); track ticket.id) {
+                    <div class="p-4 rounded-2xl border border-slate-200 bg-white hover:border-slate-300 hover:shadow-xs transition space-y-3">
+                      <!-- Fila Superior: Código, Estado, Fecha -->
+                      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                        <div class="flex items-center space-x-2">
+                          <span class="font-mono font-black text-slate-900 text-xs bg-slate-100 px-2.5 py-0.5 rounded-lg border border-slate-200">
+                            {{ ticket.numeroTicket }}
+                          </span>
+                          <span
+                            class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border"
+                            [class]="getTicketEstadoClase(ticket.estado)"
+                          >
+                            {{ getTicketEstadoLabel(ticket.estado) }}
+                          </span>
+                          @if (ticket.numeroPedido) {
+                            <span class="text-[11px] font-bold text-blue-600 bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-md">
+                              📦 Orden: #{{ ticket.numeroPedido }}
+                            </span>
+                          }
+                        </div>
+                        <span class="text-[11px] text-slate-400">
+                          📅 {{ ticket.createdAt | date:'d/MM/yyyy HH:mm' }}
+                        </span>
+                      </div>
+
+                      <!-- Asunto y Descripción -->
+                      <div>
+                        <h4 class="text-xs font-bold text-slate-900">
+                          {{ ticket.asunto }}
+                        </h4>
+                        <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                          {{ ticket.descripcion }}
+                        </p>
+                      </div>
+
+                      <!-- Respuesta del Soporte si existe -->
+                      @if (ticket.respuestaResolucion) {
+                        <div class="p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200/80 text-xs space-y-1">
+                          <div class="flex items-center space-x-1.5 text-emerald-800 font-bold text-[11px]">
+                            <span>💬 Respuesta del Equipo de Soporte:</span>
+                            @if (ticket.fechaCierre) {
+                              <span class="text-emerald-600 font-normal">({{ ticket.fechaCierre | date:'d/MM/yyyy HH:mm' }})</span>
+                            }
+                          </div>
+                          <p class="text-emerald-900 leading-relaxed">
+                            {{ ticket.respuestaResolucion }}
+                          </p>
+                        </div>
+                      } @else {
+                        <div class="flex items-center space-x-1.5 text-[11px] text-amber-700 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-100">
+                          <span>⏳</span>
+                          <span>Un agente de soporte está revisando tu caso. Te notificaremos a {{ ticket.emailContacto || 'tu correo' }}.</span>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- ─── MODAL RECLAMO "TENGO UN PROBLEMA" ─────────────────────────── -->
+      @if (isModalReclamoOpen()) {
+        <div 
+          class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in duration-200"
+          (click)="cerrarModalReclamo()">
+          
+          <div 
+            class="relative w-full max-w-lg rounded-3xl bg-white shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[90vh]"
+            (click)="$event.stopPropagation()">
+
+            @if (ticketGenerado(); as tck) {
+              <!-- Confirmación de Ticket Generado -->
+              <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <div class="p-2 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h3 class="text-base font-bold text-slate-900 tracking-tight">¡Ticket Generado con Éxito!</h3>
+                    <p class="text-xs text-slate-500">Tu caso fue derivado al equipo de atención al cliente</p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  (click)="cerrarModalReclamo()"
+                  class="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+                  <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="p-6 space-y-4 overflow-y-auto text-xs text-center">
+                <div class="p-5 rounded-2xl bg-emerald-50 border border-emerald-100 space-y-2">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Código de Seguimiento</span>
+                  <p class="text-3xl font-extrabold font-mono text-emerald-800 tracking-wider">
+                    {{ tck.numeroTicket }}
+                  </p>
+                  <p class="text-emerald-700 text-xs">
+                    Puedes consultar el estado de este ticket en cualquier momento desde <strong>Mis tickets</strong>.
+                  </p>
+                </div>
+
+                <div class="text-left bg-slate-50 border border-slate-200/80 rounded-xl p-4 space-y-1.5">
+                  @if (tck.numeroPedido) {
+                    <p class="text-slate-700"><strong>Orden vinculada:</strong> <span class="font-mono text-blue-700 font-bold">#{{ tck.numeroPedido }}</span></p>
+                  }
+                  <p class="text-slate-700"><strong>Contacto:</strong> {{ tck.nombreContacto }}</p>
+                  @if (tck.emailContacto) {
+                    <p class="text-slate-700"><strong>Correo:</strong> {{ tck.emailContacto }}</p>
+                  }
+                  <p class="text-slate-700"><strong>Motivo:</strong> {{ tck.asunto }}</p>
+                </div>
+              </div>
+
+              <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/80 flex items-center justify-end shrink-0">
+                <button
+                  type="button"
+                  (click)="cerrarModalReclamo()"
+                  class="w-full sm:w-auto px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-md transition cursor-pointer">
+                  Ver en Mis Tickets
+                </button>
+              </div>
+
+            } @else {
+
+              <!-- Formulario de Reclamo -->
+              <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <div class="p-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-100">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h3 class="text-base font-bold text-slate-900 tracking-tight">Reportar Problema / Reclamo</h3>
+                    <p class="text-xs text-slate-500">
+                      Soporte de {{ infoTenant()?.nombreComercial || tienda()?.nombreComercial || 'la tienda' }}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  (click)="cerrarModalReclamo()"
+                  class="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+                  <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Cuerpo del Formulario -->
+              <div class="p-6 space-y-4 overflow-y-auto text-xs">
+                @if (reclamoError()) {
+                  <div class="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-rose-700 flex items-center gap-2.5">
+                    <svg class="h-4 w-4 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                    </svg>
+                    <span>{{ reclamoError() }}</span>
+                  </div>
+                }
+
+                <!-- Selector de Pedido / Orden Opcional -->
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Vincular a un Pedido (Opcional)
+                  </label>
+                  <select
+                    [ngModel]="reclamoOrden()"
+                    (ngModelChange)="reclamoOrden.set($event)"
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-medium text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer text-xs">
+                    <option value="">Consulta general (Sin pedido específico)</option>
+                    @for (ped of pedidosEnCurso(); track ped.id) {
+                      <option [value]="ped.numeroPedido">#{{ ped.numeroPedido }} - {{ formatPrecio(ped.total) }} (En curso)</option>
+                    }
+                    @for (ped of pedidosHistorial(); track ped.id) {
+                      <option [value]="ped.numeroPedido">#{{ ped.numeroPedido }} - {{ formatPrecio(ped.total) }} (Entregado)</option>
+                    }
+                  </select>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      Nombre Completo *
+                    </label>
+                    <input
+                      type="text"
+                      [ngModel]="reclamoNombre()"
+                      (ngModelChange)="reclamoNombre.set($event)"
+                      placeholder="Tu nombre y apellido"
+                      class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      Correo Electrónico *
+                    </label>
+                    <input
+                      type="email"
+                      [ngModel]="reclamoEmail()"
+                      (ngModelChange)="reclamoEmail.set($event)"
+                      placeholder="correo@ejemplo.com"
+                      class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      Teléfono / WhatsApp
+                    </label>
+                    <input
+                      type="text"
+                      [ngModel]="reclamoTelefono()"
+                      (ngModelChange)="reclamoTelefono.set($event)"
+                      placeholder="Ej: +591 70000000"
+                      class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      Motivo / Asunto *
+                    </label>
+                    <select
+                      [ngModel]="reclamoMotivo()"
+                      (ngModelChange)="reclamoMotivo.set($event)"
+                      class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer text-xs">
+                      @for (opc of opcionesMotivo; track opc) {
+                        <option [value]="opc">{{ opc }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+
+                @if (reclamoMotivo() === 'Otro') {
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      Especifica el Motivo *
+                    </label>
+                    <input
+                      type="text"
+                      [ngModel]="reclamoOtroMotivo()"
+                      (ngModelChange)="reclamoOtroMotivo.set($event)"
+                      placeholder="Describe brevemente el motivo"
+                      class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs"
+                    />
+                  </div>
+                }
+
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Descripción del Problema *
+                  </label>
+                  <textarea
+                    rows="4"
+                    [ngModel]="reclamoDescripcion()"
+                    (ngModelChange)="reclamoDescripcion.set($event)"
+                    placeholder="Cuéntanos con el mayor detalle posible lo ocurrido..."
+                    class="w-full rounded-xl border border-slate-300 bg-white p-3 text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs"
+                  ></textarea>
+                </div>
+              </div>
+
+              <!-- Footer con botones -->
+              <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/80 flex items-center justify-end gap-3 shrink-0">
+                <button
+                  type="button"
+                  (click)="cerrarModalReclamo()"
+                  [disabled]="enviandoReclamo()"
+                  class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  (click)="enviarReclamoTicket()"
+                  [disabled]="enviandoReclamo()"
+                  class="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs px-4 py-2 shadow-sm transition disabled:opacity-50 cursor-pointer">
+                  @if (enviandoReclamo()) {
+                    <svg class="animate-spin h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                    </svg>
+                    <span>Enviando Reclamo...</span>
+                  } @else {
+                    <svg class="h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+                    </svg>
+                    <span>Enviar Reclamo</span>
+                  }
+                </button>
+              </div>
+
+            }
+          </div>
+        </div>
+      }
+
       <!-- ─── TOAST DISCRETO PRODUCTO AGREGADO ───────────────────────────── -->
       @if (tiendaService.toastMensaje()) {
         <div class="fixed bottom-6 right-6 z-50 flex items-center space-x-2.5 bg-slate-900/95 text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-2xl border border-slate-700 backdrop-blur-md animate-bounce">
@@ -1382,6 +1803,53 @@ export class CatalogoTiendaComponent implements OnInit {
   readonly pedidosHistorial = computed(() => {
     return this.pedidosLista().filter(p => ['ENTREGADO', 'CANCELADO'].includes(p.estado));
   });
+
+  // Estado de Tickets y Postventa
+  modalTicketsAbierto = signal<boolean>(false);
+  cargandoTickets = signal<boolean>(false);
+  misTickets = signal<TicketSoporte[]>([]);
+  filtroEstadoTicket = signal<'TODOS' | 'ABIERTO' | 'RESUELTO'>('TODOS');
+
+  readonly conteoTicketsAbiertos = computed(() => {
+    return this.misTickets().filter(t => ['ABIERTO', 'EN_PROCESO'].includes(t.estado)).length;
+  });
+
+  readonly conteoTicketsResueltos = computed(() => {
+    return this.misTickets().filter(t => ['RESUELTO', 'CERRADO'].includes(t.estado)).length;
+  });
+
+  readonly ticketsFiltrados = computed(() => {
+    const f = this.filtroEstadoTicket();
+    if (f === 'ABIERTO') {
+      return this.misTickets().filter(t => ['ABIERTO', 'EN_PROCESO'].includes(t.estado));
+    }
+    if (f === 'RESUELTO') {
+      return this.misTickets().filter(t => ['RESUELTO', 'CERRADO'].includes(t.estado));
+    }
+    return this.misTickets();
+  });
+
+  // Modal Reportar Problema / Reclamo ("Tengo un problema")
+  isModalReclamoOpen = signal<boolean>(false);
+  ticketGenerado = signal<TicketSoporte | null>(null);
+  enviandoReclamo = signal<boolean>(false);
+  reclamoError = signal<string | null>(null);
+  reclamoOrden = signal<string>('');
+  reclamoNombre = signal<string>('');
+  reclamoEmail = signal<string>('');
+  reclamoTelefono = signal<string>('');
+  reclamoMotivo = signal<string>('Demora en entrega');
+  reclamoOtroMotivo = signal<string>('');
+  reclamoDescripcion = signal<string>('');
+  opcionesMotivo = [
+    'Demora en entrega',
+    'Producto dañado / defectuoso',
+    'Producto incorrecto',
+    'Paquete no recibido',
+    'Consulta sobre garantía',
+    'Facturación o cobro',
+    'Otro'
+  ];
 
   readonly tienda = this.tiendaService.tiendaInfo;
   readonly infoTenant = this.tiendaService.infoTenant;
@@ -1726,6 +2194,9 @@ export class CatalogoTiendaComponent implements OnInit {
     this.menuCuentaAbierto.set(false);
     this.modalPedidosAbierto.set(false);
     this.modalDatosAbierto.set(false);
+    this.modalTicketsAbierto.set(false);
+    this.isModalReclamoOpen.set(false);
+    this.ticketGenerado.set(null);
     this.pedidoSeleccionado.set(null);
   }
 
@@ -1821,6 +2292,123 @@ export class CatalogoTiendaComponent implements OnInit {
 
   cerrarDetallePedido(): void {
     this.pedidoSeleccionado.set(null);
+  }
+
+  abrirMisTickets(): void {
+    this.menuCuentaAbierto.set(false);
+    this.modalTicketsAbierto.set(true);
+    this.cargarMisTickets();
+  }
+
+  cargarMisTickets(): void {
+    this.cargandoTickets.set(true);
+    this.clienteAuthService.listarTickets(this.slugActual()).subscribe({
+      next: (tickets) => {
+        this.misTickets.set(tickets || []);
+        this.cargandoTickets.set(false);
+      },
+      error: (err) => {
+        console.error('Error al cargar tickets del cliente:', err);
+        this.cargandoTickets.set(false);
+      }
+    });
+  }
+
+  abrirModalReclamo(ordenDefault?: string): void {
+    this.ticketGenerado.set(null);
+    this.reclamoError.set(null);
+    const cliente = this.clienteAuthService.currentCliente();
+    this.reclamoNombre.set(cliente?.nombre || '');
+    this.reclamoEmail.set(cliente?.email || '');
+    this.reclamoTelefono.set(cliente?.telefono || '');
+    this.reclamoOrden.set(ordenDefault || '');
+    this.reclamoMotivo.set('Demora en entrega');
+    this.reclamoOtroMotivo.set('');
+    this.reclamoDescripcion.set('');
+    this.isModalReclamoOpen.set(true);
+  }
+
+  cerrarModalReclamo(): void {
+    const habiaTicket = this.ticketGenerado() !== null;
+    this.isModalReclamoOpen.set(false);
+    this.ticketGenerado.set(null);
+    this.reclamoError.set(null);
+    if (habiaTicket) {
+      this.cargarMisTickets();
+    }
+  }
+
+  enviarReclamoTicket(): void {
+    if (!this.reclamoNombre().trim()) {
+      this.reclamoError.set('El nombre completo es obligatorio.');
+      return;
+    }
+    if (!this.reclamoEmail().trim() || !this.reclamoEmail().includes('@')) {
+      this.reclamoError.set('Ingresa un correo electrónico válido.');
+      return;
+    }
+    const motivoFinal = this.reclamoMotivo() === 'Otro'
+      ? (this.reclamoOtroMotivo().trim() || 'Otro reclamo')
+      : this.reclamoMotivo();
+
+    if (!this.reclamoDescripcion().trim()) {
+      this.reclamoError.set('Por favor describe el inconveniente presentado.');
+      return;
+    }
+
+    this.enviandoReclamo.set(true);
+    this.reclamoError.set(null);
+
+    const payload = {
+      numeroPedido: this.reclamoOrden().trim() || undefined,
+      nombreContacto: this.reclamoNombre().trim(),
+      emailContacto: this.reclamoEmail().trim(),
+      telefonoContacto: this.reclamoTelefono().trim() || undefined,
+      asunto: motivoFinal,
+      descripcion: this.reclamoDescripcion().trim()
+    };
+
+    this.clienteAuthService.crearTicket(payload, this.slugActual()).subscribe({
+      next: (ticket) => {
+        this.enviandoReclamo.set(false);
+        this.ticketGenerado.set(ticket);
+        this.cargarMisTickets();
+      },
+      error: (err) => {
+        this.enviandoReclamo.set(false);
+        this.reclamoError.set(err.error?.detail || err.error?.message || 'Error al registrar tu ticket. Intenta nuevamente.');
+      }
+    });
+  }
+
+  getTicketEstadoLabel(estado: string): string {
+    switch (estado?.toUpperCase()) {
+      case 'ABIERTO':
+        return 'Abierto';
+      case 'EN_PROCESO':
+        return 'En Proceso';
+      case 'RESUELTO':
+        return 'Resuelto';
+      case 'CERRADO':
+        return 'Cerrado';
+      default:
+        return estado;
+    }
+  }
+
+  getTicketEstadoClase(estado: string): string {
+    switch (estado?.toUpperCase()) {
+      case 'ABIERTO':
+        return 'bg-amber-100 text-amber-800 border-amber-200';
+      case 'EN_PROCESO':
+        return 'bg-blue-100 text-blue-800 border-blue-200';
+      case 'RESUELTO':
+        return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      case 'CERRADO':
+        return 'bg-slate-100 text-slate-800 border-slate-200';
+      default:
+        return 'bg-slate-100 text-slate-800 border-slate-200';
+    }
   }
 
   getEstadoBadgeClase(estado: string): string {

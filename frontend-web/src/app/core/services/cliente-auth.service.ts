@@ -11,6 +11,7 @@ import {
   RegistroClienteRequest,
   PageResponse
 } from '../models/cliente.models';
+import { TicketSoporte } from '../models/soporte.models';
 
 const API_BASE = 'http://localhost:8080/api';
 
@@ -224,6 +225,26 @@ export class ClienteAuthService {
   obtenerDetallePedido(pedidoId: string, slug?: string): Observable<ClientePedidoDetalle> {
     const cleanSlug = slug ? slug.trim().toLowerCase() : this.currentSlug();
     return this.http.get<ClientePedidoDetalle>(`${API_BASE}/cliente/pedidos/${pedidoId}`, {
+      headers: this.getAuthHeaders(cleanSlug)
+    });
+  }
+
+  /**
+   * Obtiene el historial de tickets de soporte e incidencias levantados por el cliente autenticado.
+   */
+  listarTickets(slug?: string): Observable<TicketSoporte[]> {
+    const cleanSlug = slug ? slug.trim().toLowerCase() : this.currentSlug();
+    return this.http.get<TicketSoporte[]>(`${API_BASE}/cliente/tickets`, {
+      headers: this.getAuthHeaders(cleanSlug)
+    });
+  }
+
+  /**
+   * Registra un nuevo reclamo o ticket de soporte para el cliente autenticado.
+   */
+  crearTicket(req: any, slug?: string): Observable<TicketSoporte> {
+    const cleanSlug = slug ? slug.trim().toLowerCase() : this.currentSlug();
+    return this.http.post<TicketSoporte>(`${API_BASE}/cliente/tickets`, req, {
       headers: this.getAuthHeaders(cleanSlug)
     });
   }
