@@ -1,0 +1,72 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import '../models/sucursal.dart';
+import 'storage_service.dart';
+import 'util_service.dart';
+
+class SucursalService {
+  static final String sucursalUrl =
+      '${UtilService.baseUrl}/admin/sucursales';
+
+  Future<List<Sucursal>> getSucursales() async {
+    final token = await StorageService.getValidToken();
+
+    if (token == null) {
+      throw Exception('Sesión expirada. Inicie sesión nuevamente.');
+    }
+
+    final url = Uri.parse(sucursalUrl);
+
+    final response = await http.get(
+      url,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    if (response.statusCode == 200) {
+      final List<dynamic> data = jsonDecode(response.body);
+      return data.map((item) => Sucursal.fromJson(item)).toList();
+    }
+
+    if (response.statusCode == 401) {
+      throw Exception('No autorizado. Inicie sesión nuevamente.');
+    }
+
+    throw Exception(
+      'Error al obtener sucursales: ${response.statusCode}',
+    );
+  }
+
+  Future<Sucursal> toggleActivo(String id) async {
+    final token = await StorageService.getValidToken();
+
+    if (token == null) {
+      throw Exception('Sesión expirada. Inicie sesión nuevamente.');
+    }
+
+    final url = Uri.parse('$sucursalUrl/$id/toggle-activo');
+
+    final response = await http.patch(
+      url,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    if (response.statusCode == 200) {
+      final dynamic data = jsonDecode(response.body);
+      return Sucursal.fromJson(data);
+    }
+
+    if (response.statusCode == 401) {
+      throw Exception('No autorizado. Inicie sesión nuevamente.');
+    }
+
+    throw Exception(
+      'Error al actualizar sucursal: ${response.statusCode}',
+    );
+  }
+}
