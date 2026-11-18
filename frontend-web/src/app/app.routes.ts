@@ -146,6 +146,14 @@ export const routes: Routes = [
                     ),
             },
             {
+                // /admin/pos — Terminal Punto de Venta (POS) Universal
+                path: 'pos',
+                loadComponent: () =>
+                    import('./features/admin/pos/pos-terminal/pos-terminal.component').then(
+                        m => m.PosTerminalComponent
+                    ),
+            },
+            {
                 // /admin/clientes — Módulo de Clientes & Compradores
                 path: 'clientes',
                 loadComponent: () =>

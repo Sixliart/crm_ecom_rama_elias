@@ -15,7 +15,7 @@ import { TenantGuideChatbotComponent } from '../../admin/guide-chatbot/tenant-gu
 interface NavItem {
   label: string;
   route: string;
-  icon: 'dashboard' | 'crm' | 'crm-leads' | 'pipeline' | 'catalog' | 'orders' | 'customers' | 'users' | 'settings' | 'audit' | 'roles' | 'analytics' | 'support' | 'import' | 'theme';
+  icon: 'dashboard' | 'crm' | 'crm-leads' | 'pipeline' | 'catalog' | 'pos' | 'orders' | 'customers' | 'users' | 'settings' | 'audit' | 'roles' | 'analytics' | 'support' | 'import' | 'theme';
   permisoRequerido?: string;  // Permiso requerido para ver este item
 }
 
@@ -37,6 +37,7 @@ const NAV_TENANT: NavItem[] = [
   { label: 'CRM & Prospectos', route: '/admin/crm/leads', icon: 'crm-leads', permisoRequerido: 'crm_leads.view' },
   { label: 'Pipeline de Ventas', route: '/admin/crm/oportunidades', icon: 'pipeline', permisoRequerido: 'pipeline.view' },
   { label: 'Catálogo & Stock', route: '/admin/catalogo', icon: 'catalog', permisoRequerido: 'catalog.view' },
+  { label: 'Punto de Venta (POS)', route: '/admin/pos', icon: 'pos' },
   { label: 'Ventas & Pedidos', route: '/admin/pedidos', icon: 'orders' },
   { label: 'Clientes', route: '/admin/clientes', icon: 'customers' },
   { label: 'Soporte & Tickets', route: '/admin/soporte', icon: 'support' },
