@@ -9,8 +9,9 @@ import {
   IniciarPagoQRResponse,
   EstadoPagoQRResponse
 } from '../models/onboarding.models';
+import { API_BASE_V1 } from '../util';
 
-const API_BASE = 'http://localhost:8080/api/v1/public/onboarding';
+const API_BASE = `${API_BASE_V1}/public/onboarding`;
 
 /**
  * Servicio para el flujo público de registro Self-Service (Onboarding).

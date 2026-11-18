@@ -253,6 +253,15 @@ export const routes: Routes = [
                     ),
             },
             {
+                // /admin/backups — módulo de Backups
+                path: 'backups',
+                canActivate: [superAdminGuard],
+                loadComponent: () =>
+                    import('./features/backups/backups.component').then(
+                        m => m.BackupsComponent
+                    ),
+            },
+            {
                 path: '',
                 redirectTo: 'dashboard',
                 pathMatch: 'full',

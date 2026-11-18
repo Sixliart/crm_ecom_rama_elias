@@ -7,8 +7,9 @@ import {
   NivelPermisoCampo,
   PermisoCampoItem
 } from '../models/permiso-campo.models';
+import { API_BASE_GLOGAL } from '../util';
 
-const API_URL = 'http://localhost:8080/api/permisos/campos';
+const API_URL = `${API_BASE_GLOGAL}/api/permisos/campos`;
 
 @Injectable({
   providedIn: 'root'

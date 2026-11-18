@@ -71,6 +71,7 @@ public class SecurityConfig {
                                 .hasAnyRole("ADMIN_EMPRESA", "VENDEDOR", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/admin/importacion", "/api/v1/admin/importacion/**")
                                 .hasRole("ADMIN_EMPRESA")
+                        .requestMatchers("/api/v1/backups").hasRole("SUPER_ADMIN")
                         .requestMatchers("/api/admin/**", "/api/v1/admin/**").hasAnyRole("ADMIN_EMPRESA", "SUPER_ADMIN", "VENDEDOR")
                         .anyRequest().authenticated())
 
@@ -86,12 +87,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOriginPatterns(List.of(
-                "http://localhost:[*]",
-                "http://127.0.0.1:[*]",
-                "http://localhost:4200",
-                "http://127.0.0.1:4200"
-        ));
+        config.setAllowedOriginPatterns(List.of("*"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"));
         config.setAllowedHeaders(List.of("*"));
         config.setExposedHeaders(List.of("Authorization", "X-Tenant-Id", "X-Session-Token", "X-Tenant-Subdomain", "Content-Disposition"));

@@ -9,10 +9,11 @@ import {
   ReporteRespuesta,
   ReporteConsultaParametros
 } from '../models/reporte.models';
+import { API_BASE_V1 } from '../util';
 
-const API_BASE = 'http://localhost:8080/api/v1/admin/reportes';
-const API_ASISTENTE = 'http://localhost:8080/api/reportes';
-const API_DEMO = 'http://localhost:8080/api/v1/admin/demo-data';
+const API_BASE = `${API_BASE_V1}/admin/reportes`;
+const API_ASISTENTE = `${API_BASE_V1}/reportes`;
+const API_DEMO = `${API_BASE_V1}/admin/demo-data`;
 
 /**
  * Servicio Angular para el consumo del Módulo 7 de Reportes y Analítica Comercial.

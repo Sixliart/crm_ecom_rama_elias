@@ -2,8 +2,9 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { InteraccionCRM, InteraccionCreateRequest } from '../models/crm.models';
+import { API_BASE_V1 } from '../util';
 
-const API_BASE = 'http://localhost:8080/api/v1/crm/interacciones';
+const API_BASE = `${API_BASE_V1}/crm/interacciones`;
 
 /**
  * Servicio para consumir los endpoints de la Bitácora Comercial (InteraccionCRM).

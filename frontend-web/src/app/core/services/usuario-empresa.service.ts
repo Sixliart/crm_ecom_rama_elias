@@ -2,8 +2,9 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { UsuarioColaborador, UsuarioCreateRequest } from '../models/usuario.models';
+import { API_BASE_V1 } from '../util';
 
-const API_URL = 'http://localhost:8080/api/v1/admin/usuarios';
+const API_URL = `${API_BASE_V1}/admin/usuarios`;
 
 @Injectable({
     providedIn: 'root'

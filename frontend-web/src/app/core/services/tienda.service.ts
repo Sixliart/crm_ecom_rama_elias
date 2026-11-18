@@ -15,8 +15,9 @@ import {
   RastreoPedidoPublico
 } from '../models/tienda.models';
 import { TenantBrandingService } from './tenant-branding.service';
+import { API_BASE_V1 } from '../util';
 
-const API_BASE = 'http://localhost:8080/api/v1/tienda';
+const API_BASE = `${API_BASE_V1}/tienda`;
 
 @Injectable({
   providedIn: 'root'

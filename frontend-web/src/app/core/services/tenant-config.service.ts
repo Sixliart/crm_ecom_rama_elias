@@ -9,10 +9,11 @@ import {
   DEFAULT_MONEDA,
   THEME_STORAGE_KEYS
 } from './tenant-branding.service';
+import { API_BASE_V1 } from '../util';
 
 export { DEFAULT_PRIMARY, DEFAULT_SECONDARY, DEFAULT_MONEDA };
 
-const API_BASE = 'http://localhost:8080/api/v1/admin/tenant/configuracion';
+const API_BASE = `${API_BASE_V1}/admin/tenant/configuracion`;
 const THEME_STORAGE_KEY = THEME_STORAGE_KEYS.THEME_CUSTOM;
 
 /**

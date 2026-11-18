@@ -8,8 +8,9 @@ import {
   ClienteAdminCreateRequest,
   ClienteAdminUpdateRequest
 } from '../models/cliente-admin.models';
+import { API_BASE_V1 } from '../util';
 
-const API_BASE = 'http://localhost:8080/api/v1/admin/clientes';
+const API_BASE = `${API_BASE_V1}/admin/clientes`;
 
 @Injectable({ providedIn: 'root' })
 export class ClienteAdminService {

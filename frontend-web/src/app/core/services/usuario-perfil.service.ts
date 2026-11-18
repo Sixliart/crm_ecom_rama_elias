@@ -3,8 +3,9 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { UsuarioPerfil, UsuarioPerfilUpdate, CambiarPassword } from '../models/perfil-config.models';
 import { AuthService } from './auth.service';
+import { API_BASE_V1 } from '../util';
 
-const API_BASE = 'http://localhost:8080/api/v1/usuarios/me';
+const API_BASE = `${API_BASE_V1}/usuarios/me`;
 
 /**
  * Servicio para consultar y actualizar el perfil del usuario autenticado,

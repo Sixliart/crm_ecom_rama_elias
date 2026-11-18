@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { API_BASE_V1 } from '../util';
 
 export interface ConfiguracionChatbotResponse {
   id: string;
@@ -36,7 +37,7 @@ export interface FaqTenantCreateRequest {
   activo?: boolean;
 }
 
-const API_BASE = 'http://localhost:8080/api/v1/admin/chatbot';
+const API_BASE = `${API_BASE_V1}/admin/chatbot`;
 
 @Injectable({
   providedIn: 'root'

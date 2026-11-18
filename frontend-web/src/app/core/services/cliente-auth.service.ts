@@ -12,8 +12,9 @@ import {
   PageResponse
 } from '../models/cliente.models';
 import { TicketSoporte } from '../models/soporte.models';
+import { API_BASE_V1 } from '../util';
 
-const API_BASE = 'http://localhost:8080/api';
+const API_BASE = API_BASE_V1;
 
 @Injectable({
   providedIn: 'root'

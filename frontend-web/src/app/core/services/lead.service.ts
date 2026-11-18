@@ -7,8 +7,9 @@ import {
   LeadConvertirRequest,
   LeadCreateRequest,
 } from '../models/crm.models';
+import { API_BASE_V1 } from '../util';
 
-const API_BASE = 'http://localhost:8080/api/v1/crm/leads';
+const API_BASE = `${API_BASE_V1}/crm/leads`;
 
 /**
  * Servicio para consumir los endpoints del módulo CRM – Leads.

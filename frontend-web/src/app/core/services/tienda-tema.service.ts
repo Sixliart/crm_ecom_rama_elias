@@ -2,9 +2,10 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { TiendaTema, ImagenUploadResponse, TEMA_DEFAULT } from '../models/tienda-tema.models';
+import { API_BASE_GLOGAL } from '../util';
 
-const API_ADMIN = 'http://localhost:8080/api/admin/tema';
-const API_PUBLIC = 'http://localhost:8080/api/public/tiendas';
+const API_ADMIN = `${API_BASE_GLOGAL}/api/admin/tema`;
+const API_PUBLIC = `${API_BASE_GLOGAL}/api/public/tiendas`;
 
 @Injectable({
   providedIn: 'root'
@@ -23,7 +24,7 @@ export class TiendaTemaService {
     if (!url || !url.trim()) return null;
     const trimmed = url.trim();
     if (trimmed.startsWith('/uploads/')) {
-      return `http://localhost:8080${trimmed}`;
+      return `${API_BASE_GLOGAL}${trimmed}`;
     }
     return trimmed;
   }

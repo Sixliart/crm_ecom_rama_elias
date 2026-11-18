@@ -8,6 +8,7 @@ import {
   TicketUpdateRequest,
   TicketMetricas
 } from '../models/soporte.models';
+import { API_BASE_V1 } from '../util';
 
 export interface PageResponse<T> {
   content: T[];
@@ -17,8 +18,8 @@ export interface PageResponse<T> {
   number: number;
 }
 
-const API_ADMIN = 'http://localhost:8080/api/v1/admin/soporte';
-const API_TIENDA = 'http://localhost:8080/api/v1/tienda';
+const API_ADMIN = `${API_BASE_V1}/admin/soporte`;
+const API_TIENDA = `${API_BASE_V1}/tienda`;
 
 @Injectable({
   providedIn: 'root'

@@ -15,7 +15,7 @@ import { TenantGuideChatbotComponent } from '../../admin/guide-chatbot/tenant-gu
 interface NavItem {
   label: string;
   route: string;
-  icon: 'dashboard' | 'crm' | 'crm-leads' | 'pipeline' | 'catalog' | 'pos' | 'orders' | 'customers' | 'users' | 'settings' | 'audit' | 'roles' | 'analytics' | 'support' | 'import' | 'theme';
+  icon: 'backups' | 'dashboard' | 'crm' | 'crm-leads' | 'pipeline' | 'catalog' | 'pos' | 'orders' | 'customers' | 'users' | 'settings' | 'audit' | 'roles' | 'analytics' | 'support' | 'import' | 'theme';
   permisoRequerido?: string;  // Permiso requerido para ver este item
 }
 
@@ -30,6 +30,7 @@ const NAV_SUPER_ADMIN: NavItem[] = [
   { label: 'Roles y Permisos', route: '/admin/roles', icon: 'roles' },
   { label: 'Configuración', route: '/admin/config', icon: 'settings' },
   { label: 'Bitácora Global', route: '/admin/auditoria', icon: 'audit' },
+  { label: 'Backups', route: '/admin/backups', icon: 'backups' },
 ];
 
 const NAV_TENANT: NavItem[] = [

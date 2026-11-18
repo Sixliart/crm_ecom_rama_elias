@@ -9,8 +9,9 @@ import {
   SimularPagoSaaSRequest,
 } from '../models/saas.models';
 import { Tenant } from '../models/tenant.models';
+import { API_BASE_V1 } from '../util';
 
-const API_BASE = 'http://localhost:8080/api/v1';
+const API_BASE = API_BASE_V1;
 
 @Injectable({ providedIn: 'root' })
 export class SaasService {

@@ -1,0 +1,272 @@
+<div class="max-w-7xl mx-auto px-8 py-6 space-y-6">
+
+  <!-- ── CABECERA DE SECCIÓN ── -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-6">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900">
+        Backups
+      </h1>
+      <p class="mt-1 max-w-xl text-sm text-slate-500">
+        Administra los backups de la base de datos.
+      </p>
+    </div>
+
+    <button
+      id="btn-nueva-backup"
+      type="button"
+      class="inline-flex shrink-0 items-center gap-2 rounded-lg
+             bg-brand-primary px-4 py-2.5
+             text-sm font-medium text-white
+             shadow-sm
+             transition-opacity duration-150 hover:opacity-90
+             focus-visible:outline focus-visible:outline-2
+             focus-visible:outline-offset-2 focus-visible:outline-brand-primary
+             active:scale-95"
+      (click)="crearBackup()"
+      aria-label="Crear nuevo backup">
+      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+           stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+      </svg>
+      Crear Backup
+    </button>
+  </div>
+
+  @if (errorMessage()) {
+    <div
+      role="alert"
+      class="flex items-start gap-3 rounded-xl border border-red-200
+             bg-red-50 px-4 py-3 text-sm text-red-700">
+      <svg class="mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24"
+           stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round"
+              d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+      </svg>
+      <span>{{ errorMessage() }}</span>
+    </div>
+  }
+  @if (successMessage()) {
+    <div
+      role="alert"
+      class="flex items-start gap-3 rounded-xl border border-green-200
+             bg-green-50 px-4 py-3 text-sm text-green-700">
+      <svg class="mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24"
+           stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round"
+              d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+      </svg>
+      <span>{{ successMessage() }}</span>
+    </div>
+  }
+
+  <!-- Tabla -->
+  <section
+    aria-labelledby="tabla-empresas-titulo"
+    class="border border-slate-200/80 rounded-xl bg-white shadow-sm overflow-hidden">
+
+    <!-- Cabecera de la card -->
+    <div class="border-b border-slate-100 px-5 py-4">
+      <h2 id="tabla-empresas-titulo"
+          class="text-sm font-semibold text-slate-700">
+        Backups Resgistrados
+      </h2>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-100"
+             aria-label="Lista de empresas SaaS">
+
+        <!-- ── Cabecera de tabla ── -->
+        <thead class="bg-slate-50/75">
+          <tr>
+            <th scope="col"
+                class="py-3 pl-5 pr-3 text-left text-xs font-semibold
+                       uppercase tracking-wider text-slate-500">
+              Backup
+            </th>
+            <th scope="col"
+                class="px-3 py-3 text-left text-xs font-semibold
+                       uppercase tracking-wider text-slate-500">
+              Fecha
+            </th>
+            <th scope="col"
+                class="px-3 py-3 text-left text-xs font-semibold
+                       uppercase tracking-wider text-slate-500">
+              Tamaño
+            </th>
+            <th scope="col"
+              class="px-3 py-3 text-left text-xs font-semibold
+                     uppercase tracking-wider text-slate-500">
+            </th>
+          </tr>
+        </thead>
+
+        <tbody class="divide-y divide-slate-100 bg-white">
+
+          <!-- ── SKELETON LOADER ── -->
+          @if (isLoading()) {
+            @for (row of [1, 2, 3]; track row) {
+              <tr class="animate-pulse">
+                <td class="py-4 pl-5 pr-3">
+                  <div class="flex items-center gap-3">
+                    <div class="h-9 w-9 rounded-xl bg-slate-200"></div>
+                    <div class="space-y-1.5">
+                      <div class="h-3 w-32 rounded bg-slate-200"></div>
+                      <div class="h-2.5 w-20 rounded bg-slate-100"></div>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-3 py-4">
+                  <div class="h-6 w-40 rounded-full bg-slate-200"></div>
+                </td>
+                <td class="px-3 py-4">
+                  <div class="h-3 w-24 rounded bg-slate-200"></div>
+                </td>
+                <td class="px-3 py-4">
+                  <div class="h-6 w-20 rounded-full bg-slate-200"></div>
+                </td>
+              </tr>
+            }
+          }
+
+          <!-- ── FILAS DE DATOS ── -->
+          @if (!isLoading()) {
+            @for (backup of backups(); track backup.name) {
+              <tr class="group transition-colors duration-100 hover:bg-slate-50">
+
+                <!-- nombre -->
+                <td class="whitespace-nowrap py-4 pl-5 pr-3">
+                  <div class="flex items-center gap-3">
+                    <div class="min-w-0">
+                      <p class="truncate text-sm font-semibold text-slate-900">
+                        {{ backup.name }}
+                      </p>
+                    </div>
+                  </div>
+                </td>
+
+                <!-- fecha -->
+                <td class="whitespace-nowrap px-3 py-4">
+                  <span class="inline-flex items-center gap-1 rounded-full
+                               bg-slate-100 px-3 py-1 text-xs font-mono
+                               font-medium text-slate-700 ring-1 ring-slate-200">
+                    {{ backup.lastModified }}
+                  </span>
+                </td>
+
+                <!-- tamaño -->
+                <td class="whitespace-nowrap px-3 py-4">
+                  <span class="text-sm font-medium text-slate-700">
+                    {{ backup.sizeBytes }} Bytes
+                  </span>
+                </td>
+                <!-- Acciones -->
+                <td class="whitespace-nowrap pl-3 pr-5 py-4 text-right space-x-2">
+                  <!-- Botón Roll-back -->
+                  <button
+                    type="button"
+                    class="rounded-lg px-3 py-1.5 text-xs font-medium
+                            text-amber-600 ring-1 ring-amber-200
+                            transition-all duration-150
+                            hover:bg-amber-550/10 hover:bg-amber-50 hover:ring-amber-300
+                            focus-visible:outline focus-visible:outline-2
+                            focus-visible:outline-offset-2 focus-visible:outline-amber-600"
+                    (click)="openConfirmDialog('restore',backup.name)"
+                    [attr.aria-label]="'Restaurar backup ' + backup.name">
+                    rollback
+                  </button>
+
+                  <!-- Botón Eliminar -->
+                  <button
+                    type="button"
+                    class="rounded-lg px-3 py-1.5 text-xs font-medium
+                            text-rose-600 ring-1 ring-rose-200
+                            transition-all duration-150
+                            hover:bg-rose-50 hover:ring-rose-300
+                            focus-visible:outline focus-visible:outline-2
+                            focus-visible:outline-offset-2 focus-visible:outline-rose-600"
+                    (click)="openConfirmDialog('delete',backup.name)"
+                    [attr.aria-label]="'Eliminar backup ' + backup.name">
+                    eliminar
+                  </button>
+                </td>
+              </tr>
+            }
+
+            <!-- ── ESTADO VACÍO ── -->
+            @if (backups().length === 0) {
+              <tr>
+                <td colspan="6" class="py-16 text-center">
+                  <div class="mx-auto max-w-sm">
+                    <!-- Icono ilustrativo -->
+                    <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center
+                                rounded-2xl bg-slate-100">
+                      <svg class="h-8 w-8 text-slate-400" fill="none" viewBox="0 0 24 24"
+                           stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"/>
+                      </svg>
+                    </div>
+                    <p class="text-base font-semibold text-slate-700">
+                      Sin backups
+                    </p>
+                    <p class="mt-1 text-sm text-slate-400">
+                      Aún no hay backups. Crea una copia de seguridad.
+                    </p>
+                    <button
+                      type="button"
+                      class="mt-4 text-sm font-medium text-brand-primary
+                             hover:underline focus-visible:outline-none
+                             focus-visible:underline"
+                      (click)="crearBackup()">
+                      + Crear primer backup
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Footer de la card -->
+    @if (!isLoading() && backups().length > 0) {
+      <div class="border-t border-slate-100 px-5 py-3">
+        <p class="text-xs text-slate-400">
+          {{ backups().length }} backup{{ backups().length !== 1 ? 's' : '' }}
+          registrado{{ backups().length !== 1 ? 's' : '' }}
+        </p>
+      </div>
+    }
+
+    @if (showConfirmModal()) {
+      <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm transition-opacity">
+        <div class="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-xl ring-1 ring-slate-900/10">
+
+          <div class="flex items-center space-x-3">
+            <h3 class="text-lg font-semibold text-slate-900">{{ modalTitle() }}</h3>
+          </div>
+          <p class="mt-3 text-sm text-slate-600">
+            {{ modalDescription() }}
+          </p>
+          <div class="mt-6 flex justify-end space-x-3">
+            <button
+              type="button"
+              class="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50 transition-colors"
+              (click)="closeConfirmDialog()">
+              Cancelar
+            </button>
+            <button
+              type="button"
+              class="bg-rose-600 hover:bg-rose-700 rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors"
+              (click)="onConfirmAction()">
+              Confirmar
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  </section>
+</div><!-- /contenedor raíz -->

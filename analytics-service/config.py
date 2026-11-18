@@ -21,11 +21,6 @@ class Settings(BaseSettings):
         return f"postgresql+psycopg2://{self.DB_USER}:{self.DB_PASSWORD}@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
     
     # CORS
-    CORS_ORIGINS: list[str] = [
-        "http://localhost:4200",
-        "http://localhost:8080",
-        "http://127.0.0.1:4200",
-        "http://127.0.0.1:8080",
-    ]
+    CORS_ORIGINS: list[str] = ["*"]
 
 settings = Settings()

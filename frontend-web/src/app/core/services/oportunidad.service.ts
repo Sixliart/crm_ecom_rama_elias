@@ -7,8 +7,9 @@ import {
   Oportunidad,
   OportunidadCreateRequest,
 } from '../models/crm.models';
+import { API_BASE_V1 } from '../util';
 
-const API_BASE = 'http://localhost:8080/api/v1/crm/oportunidades';
+const API_BASE = `${API_BASE_V1}/crm/oportunidades`;
 
 /**
  * Servicio para consumir los endpoints del módulo CRM – Oportunidades (Pipeline Kanban).

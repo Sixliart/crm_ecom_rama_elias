@@ -2,8 +2,9 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { PedidoList, PedidoDetail, PedidoCreateRequest, EnvioUpdateRequest } from '../models/pedido.models';
+import { API_BASE_V1 } from '../util';
 
-const API_BASE = 'http://localhost:8080/api/v1/admin/pedidos';
+const API_BASE = `${API_BASE_V1}/admin/pedidos`;
 
 @Injectable({
   providedIn: 'root'

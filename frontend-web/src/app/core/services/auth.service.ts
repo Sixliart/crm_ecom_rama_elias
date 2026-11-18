@@ -5,8 +5,9 @@ import { Observable, tap, filter } from 'rxjs';
 import { AuthResponse, LoginRequest, UserSession, VerificacionEmailResponse } from '../models/auth.models';
 import { TenantBrandingService } from './tenant-branding.service';
 import { PermisoCampoService } from './permiso-campo.service';
+import { API_BASE_V1 } from '../util';
 
-const API_URL = 'http://localhost:8080/api/v1/auth';
+const API_URL = `${API_BASE_V1}/auth`;
 const TOKEN_KEY = 'auth_token';
 const SESSION_KEY = 'user_session';
 
@@ -169,7 +170,7 @@ export class AuthService {
    * Verifica la dirección de correo electrónico mediante el token público.
    */
   verificarEmail(token: string): Observable<VerificacionEmailResponse> {
-    return this.http.get<VerificacionEmailResponse>('http://localhost:8080/api/v1/public/auth/verify-email', {
+    return this.http.get<VerificacionEmailResponse>(`${API_BASE_V1}/public/auth/verify-email`, {
       params: { token }
     });
   }
@@ -178,7 +179,7 @@ export class AuthService {
    * Solicita el reenvío de un enlace de verificación de correo vía Mailtrap.
    */
   reenviarVerificacion(email: string): Observable<VerificacionEmailResponse> {
-    return this.http.post<VerificacionEmailResponse>('http://localhost:8080/api/v1/public/auth/resend-verification', {
+    return this.http.post<VerificacionEmailResponse>(`${API_BASE_V1}/public/auth/resend-verification`, {
       email
     });
   }

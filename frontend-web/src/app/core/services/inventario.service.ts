@@ -23,8 +23,9 @@ import {
   TransferenciaStockRequest,
   TransferenciaStockResponse,
 } from '../models/inventario.models';
+import { API_BASE_GLOGAL, API_BASE_V1 } from '../util';
 
-const BASE = 'http://localhost:8080/api/v1/admin';
+const BASE = `${API_BASE_V1}/admin`;
 
 /**
  * Servicio HTTP para el Módulo 4: Catálogo e Inventario Multi-Sucursal.
@@ -125,12 +126,12 @@ export class InventarioService {
       return trimmed;
     }
     if (trimmed.startsWith('/uploads/')) {
-      return `http://localhost:8080${trimmed}`;
+      return `${API_BASE_GLOGAL}${trimmed}`;
     }
     if (trimmed.startsWith('uploads/')) {
-      return `http://localhost:8080/${trimmed}`;
+      return `${API_BASE_GLOGAL}/${trimmed}`;
     }
-    return `http://localhost:8080/${trimmed}`;
+    return `${API_BASE_GLOGAL}/${trimmed}`;
   }
 
   /**

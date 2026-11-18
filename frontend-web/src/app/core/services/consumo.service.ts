@@ -2,8 +2,9 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { TenantConsumo } from '../models/consumo.models';
+import { API_BASE_V1 } from '../util';
 
-const API_BASE = 'http://localhost:8080/api/v1/admin/tenant';
+const API_BASE = `${API_BASE_V1}/admin/tenant`;
 
 /**
  * Servicio para consultar el consumo de recursos del tenant autenticado.

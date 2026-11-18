@@ -6,8 +6,9 @@ import {
   ResultadoImportacionResponse,
   HistorialImportacion,
 } from '../models/importacion.models';
+import { API_BASE_V1 } from '../util';
 
-const BASE = 'http://localhost:8080/api/v1/admin/importacion';
+const BASE = `${API_BASE_V1}/admin/importacion`;
 
 @Injectable({ providedIn: 'root' })
 export class ImportacionService {

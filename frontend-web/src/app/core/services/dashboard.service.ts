@@ -2,8 +2,9 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { DashboardConfigItem, DashboardWidgetResponse } from '../models/dashboard.models';
+import { API_BASE_V1 } from '../util';
 
-const API_BASE = 'http://localhost:8080/api/dashboard';
+const API_BASE = `${API_BASE_V1}/dashboard`;
 
 /**
  * Servicio Angular para el consumo de métricas en tiempo real y configuración

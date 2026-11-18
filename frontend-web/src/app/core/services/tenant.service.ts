@@ -10,8 +10,9 @@ import {
   UsuarioTenant,
   UsuarioTenantCreateRequest,
 } from '../models/tenant.models';
+import { API_BASE_V1 } from '../util';
 
-const API_BASE = 'http://localhost:8080/api/v1';
+const API_BASE = API_BASE_V1;
 
 /**
  * Servicio para consumo de los endpoints de Planes y Tenants.

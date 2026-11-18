@@ -2,8 +2,9 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { BitacoraAuditoria, PageResponse } from '../models/auditoria.models';
+import { API_BASE_V1 } from '../util';
 
-const API_BASE = 'http://localhost:8080/api/v1/admin/auditoria';
+const API_BASE = `${API_BASE_V1}/admin/auditoria`;
 
 /**
  * Servicio para consultar la bitácora y eventos de auditoría del sistema.

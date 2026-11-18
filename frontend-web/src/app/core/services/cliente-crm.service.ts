@@ -2,8 +2,9 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { ClienteCRM } from '../models/crm.models';
+import { API_BASE_V1 } from '../util';
 
-const API_BASE = 'http://localhost:8080/api/v1/crm/clientes';
+const API_BASE = `${API_BASE_V1}/crm/clientes`;
 
 /**
  * Servicio para consumir el endpoint de Clientes del módulo CRM.

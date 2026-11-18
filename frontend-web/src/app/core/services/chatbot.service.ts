@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { API_BASE_V1 } from '../util';
 
 export interface ChatRequest {
   message: string;
@@ -12,7 +13,7 @@ export interface ChatResponse {
   conversationId: string;
 }
 
-const API_BASE = 'http://localhost:8080/api/v1/public/chatbot/chat';
+const API_BASE = `${API_BASE_V1}/public/chatbot/chat`;
 
 @Injectable({
   providedIn: 'root'
