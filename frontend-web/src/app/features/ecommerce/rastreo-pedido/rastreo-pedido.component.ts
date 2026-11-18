@@ -180,85 +180,147 @@ import { TicketSoporte, TicketPublicoCreateRequest } from '../../../core/models/
               </div>
             </div>
 
-            <!-- Stepper Visual Horizontal del Estado (4 Pasos) -->
+            <!-- Stepper Visual Horizontal del Estado (4 Pasos para Delivery vs 3 Pasos para Retiro) -->
             @if (!['CANCELADO', 'CANCELADO_EXPIRADO'].includes(pedido.estadoPedido)) {
-              <div class="py-4 px-2">
-                <div class="relative flex items-center justify-between">
-                  <!-- Barra base de fondo -->
-                  <div class="absolute left-6 right-6 top-1/2 -translate-y-1/2 h-1 bg-slate-100 z-0"></div>
-                  <!-- Barra de avance dinámica -->
-                  <div 
-                    class="absolute left-6 top-1/2 -translate-y-1/2 h-1 bg-blue-600 transition-all duration-500 z-0"
-                    [style.width]="calcularProgresoStepper(pedido.estadoEnvio)">
-                  </div>
-
-                  <!-- Paso 1: Orden Confirmada -->
-                  <div class="relative z-10 flex flex-col items-center">
-                    <div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold bg-blue-600 text-white ring-4 ring-blue-100 shadow-sm">
-                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                      </svg>
-                    </div>
-                    <span class="text-xs font-bold text-blue-800 mt-2 text-center">
-                      Orden Confirmada
-                    </span>
-                  </div>
-
-                  <!-- Paso 2: En Preparación -->
-                  <div class="relative z-10 flex flex-col items-center">
+              @if (pedido.modalidadEntrega === 'RETIRO_TIENDA' || pedido.modalidadEntrega === 'RETIRO_SUCURSAL') {
+                <!-- Stepper Visual de 3 Pasos para Retiro en Sucursal -->
+                <div class="py-4 px-2">
+                  <div class="relative flex items-center justify-between">
+                    <!-- Barra base de fondo -->
+                    <div class="absolute left-6 right-6 top-1/2 -translate-y-1/2 h-1 bg-slate-100 z-0"></div>
+                    <!-- Barra de avance dinámica -->
                     <div 
-                      class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition shadow-sm"
-                      [ngClass]="esPasoStepperActivo(pedido.estadoEnvio, 2) ? 'bg-blue-600 text-white ring-4 ring-blue-100' : 'bg-slate-100 text-slate-400'">
-                      @if (esPasoStepperActivo(pedido.estadoEnvio, 3)) {
+                      class="absolute left-6 top-1/2 -translate-y-1/2 h-1 bg-blue-600 transition-all duration-500 z-0"
+                      [style.width]="calcularProgresoStepperRetiro(pedido.estadoEnvio)">
+                    </div>
+
+                    <!-- Paso 1: Orden Confirmada -->
+                    <div class="relative z-10 flex flex-col items-center">
+                      <div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold bg-blue-600 text-white ring-4 ring-blue-100 shadow-sm">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                           <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                         </svg>
-                      } @else {
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
-                        </svg>
-                      }
+                      </div>
+                      <span class="text-xs font-bold text-blue-800 mt-2 text-center">
+                        Orden Confirmada
+                      </span>
                     </div>
-                    <span class="text-xs font-bold mt-2 text-center" [ngClass]="esPasoStepperActivo(pedido.estadoEnvio, 2) ? 'text-blue-800' : 'text-slate-400'">
-                      En Preparación
-                    </span>
-                  </div>
 
-                  <!-- Paso 3: En Camino -->
-                  <div class="relative z-10 flex flex-col items-center">
-                    <div 
-                      class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition shadow-sm"
-                      [ngClass]="esPasoStepperActivo(pedido.estadoEnvio, 3) ? 'bg-blue-600 text-white ring-4 ring-blue-100' : 'bg-slate-100 text-slate-400'">
-                      @if (esPasoStepperActivo(pedido.estadoEnvio, 4)) {
+                    <!-- Paso 2: Listo para Retiro en Sucursal -->
+                    <div class="relative z-10 flex flex-col items-center">
+                      <div 
+                        class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition shadow-sm"
+                        [ngClass]="esPasoRetiroActivo(pedido.estadoEnvio, 2) ? 'bg-blue-600 text-white ring-4 ring-blue-100' : 'bg-slate-100 text-slate-400'">
+                        @if (esPasoRetiroActivo(pedido.estadoEnvio, 3)) {
+                          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                          </svg>
+                        } @else {
+                          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 01.75-.75h3a.75.75 0 01.75.75V21m-4.5 0H2.25A2.25 2.25 0 010 18.75V10.5m18 10.5h3.75A2.25 2.25 0 0024 18.75V10.5M12 3l12 7.5H0L12 3z" />
+                          </svg>
+                        }
+                      </div>
+                      <span class="text-xs font-bold mt-2 text-center" [ngClass]="esPasoRetiroActivo(pedido.estadoEnvio, 2) ? 'text-blue-800' : 'text-slate-400'">
+                        Listo para Retiro en Sucursal
+                      </span>
+                    </div>
+
+                    <!-- Paso 3: Retirado en Tienda -->
+                    <div class="relative z-10 flex flex-col items-center">
+                      <div 
+                        class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition shadow-sm"
+                        [ngClass]="esPasoRetiroActivo(pedido.estadoEnvio, 3) ? 'bg-emerald-600 text-white ring-4 ring-emerald-100' : 'bg-slate-100 text-slate-400'">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                           <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                         </svg>
-                      } @else {
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.25V3.75m0 3.75a2.25 2.25 0 01-2.25 2.25H9M14.25 3.75h-4.5A2.25 2.25 0 007.5 6v1.5" />
-                        </svg>
-                      }
+                      </div>
+                      <span class="text-xs font-bold mt-2 text-center" [ngClass]="esPasoRetiroActivo(pedido.estadoEnvio, 3) ? 'text-emerald-700' : 'text-slate-400'">
+                        Retirado en Tienda
+                      </span>
                     </div>
-                    <span class="text-xs font-bold mt-2 text-center" [ngClass]="esPasoStepperActivo(pedido.estadoEnvio, 3) ? 'text-blue-800' : 'text-slate-400'">
-                      En Camino
-                    </span>
-                  </div>
-
-                  <!-- Paso 4: Entregado -->
-                  <div class="relative z-10 flex flex-col items-center">
-                    <div 
-                      class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition shadow-sm"
-                      [ngClass]="esPasoStepperActivo(pedido.estadoEnvio, 4) ? 'bg-emerald-600 text-white ring-4 ring-emerald-100' : 'bg-slate-100 text-slate-400'">
-                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                      </svg>
-                    </div>
-                    <span class="text-xs font-bold mt-2 text-center" [ngClass]="esPasoStepperActivo(pedido.estadoEnvio, 4) ? 'text-emerald-700' : 'text-slate-400'">
-                      Entregado
-                    </span>
                   </div>
                 </div>
-              </div>
+              } @else {
+                <!-- Stepper Visual Horizontal del Estado (4 Pasos para Delivery) -->
+                <div class="py-4 px-2">
+                  <div class="relative flex items-center justify-between">
+                    <!-- Barra base de fondo -->
+                    <div class="absolute left-6 right-6 top-1/2 -translate-y-1/2 h-1 bg-slate-100 z-0"></div>
+                    <!-- Barra de avance dinámica -->
+                    <div 
+                      class="absolute left-6 top-1/2 -translate-y-1/2 h-1 bg-blue-600 transition-all duration-500 z-0"
+                      [style.width]="calcularProgresoStepper(pedido.estadoEnvio)">
+                    </div>
+
+                    <!-- Paso 1: Orden Confirmada -->
+                    <div class="relative z-10 flex flex-col items-center">
+                      <div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold bg-blue-600 text-white ring-4 ring-blue-100 shadow-sm">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                        </svg>
+                      </div>
+                      <span class="text-xs font-bold text-blue-800 mt-2 text-center">
+                        Orden Confirmada
+                      </span>
+                    </div>
+
+                    <!-- Paso 2: En Preparación -->
+                    <div class="relative z-10 flex flex-col items-center">
+                      <div 
+                        class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition shadow-sm"
+                        [ngClass]="esPasoStepperActivo(pedido.estadoEnvio, 2) ? 'bg-blue-600 text-white ring-4 ring-blue-100' : 'bg-slate-100 text-slate-400'">
+                        @if (esPasoStepperActivo(pedido.estadoEnvio, 3)) {
+                          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                          </svg>
+                        } @else {
+                          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+                          </svg>
+                        }
+                      </div>
+                      <span class="text-xs font-bold mt-2 text-center" [ngClass]="esPasoStepperActivo(pedido.estadoEnvio, 2) ? 'text-blue-800' : 'text-slate-400'">
+                        En Preparación
+                      </span>
+                    </div>
+
+                    <!-- Paso 3: En Camino -->
+                    <div class="relative z-10 flex flex-col items-center">
+                      <div 
+                        class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition shadow-sm"
+                        [ngClass]="esPasoStepperActivo(pedido.estadoEnvio, 3) ? 'bg-blue-600 text-white ring-4 ring-blue-100' : 'bg-slate-100 text-slate-400'">
+                        @if (esPasoStepperActivo(pedido.estadoEnvio, 4)) {
+                          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                          </svg>
+                        } @else {
+                          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.25V3.75m0 3.75a2.25 2.25 0 01-2.25 2.25H9M14.25 3.75h-4.5A2.25 2.25 0 007.5 6v1.5" />
+                          </svg>
+                        }
+                      </div>
+                      <span class="text-xs font-bold mt-2 text-center" [ngClass]="esPasoStepperActivo(pedido.estadoEnvio, 3) ? 'text-blue-800' : 'text-slate-400'">
+                        En Camino
+                      </span>
+                    </div>
+
+                    <!-- Paso 4: Entregado -->
+                    <div class="relative z-10 flex flex-col items-center">
+                      <div 
+                        class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition shadow-sm"
+                        [ngClass]="esPasoStepperActivo(pedido.estadoEnvio, 4) ? 'bg-emerald-600 text-white ring-4 ring-emerald-100' : 'bg-slate-100 text-slate-400'">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                        </svg>
+                      </div>
+                      <span class="text-xs font-bold mt-2 text-center" [ngClass]="esPasoStepperActivo(pedido.estadoEnvio, 4) ? 'text-emerald-700' : 'text-slate-400'">
+                        Entregado
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              }
             } @else {
               <div class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700 flex items-center gap-2.5">
                 <svg class="w-4 h-4 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -268,29 +330,54 @@ import { TicketSoporte, TicketPublicoCreateRequest } from '../../../core/models/
               </div>
             }
 
-            <!-- Tarjeta de Logística & Courier -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50 rounded-2xl p-4 border border-slate-200 text-xs">
-              <div>
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Transportista / Courier</span>
-                <p class="font-bold text-slate-800 text-sm mt-0.5">
-                  {{ pedido.transportista || (pedido.modalidadEntrega === 'RETIRO_SUCURSAL' ? 'No aplica (Retiro en tienda)' : 'Asignando Courier') }}
-                </p>
-              </div>
+            <!-- Tarjeta de Logística & Courier / Retiro -->
+            @if (pedido.modalidadEntrega === 'RETIRO_TIENDA' || pedido.modalidadEntrega === 'RETIRO_SUCURSAL') {
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50 rounded-2xl p-4 border border-slate-200 text-xs">
+                <div>
+                  <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Modalidad</span>
+                  <p class="font-bold text-slate-800 text-sm mt-0.5">
+                    Retiro en Sucursal
+                  </p>
+                </div>
 
-              <div>
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">N° Guía / Tracking</span>
-                <p class="font-mono font-bold text-slate-800 text-sm mt-0.5">
-                  {{ pedido.numeroGuia || 'Pendiente de emisión' }}
-                </p>
-              </div>
+                <div>
+                  <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Punto de Retiro</span>
+                  <p class="font-bold text-slate-800 text-sm mt-0.5">
+                    {{ pedido.sucursalRetiroNombre || 'Sucursal Principal' }}
+                  </p>
+                </div>
 
-              <div>
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Punto de Despacho / Retiro</span>
-                <p class="font-bold text-slate-800 text-sm mt-0.5">
-                  {{ pedido.sucursalRetiroNombre || 'Almacén Central' }}
-                </p>
+                <div>
+                  <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Estado</span>
+                  <p class="font-bold text-slate-800 text-sm mt-0.5" [class.text-emerald-700]="pedido.estadoEnvio === 'ENTREGADO'" [class.text-blue-700]="pedido.estadoEnvio !== 'ENTREGADO'">
+                    {{ pedido.estadoEnvio === 'ENTREGADO' ? 'Retirado por el cliente' : 'Disponible / En preparación en tienda' }}
+                  </p>
+                </div>
               </div>
-            </div>
+            } @else {
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50 rounded-2xl p-4 border border-slate-200 text-xs">
+                <div>
+                  <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Transportista / Courier</span>
+                  <p class="font-bold text-slate-800 text-sm mt-0.5">
+                    {{ pedido.transportista || 'Asignando Courier' }}
+                  </p>
+                </div>
+
+                <div>
+                  <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">N° Guía / Tracking</span>
+                  <p class="font-mono font-bold text-slate-800 text-sm mt-0.5">
+                    {{ pedido.numeroGuia || 'Pendiente de emisión' }}
+                  </p>
+                </div>
+
+                <div>
+                  <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Punto de Despacho</span>
+                  <p class="font-bold text-slate-800 text-sm mt-0.5">
+                    {{ pedido.sucursalRetiroNombre || 'Almacén Central' }}
+                  </p>
+                </div>
+              </div>
+            }
 
             <!-- Resumen de Artículos de la Orden -->
             <div class="space-y-3">
@@ -630,6 +717,12 @@ export class RastreoPedidoComponent implements OnInit {
   readonly cargando = signal<boolean>(false);
   readonly errorMensaje = signal<string | null>(null);
   readonly resultadoRastreo = signal<RastreoPedidoPublico | null>(null);
+  readonly resultado = this.resultadoRastreo;
+
+  readonly esRetiroSucursal = computed<boolean>(() => {
+    const mod = this.resultadoRastreo()?.modalidadEntrega;
+    return mod === 'RETIRO_TIENDA' || mod === 'RETIRO_SUCURSAL';
+  });
 
   // Estados reactivos para el modal de reclamo / postventa
   readonly isModalReclamoOpen = signal<boolean>(false);
@@ -704,6 +797,21 @@ export class RastreoPedidoComponent implements OnInit {
     if (est === 'EN_CAMINO') return '66%';
     if (est === 'PREPARACION') return '33%';
     return '0%';
+  }
+
+  calcularProgresoStepperRetiro(estadoEnvio: string | undefined): string {
+    const est = (estadoEnvio || 'PREPARACION').toUpperCase();
+    if (est === 'ENTREGADO') return 'calc(100% - 3rem)';
+    if (['PREPARACION', 'EN_CAMINO'].includes(est)) return '50%';
+    return '0%';
+  }
+
+  esPasoRetiroActivo(estadoEnvio: string | undefined, paso: number): boolean {
+    const est = (estadoEnvio || 'PREPARACION').toUpperCase();
+    if (paso === 1) return true;
+    if (paso === 2) return ['PREPARACION', 'EN_CAMINO', 'ENTREGADO'].includes(est);
+    if (paso === 3) return est === 'ENTREGADO';
+    return false;
   }
 
   esPasoStepperActivo(estadoEnvio: string | undefined, paso: number): boolean {
