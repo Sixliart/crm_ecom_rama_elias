@@ -119,7 +119,7 @@ public class InteraccionCRMService {
 
     // ─── Mapper interno ──────────────────────────────────────────────────────
 
-    private InteraccionResponse toResponse(InteraccionCRM i) {
+    public InteraccionResponse toResponse(InteraccionCRM i) {
         return new InteraccionResponse(
                 i.getId(),
                 i.getTenant().getId(),

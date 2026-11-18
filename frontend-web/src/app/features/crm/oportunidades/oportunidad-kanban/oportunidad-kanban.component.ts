@@ -6,6 +6,7 @@ import {
   OnInit,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router, ActivatedRoute } from '@angular/router';
 import {
   ReactiveFormsModule,
   FormBuilder,
@@ -50,11 +51,11 @@ const KANBAN_COLUMNS: KanbanColumn[] = [
   {
     etapa: 'PROPUESTA',
     label: 'Propuesta',
-    colorDot: 'bg-violet-400',
-    colorHeader: 'text-violet-700',
-    colorBadge: 'bg-violet-100 text-violet-700 ring-violet-200',
-    colorBorder: 'border-violet-200',
-    colorBg: 'bg-violet-50/50',
+    colorDot: 'bg-indigo-400',
+    colorHeader: 'text-indigo-700',
+    colorBadge: 'bg-indigo-100 text-indigo-700 ring-indigo-200',
+    colorBorder: 'border-indigo-200',
+    colorBg: 'bg-indigo-50/50',
     isTerminal: false,
   },
   {
@@ -103,6 +104,8 @@ export class OportunidadKanbanComponent implements OnInit {
   private readonly oportunidadService = inject(OportunidadService);
   private readonly clienteService = inject(ClienteCrmService);
   private readonly fb = inject(FormBuilder);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   public readonly brandingService = inject(TenantBrandingService);
 
   // ─── Constantes de plantilla ──────────────────────────────────────────────
@@ -113,6 +116,7 @@ export class OportunidadKanbanComponent implements OnInit {
   readonly clientes = signal<ClienteCRM[]>([]);
   readonly isLoading = signal<boolean>(true);
   readonly errorMessage = signal<string | null>(null);
+  readonly draggedOportunidad = signal<Oportunidad | null>(null);
 
   // ─── Computed: oportunidades agrupadas por etapa ──────────────────────────
 
@@ -195,6 +199,12 @@ export class OportunidadKanbanComponent implements OnInit {
 
   ngOnInit(): void {
     this.cargarDatos();
+    this.route.queryParams.subscribe(params => {
+      if (params['nuevaOportunidad'] === '1') {
+        const clienteId = params['clienteId'] || null;
+        this.abrirNuevoModal(clienteId);
+      }
+    });
   }
 
   // ─── Carga de datos ───────────────────────────────────────────────────────
@@ -216,7 +226,13 @@ export class OportunidadKanbanComponent implements OnInit {
       });
 
     this.clienteService.getClientes().subscribe({
-      next: (data) => this.clientes.set(data),
+      next: (data) => {
+        this.clientes.set(data);
+        const currentClienteId = this.nuevoForm.get('clienteId')?.value;
+        if (currentClienteId) {
+          this.nuevoForm.patchValue({ clienteId: currentClienteId });
+        }
+      },
       error: () => this.clientes.set([]),
     });
   }
@@ -233,14 +249,17 @@ export class OportunidadKanbanComponent implements OnInit {
 
   // ─── Modal: Nueva Oportunidad ─────────────────────────────────────────────
 
-  abrirNuevoModal(): void {
+  abrirNuevoModal(clienteId?: string | null): void {
     this.nuevoForm.reset({
-      clienteId: null,
+      clienteId: clienteId ?? null,
       nombre: '',
       montoEstimado: null,
       probabilidad: 50,
       fechaCierreEsperada: null,
     });
+    if (clienteId) {
+      this.nuevoForm.patchValue({ clienteId });
+    }
     this.nuevoError.set(null);
     this.isNuevoModalOpen.set(true);
   }
@@ -323,6 +342,58 @@ export class OportunidadKanbanComponent implements OnInit {
     this.oportunidades.update((list) =>
       list.map((op) => (op.id === updated.id ? updated : op))
     );
+  }
+
+  // ─── Drag & Drop Nativo HTML5 ─────────────────────────────────────────────
+
+  onDragStart(event: DragEvent, op: Oportunidad): void {
+    if (op.etapa === 'GANADA' || op.etapa === 'PERDIDA') return;
+    this.draggedOportunidad.set(op);
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', op.id);
+    }
+  }
+
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'move';
+    }
+  }
+
+  onDrop(event: DragEvent, destinoCol: KanbanColumn): void {
+    event.preventDefault();
+    const op = this.draggedOportunidad();
+    this.draggedOportunidad.set(null);
+    if (!op) return;
+    if (op.etapa === destinoCol.etapa) return;
+
+    if (destinoCol.etapa === 'PERDIDA') {
+      this.oportunidadParaPerdida.set(op);
+      this.perdidaForm.reset({ motivo: '' });
+      this.perdidaError.set(null);
+      this.isPerdidaModalOpen.set(true);
+      return;
+    }
+
+    if (destinoCol.etapa === 'GANADA') {
+      this.avanzarEtapa(op, 'GANADA');
+      return;
+    }
+
+    this.avanzarEtapa(op, destinoCol.etapa);
+  }
+
+  // ─── Puente Ganada -> Pedido ──────────────────────────────────────────────
+
+  generarPedido(op: Oportunidad): void {
+    this.router.navigate(['/admin/pedidos'], {
+      queryParams: {
+        nuevoPedido: '1',
+        clienteId: op.clienteId
+      }
+    });
   }
 
   // ─── Modal: Motivo de Pérdida ─────────────────────────────────────────────
