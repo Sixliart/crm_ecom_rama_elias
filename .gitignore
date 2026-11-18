@@ -32,3 +32,4 @@ frontend-web/.angular/
 Thumbs.db
 *.properties
 *.md
+.env 
