@@ -2,6 +2,7 @@ package com.saas.crm.service;
 
 import com.saas.crm.domain.entity.*;
 import com.saas.crm.dto.cliente.*;
+import com.saas.crm.dto.soporte.TicketSoporteResponse;
 import com.saas.crm.exception.BadRequestException;
 import com.saas.crm.exception.ResourceNotFoundException;
 import com.saas.crm.repository.*;
@@ -37,6 +38,8 @@ public class ClientePortalService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final com.saas.crm.service.email.EmailVerificationService emailVerificationService;
+    private final TicketSoporteRepository ticketSoporteRepository;
+    private final SoporteService soporteService;
 
     // Validación de fortaleza mínima de contraseña: al menos 6 caracteres, al menos 1 letra y 1 número
     private static final Pattern PATTERN_LETRAS = Pattern.compile(".*[a-zA-Z].*");
@@ -505,6 +508,67 @@ public class ClientePortalService {
     public void registrarEventoHistorial(Tenant tenant, Pedido pedido, String estado, String descripcion) {
         PedidoHistorialEstado evento = new PedidoHistorialEstado(tenant, pedido, estado, descripcion);
         pedidoHistorialEstadoRepository.save(evento);
+    }
+
+    /**
+     * Lista los tickets de soporte registrados por el cliente autenticado.
+     */
+    @Transactional(readOnly = true)
+    public List<TicketSoporteResponse> listarTicketsCliente(UUID tenantId, UUID clienteId) {
+        return ticketSoporteRepository.findByTenantIdAndClienteIdOrderByCreatedAtDesc(tenantId, clienteId)
+                .stream()
+                .map(soporteService::mapearADTO)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Crea un nuevo ticket de soporte desde el portal del cliente autenticado.
+     */
+    @Auditable(modulo = "SOPORTE", accion = "CREAR_TICKET_CLIENTE", descripcion = "Creación de ticket de soporte desde portal cliente")
+    @Transactional
+    public TicketSoporteResponse crearTicketCliente(UUID tenantId, UUID clienteId, TicketClienteCreateRequest request) {
+        Cliente cliente = clienteRepository.findByIdAndTenantId(clienteId, tenantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Cliente no encontrado"));
+
+        Pedido pedido = null;
+        if (request.numeroPedido() != null && !request.numeroPedido().isBlank()) {
+            pedido = pedidoRepository.findByTenantIdAndNumeroPedidoIgnoreCase(tenantId, request.numeroPedido().trim())
+                    .orElseThrow(() -> new ResourceNotFoundException("No se encontró el pedido indicado: " + request.numeroPedido()));
+            if (pedido.getCliente() != null && !pedido.getCliente().getId().equals(clienteId)) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "El pedido no pertenece a su cuenta.");
+            }
+        }
+
+        TicketSoporte ticket = new TicketSoporte();
+        ticket.setTenant(cliente.getTenant());
+        ticket.setCliente(cliente);
+        ticket.setPedido(pedido);
+        ticket.setNumeroTicket(soporteService.generarNumeroTicket(tenantId));
+
+        String nombre = (request.nombreContacto() != null && !request.nombreContacto().isBlank())
+                ? request.nombreContacto().trim()
+                : cliente.getRazonSocialONombre();
+        ticket.setNombreContacto(nombre);
+
+        String email = (request.emailContacto() != null && !request.emailContacto().isBlank())
+                ? request.emailContacto().trim()
+                : cliente.getEmail();
+        ticket.setEmailContacto(email);
+
+        String telefono = (request.telefonoContacto() != null && !request.telefonoContacto().isBlank())
+                ? request.telefonoContacto().trim()
+                : cliente.getTelefono();
+        ticket.setTelefonoContacto(telefono);
+
+        ticket.setAsunto(request.asunto().trim());
+        ticket.setDescripcion(request.descripcion().trim());
+        ticket.setEstado("ABIERTO");
+        ticket.setPrioridad("MEDIA");
+        ticket.setCanalOrigen("PORTAL_CLIENTE");
+
+        TicketSoporte guardado = ticketSoporteRepository.save(ticket);
+        log.info("Ticket {} creado por cliente {} en tenant {}", guardado.getNumeroTicket(), clienteId, tenantId);
+        return soporteService.mapearADTO(guardado);
     }
 }
 

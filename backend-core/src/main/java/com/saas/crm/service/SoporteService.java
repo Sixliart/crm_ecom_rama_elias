@@ -270,7 +270,7 @@ public class SoporteService {
         return new TicketMetricasResponse(total, abiertos, enProceso, resueltos);
     }
 
-    private TicketSoporteResponse mapearADTO(TicketSoporte t) {
+    public TicketSoporteResponse mapearADTO(TicketSoporte t) {
         UUID pedidoId = t.getPedido() != null ? t.getPedido().getId() : null;
         String numeroPedido = t.getPedido() != null ? t.getPedido().getNumeroPedido() : null;
         UUID clienteId = t.getCliente() != null ? t.getCliente().getId() : null;
