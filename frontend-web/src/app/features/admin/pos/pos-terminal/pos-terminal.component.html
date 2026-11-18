@@ -1,0 +1,960 @@
+<div
+  [class]="isFullScreen() 
+    ? 'fixed inset-0 z-50 bg-slate-100 flex flex-col overflow-hidden font-sans' 
+    : 'h-[calc(100vh-4rem)] flex flex-col overflow-hidden bg-slate-100/70 font-sans'">
+
+  <!-- ░░░░░░░░░░░░░░░ BARRA SUPERIOR UNIFICADA (COMMAND BAR) ░░░░░░░░░░░░░░░ -->
+  <header class="bg-white border-b border-slate-200 px-4 sm:px-5 py-2.5 shrink-0 shadow-xs z-20">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      
+      <!-- 1. Píldora de Sucursal Emisora y Estado de Caja -->
+      <div class="flex items-center gap-2.5">
+        <div class="flex items-center gap-2 bg-slate-50 border border-slate-200/90 rounded-xl px-3 py-1.5 shadow-2xs">
+          <div class="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-4 w-4">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M13.5 21v-7.5a.75.75 0 01.75-.75h3a.75.75 0 01.75.75V21m-4.5 0H2.25V6.75A2.25 2.25 0 014.5 4.5h15a2.25 2.25 0 012.25 2.25V21h-6.75z" />
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider leading-none">Punto de Emisión</span>
+            <select
+              [ngModel]="sucursalSeleccionadaId()"
+              (ngModelChange)="onSucursalChange($event)"
+              class="text-xs font-bold text-slate-800 bg-transparent border-0 p-0 focus:ring-0 focus:outline-none cursor-pointer pr-4">
+              @if (sucursalesActivas().length === 0) {
+                <option [ngValue]="null">Sin sucursales</option>
+              }
+              @for (suc of sucursalesActivas(); track suc.id) {
+                <option [ngValue]="suc.id">{{ suc.nombre }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          Caja Activa
+        </span>
+      </div>
+
+      <!-- 2. Buscador / Escáner de Código de Barras Amplio (con Atajo F2) -->
+      <div class="flex-1 min-w-[260px] max-w-xl">
+        <div class="relative">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-4 w-4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+          </div>
+
+          <input
+            #searchInput
+            type="text"
+            [ngModel]="busqueda()"
+            (ngModelChange)="busqueda.set($event)"
+            (keydown)="onBuscarKeydown($event)"
+            placeholder="Escanear SKU o buscar por nombre (Enter) • [F2]"
+            class="w-full pl-9 pr-16 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition" />
+
+          <div class="absolute inset-y-0 right-0 pr-2 flex items-center gap-1">
+            @if (busqueda()) {
+              <button
+                type="button"
+                (click)="busqueda.set('')"
+                class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                title="Limpiar búsqueda">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            }
+            <kbd class="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono font-semibold text-slate-400 bg-slate-200/80 rounded border border-slate-300">
+              F2
+            </kbd>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Cajero y Botón Pantalla Completa -->
+      <div class="flex items-center gap-2">
+        <div class="hidden xl:flex items-center gap-2 px-3 py-1 bg-slate-50 border border-slate-200/80 rounded-xl text-xs text-slate-600">
+          <div class="w-5 h-5 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-[10px]">
+            {{ obtenerInicial(currentUser()?.nombreCompleto || currentUser()?.email) }}
+          </div>
+          <span class="font-medium text-slate-700 truncate max-w-[140px]">
+            {{ currentUser()?.nombreCompleto || currentUser()?.email || 'Cajero' }}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          (click)="toggleFullScreen()"
+          class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition shadow-2xs cursor-pointer">
+          @if (isFullScreen()) {
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-4 w-4 text-slate-600">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25" />
+            </svg>
+            <span class="hidden sm:inline">Salir Pantalla Completa</span>
+          } @else {
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-4 w-4 text-slate-600">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
+            </svg>
+            <span class="hidden sm:inline">Pantalla Completa</span>
+          }
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Barra de Categorías con Conteo en Vivo -->
+    <div class="flex items-center gap-2 overflow-x-auto pt-2.5 pb-0.5 no-scrollbar">
+      <button
+        type="button"
+        (click)="categoriaFiltroId.set(null)"
+        class="px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer"
+        [ngClass]="categoriaFiltroId() === null ? 'bg-blue-600 text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'">
+        Todas ({{ totalProductosActivos() }})
+      </button>
+
+      @for (cat of categoriasActivas(); track cat.id) {
+        <button
+          type="button"
+          (click)="categoriaFiltroId.set(cat.id)"
+          class="px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer"
+          [ngClass]="categoriaFiltroId() === cat.id ? 'bg-blue-600 text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'">
+          {{ cat.nombre }} ({{ conteoPorCategoria()[cat.id] || 0 }})
+        </button>
+      }
+    </div>
+  </header>
+
+  <!-- ░░░░░░░░░░░░░░░ BANNERS DE NOTIFICACIÓN RÁPIDA ░░░░░░░░░░░░░░░ -->
+  @if (alertaTicket()) {
+    <div class="bg-amber-500 text-white px-4 py-1.5 text-xs font-medium flex items-center justify-between shadow-2xs shrink-0 z-20">
+      <div class="flex items-center gap-2">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-4 w-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+        </svg>
+        <span>{{ alertaTicket() }}</span>
+      </div>
+      <button (click)="alertaTicket.set(null)" class="text-white/80 hover:text-white cursor-pointer">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  }
+
+  @if (toastExito()) {
+    <div class="bg-emerald-600 text-white px-4 py-1.5 text-xs font-medium flex items-center justify-between shadow-2xs shrink-0 z-20">
+      <div class="flex items-center gap-2">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-4 w-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span>{{ toastExito() }}</span>
+      </div>
+      <button (click)="toastExito.set(null)" class="text-white/80 hover:text-white cursor-pointer">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  }
+
+  <!-- ░░░░░░░░░░░░░░░ WORKSPACE SPLIT (SIN SCROLL GLOBAL) ░░░░░░░░░░░░░░░ -->
+  <div class="flex-1 overflow-hidden flex flex-col lg:flex-row">
+
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!-- PANEL IZQUIERDO: CATÁLOGO VISUAL COMPACTO (~65%)           -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden bg-slate-100/70">
+      
+      <!-- Contenedor scrollable del catálogo -->
+      <div class="flex-1 overflow-y-auto p-3.5 sm:p-4">
+
+        @if (cargando()) {
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 content-start">
+            @for (i of [1,2,3,4,5,6]; track i) {
+              <div class="bg-white rounded-xl border border-slate-200/90 p-3.5 shadow-xs animate-pulse flex flex-col gap-2.5">
+                <div class="flex items-center gap-3 pb-2.5 border-b border-slate-100">
+                  <div class="w-10 h-10 bg-slate-200 rounded-lg"></div>
+                  <div class="flex-1 space-y-1.5">
+                    <div class="h-3.5 bg-slate-200 rounded w-3/4"></div>
+                    <div class="h-2.5 bg-slate-100 rounded w-1/3"></div>
+                  </div>
+                </div>
+                <div class="h-10 bg-slate-100 rounded-lg"></div>
+              </div>
+            }
+          </div>
+        } @else if (productosFiltrados().length === 0) {
+          <div class="flex flex-col items-center justify-center h-80 text-center p-6 bg-white rounded-2xl border border-dashed border-slate-200">
+            <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center mb-2">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" class="h-6 w-6">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+              </svg>
+            </div>
+            <h3 class="text-sm font-bold text-slate-800">No se encontraron productos</h3>
+            <p class="text-xs text-slate-400 max-w-sm mt-0.5">
+              Revise los filtros de categoría o el texto ingresado en el buscador.
+            </p>
+            @if (busqueda() || categoriaFiltroId() !== null) {
+              <button
+                (click)="busqueda.set(''); categoriaFiltroId.set(null)"
+                class="mt-3 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition cursor-pointer">
+                Restablecer filtros
+              </button>
+            }
+          </div>
+        } @else {
+          <!-- Cuadrícula de Tarjetas de Producto Compactas y Equilibradas -->
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 content-start">
+            @for (prod of productosFiltrados(); track prod.id) {
+              
+              <div class="bg-white rounded-xl border border-slate-200/90 p-3.5 shadow-xs hover:border-blue-400 transition-all flex flex-col justify-between">
+                
+                <!-- Cabecera en fila: Avatar/Imagen + Título del Producto + Badge de Variantes -->
+                <div class="flex items-center gap-3 pb-2.5 border-b border-slate-100">
+                  <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-700 border border-blue-100/80 font-bold text-sm flex items-center justify-center shrink-0">
+                    {{ obtenerInicial(prod.nombre) }}
+                  </div>
+
+                  <div class="flex-1 min-w-0 pr-1">
+                    <h3 class="text-sm font-bold text-slate-900 truncate" [title]="prod.nombre">
+                      {{ prod.nombre }}
+                    </h3>
+                    <span class="text-[11px] text-slate-400 truncate block">
+                      {{ obtenerNombreCategoria(prod.categoriaId) }}
+                    </span>
+                  </div>
+
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 shrink-0">
+                    {{ (prod.variantes || []).length }} {{ (prod.variantes || []).length === 1 ? 'var.' : 'vars.' }}
+                  </span>
+                </div>
+
+                <!-- Lista de variantes en filas compactas (1 solo clic para agregar al ticket) -->
+                <div class="mt-2.5 space-y-1.5">
+                  @for (vr of prod.variantes; track vr.id) {
+                    @if (vr.activo !== false) {
+                      @let st = getStockDisponible(vr);
+                      @let enTicketVr = getCantidadEnTicket(vr.id);
+                      @let restVr = st - enTicketVr;
+
+                      <button
+                        type="button"
+                        (click)="st > 0 && restVr > 0 ? agregarVarianteDirecto(prod, vr) : null"
+                        [disabled]="st <= 0 || restVr <= 0"
+                        class="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-slate-200/80 bg-slate-50/60 hover:bg-blue-50 hover:border-blue-300 transition text-left cursor-pointer active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed group/vr">
+                        
+                        <!-- Izquierda: Nombre de variante + SKU -->
+                        <div class="min-w-0 pr-2">
+                          <div class="text-xs font-semibold text-slate-800 group-hover/vr:text-blue-700 truncate">
+                            {{ vr.nombreVariante || 'Estándar' }}
+                          </div>
+                          <div class="text-[11px] font-mono text-slate-400">
+                            {{ vr.sku || 'S/SKU' }}
+                          </div>
+                        </div>
+
+                        <!-- Derecha: Precio + Pill stock + Badge en caja -->
+                        <div class="flex items-center gap-2 shrink-0">
+                          @if (enTicketVr > 0) {
+                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white shadow-2xs">
+                              En caja: {{ enTicketVr }}
+                            </span>
+                          }
+
+                          <div class="text-right">
+                            <div class="text-xs font-bold text-blue-600">
+                              {{ vr.precio | tenantCurrency }}
+                            </div>
+                            <div class="text-[10px]">
+                              @if (st <= 0) {
+                                <span class="font-bold text-rose-600">Agotado</span>
+                              } @else if (st <= 3) {
+                                <span class="font-bold text-amber-600">Bajo: {{ st }}</span>
+                              } @else {
+                                <span class="font-semibold text-emerald-600">{{ st }} disp.</span>
+                              }
+                            </div>
+                          </div>
+                        </div>
+
+                      </button>
+                    }
+                  }
+                </div>
+
+              </div>
+
+            }
+          </div>
+        }
+
+      </div>
+    </main>
+
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!-- PANEL DERECHO: TICKET DE CAJA PROFESIONAL                  -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <aside class="w-full lg:w-[390px] xl:w-[420px] bg-white border-l border-slate-200 flex flex-col h-full overflow-hidden shadow-xs shrink-0 z-10">
+      
+      <!-- 1. Cabecera del Ticket -->
+      <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <h2 class="font-bold text-slate-900 text-sm">Ticket de Venta</h2>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-blue-100 text-blue-700">
+            {{ cantidadTotalItems() }} uds.
+          </span>
+        </div>
+
+        @if (ticketItems().length > 0) {
+          <button
+            type="button"
+            (click)="vaciarTicket()"
+            class="text-xs text-rose-600 hover:text-rose-700 font-semibold inline-flex items-center gap-1 hover:underline cursor-pointer">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+            </svg>
+            <span>Vaciar</span>
+          </button>
+        }
+      </div>
+
+      <!-- 2. Buscador Autocomplete de Cliente -->
+      <div class="px-4 py-2.5 border-b border-slate-100 bg-white relative">
+        @if (clienteSeleccionado(); as cli) {
+          <!-- Tarjeta de Cliente CRM Seleccionado -->
+          <div class="flex items-center justify-between p-2 bg-blue-50/80 border border-blue-200/80 rounded-xl">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
+                {{ obtenerInicial(cli.razonSocialONombre) }}
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900 truncate">{{ cli.razonSocialONombre }}</div>
+                <div class="text-[10px] text-blue-700 font-mono">CI/NIT: {{ cli.ciNit || 'S/N' }}</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                (click)="abrirSelectorCliente()"
+                class="px-2 py-0.5 text-[11px] font-semibold text-blue-700 hover:text-blue-800 hover:underline cursor-pointer">
+                Cambiar
+              </button>
+              <button
+                type="button"
+                (click)="deseleccionarCliente()"
+                class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                title="Volver a Consumidor Final">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        } @else {
+          <!-- Tarjeta de Consumidor Final por defecto -->
+          <div class="flex items-center justify-between p-2 bg-slate-50 border border-slate-200/80 rounded-xl">
+            <div class="flex items-center gap-2">
+              <div class="w-7 h-7 rounded-lg bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-xs shrink-0">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                </svg>
+              </div>
+              <div>
+                <div class="text-xs font-semibold text-slate-800">Consumidor Final</div>
+                <div class="text-[10px] text-slate-400">Venta sin nominar • S/N</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                (click)="abrirSelectorCliente()"
+                class="px-2.5 py-1 text-xs font-bold text-blue-600 hover:text-blue-700 bg-white border border-blue-200 rounded-lg hover:bg-blue-50 transition cursor-pointer">
+                Asignar
+              </button>
+              <button
+                type="button"
+                (click)="abrirModalClienteRapido()"
+                class="px-2 py-1 text-xs font-bold text-slate-700 hover:text-slate-900 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition cursor-pointer"
+                title="Registrar cliente rápido">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.765z" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        }
+
+        <!-- Dropdown flotante Autocomplete de Clientes CRM -->
+        @if (isClienteDropdownOpen()) {
+          <div class="absolute left-4 right-4 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-30 p-2 space-y-2">
+            <div class="flex items-center gap-1.5">
+              <input
+                type="text"
+                [ngModel]="busquedaCliente()"
+                (ngModelChange)="busquedaCliente.set($event)"
+                placeholder="Buscar cliente por Nombre o CI/NIT..."
+                class="flex-1 px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500" />
+              <button
+                type="button"
+                (click)="cerrarSelectorCliente()"
+                class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-4 w-4">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="max-h-48 overflow-y-auto divide-y divide-slate-100">
+              <button
+                type="button"
+                (click)="seleccionarCliente(null)"
+                class="w-full text-left px-2.5 py-2 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center justify-between rounded-lg cursor-pointer">
+                <span>Consumidor Final (Sin nominar)</span>
+                <span class="text-[10px] text-slate-400 font-mono">S/N</span>
+              </button>
+
+              @for (cli of clientesFiltradosAutocomplete(); track cli.id) {
+                <button
+                  type="button"
+                  (click)="seleccionarCliente(cli)"
+                  class="w-full text-left px-2.5 py-2 hover:bg-blue-50 text-xs text-slate-800 flex items-center justify-between rounded-lg transition group cursor-pointer">
+                  <div class="truncate pr-2">
+                    <span class="font-semibold group-hover:text-blue-700">{{ cli.razonSocialONombre }}</span>
+                  </div>
+                  <span class="text-[10px] text-slate-500 font-mono shrink-0">{{ cli.ciNit }}</span>
+                </button>
+              }
+
+              @if (clientesFiltradosAutocomplete().length === 0) {
+                <div class="px-2 py-3 text-center text-xs text-slate-400">
+                  No se encontraron clientes coincidentes.
+                </div>
+              }
+            </div>
+
+            <div class="pt-1.5 border-t border-slate-100 flex items-center justify-between">
+              <span class="text-[10px] text-slate-400">¿No está registrado?</span>
+              <button
+                type="button"
+                (click)="abrirModalClienteRapido()"
+                class="text-xs font-bold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1 cursor-pointer">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                <span>Nuevo Cliente</span>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- 3. Lista de Líneas con Scroll Interno -->
+      <div class="flex-1 overflow-y-auto p-3 space-y-2">
+        @if (ticketItems().length === 0) {
+          <div class="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400">
+            <div class="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center mb-2 text-slate-300">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" class="h-7 w-7">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />
+              </svg>
+            </div>
+            <p class="text-xs font-semibold text-slate-600">Ticket vacío</p>
+            <p class="text-[11px] text-slate-400 mt-0.5 max-w-[200px]">
+              Haga clic sobre un producto o variante para comenzar a registrar.
+            </p>
+          </div>
+        } @else {
+          @for (item of ticketItems(); track item.varianteId) {
+            <div class="p-2.5 bg-slate-50/70 hover:bg-slate-100/80 rounded-xl border border-slate-200/80 transition-all flex flex-col gap-1.5">
+              
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex-1 min-w-0">
+                  <h4 class="text-xs font-bold text-slate-900 truncate">{{ item.productoNombre }}</h4>
+                  <div class="flex items-center gap-1.5 text-[10px] text-slate-500">
+                    <span class="text-blue-700 font-semibold">{{ item.varianteNombre }}</span>
+                    <span>•</span>
+                    <span class="font-mono text-slate-400">{{ item.sku }}</span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  (click)="eliminarItem(item.varianteId)"
+                  class="text-slate-400 hover:text-rose-600 p-1 rounded-md transition cursor-pointer"
+                  title="Eliminar de ticket">
+                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Stepper Táctil y Subtotal de Línea -->
+              <div class="flex items-center justify-between pt-1">
+                <div class="flex items-center gap-1">
+                  <button
+                    type="button"
+                    (click)="decrementarCantidad(item)"
+                    class="w-6 h-6 rounded-md bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 flex items-center justify-center font-bold text-xs shadow-2xs transition active:scale-95 cursor-pointer"
+                    title="Disminuir">
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" class="h-3 w-3">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12h-15" />
+                    </svg>
+                  </button>
+
+                  <input
+                    type="number"
+                    [value]="item.cantidad"
+                    (change)="actualizarCantidadDirecta(item, $event)"
+                    min="1"
+                    [max]="item.stockDisponible"
+                    class="w-10 h-6 text-center font-bold text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500" />
+
+                  <button
+                    type="button"
+                    (click)="incrementarCantidad(item)"
+                    [disabled]="item.cantidad >= item.stockDisponible"
+                    class="w-6 h-6 rounded-md bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center font-bold text-xs shadow-2xs transition active:scale-95 cursor-pointer"
+                    title="Aumentar">
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" class="h-3 w-3">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
+                  </button>
+
+                  <span class="text-[10px] text-slate-400 ml-1">x {{ item.precioUnitario | tenantCurrency }}</span>
+                </div>
+
+                <div class="text-right">
+                  <span class="text-xs font-extrabold text-slate-900">
+                    {{ item.cantidad * item.precioUnitario | tenantCurrency }}
+                  </span>
+                </div>
+              </div>
+
+            </div>
+          }
+        }
+      </div>
+
+      <!-- 4. Panel Inferior Fijo de Cobro y Cierre -->
+      <div class="p-3.5 border-t border-slate-200 bg-slate-50/80 space-y-2.5 shrink-0">
+        
+        <!-- Grid Compacto de 4 Métodos de Pago -->
+        <div>
+          <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+            Método de Pago
+          </span>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button
+              type="button"
+              (click)="seleccionarMetodoPago('EFECTIVO')"
+              class="py-1.5 px-1 rounded-lg border text-center transition flex flex-col items-center gap-0.5 cursor-pointer"
+              [ngClass]="metodoPago() === 'EFECTIVO' 
+                ? 'bg-blue-600 text-white font-bold border-blue-600 shadow-2xs' 
+                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span class="text-[10px]">Efectivo</span>
+            </button>
+
+            <button
+              type="button"
+              (click)="seleccionarMetodoPago('PAGO_QR')"
+              class="py-1.5 px-1 rounded-lg border text-center transition flex flex-col items-center gap-0.5 cursor-pointer"
+              [ngClass]="metodoPago() === 'PAGO_QR' 
+                ? 'bg-blue-600 text-white font-bold border-blue-600 shadow-2xs' 
+                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z" />
+              </svg>
+              <span class="text-[10px]">QR</span>
+            </button>
+
+            <button
+              type="button"
+              (click)="seleccionarMetodoPago('TARJETA')"
+              class="py-1.5 px-1 rounded-lg border text-center transition flex flex-col items-center gap-0.5 cursor-pointer"
+              [ngClass]="metodoPago() === 'TARJETA' 
+                ? 'bg-blue-600 text-white font-bold border-blue-600 shadow-2xs' 
+                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" />
+              </svg>
+              <span class="text-[10px]">Tarjeta</span>
+            </button>
+
+            <button
+              type="button"
+              (click)="seleccionarMetodoPago('TRANSFERENCIA')"
+              class="py-1.5 px-1 rounded-lg border text-center transition flex flex-col items-center gap-0.5 cursor-pointer"
+              [ngClass]="metodoPago() === 'TRANSFERENCIA' 
+                ? 'bg-blue-600 text-white font-bold border-blue-600 shadow-2xs' 
+                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+              </svg>
+              <span class="text-[10px]">Transf.</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Calculadora de Efectivo (Solo visible si metodo === 'EFECTIVO') -->
+        @if (metodoPago() === 'EFECTIVO') {
+          <div class="bg-white rounded-xl border border-slate-200 p-2.5 space-y-2">
+            
+            <!-- Fila del Input con botón Exacto integrado dentro de la misma fila -->
+            <div class="flex items-center gap-2">
+              <div class="relative flex-1">
+                <span class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-xs font-bold text-slate-400">
+                  Efectivo:
+                </span>
+                <input
+                  type="number"
+                  [ngModel]="efectivoRecibido()"
+                  (ngModelChange)="efectivoRecibido.set($event)"
+                  placeholder="0.00"
+                  min="0"
+                  step="any"
+                  class="w-full pl-16 pr-3 py-1.5 text-sm font-extrabold bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white text-slate-900" />
+              </div>
+
+              <button
+                type="button"
+                (click)="setMontoExacto()"
+                class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold transition shrink-0 cursor-pointer">
+                Exacto
+              </button>
+            </div>
+
+            <!-- Fila compacta de 3 botones de billetes sugeridos (solo cuando total > 0) -->
+            @if (totalTicket() > 0 && sugerenciasEfectivo().length > 0) {
+              <div class="flex gap-1.5">
+                @for (monto of sugerenciasEfectivo(); track monto) {
+                  <button
+                    type="button"
+                    (click)="setMontoSugerido(monto)"
+                    class="flex-1 py-1 px-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition text-center cursor-pointer">
+                    {{ monto | tenantCurrency }}
+                  </button>
+                }
+              </div>
+            }
+
+            <!-- Caja de Vuelto compacta en 1 sola línea -->
+            @if (efectivoRecibido() !== null && efectivoRecibido()! > 0) {
+              @if (montoFaltante() > 0) {
+                <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800">
+                  <span>Falta para cubrir:</span>
+                  <span class="font-extrabold text-amber-700">{{ montoFaltante() | tenantCurrency }}</span>
+                </div>
+              } @else {
+                <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800">
+                  <span>Cambio a entregar:</span>
+                  <span class="text-sm font-black text-emerald-700">{{ cambioVuelto() | tenantCurrency }}</span>
+                </div>
+              }
+            }
+          </div>
+        }
+
+        <!-- Resumen Financiero Total -->
+        <div class="flex items-baseline justify-between pt-1">
+          <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total a Cobrar:</span>
+          <span class="text-xl font-extrabold text-slate-900 tracking-tight">
+            {{ totalTicket() | tenantCurrency }}
+          </span>
+        </div>
+
+        @if (errorVenta()) {
+          <div class="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+            {{ errorVenta() }}
+          </div>
+        }
+
+        <!-- Botón Cobrar y Emitir Venta (Con atajo F9) -->
+        <button
+          type="button"
+          (click)="cobrarYEmitirVenta()"
+          [disabled]="!puedeCobrar()"
+          class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-xs transition-all flex items-center justify-center gap-2 select-none cursor-pointer disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed">
+          @if (guardandoVenta()) {
+            <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+            </svg>
+            <span>Emitiendo Venta...</span>
+          } @else {
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-4 w-4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-9v9m0-9a1.125 1.125 0 00-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m18 0v.75a.75.75 0 01-.75.75h-.75m-15 0h13.5m-13.5 0a.75.75 0 01-.75-.75V6m0 0v9m0 0a2.25 2.25 0 002.25 2.25h13.5A2.25 2.25 0 0021 15V6" />
+            </svg>
+            <span>Cobrar y Emitir Venta</span>
+            <kbd class="ml-1 px-1.5 py-0.5 text-[10px] font-mono font-bold bg-white/20 text-white rounded">
+              F9
+            </kbd>
+          }
+        </button>
+
+      </div>
+
+    </aside>
+
+  </div>
+
+  <!-- ░░░░░░░░░░░░░░░ MODALES ░░░░░░░░░░░░░░░ -->
+
+  <!-- 1. MODAL DE CONFIRMACIÓN DE VENTA EMITIDA (POST-SALE) -->
+  @if (isVentaExitosaModalOpen()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+      <div class="rounded-2xl bg-white shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[90vh] w-full max-w-md">
+        
+        <div class="p-6 space-y-4 overflow-y-auto text-center">
+          <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-2xs">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" class="h-8 w-8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+            </svg>
+          </div>
+
+          <div>
+            <h3 class="text-xl font-black text-slate-900">¡Venta Emitida con Éxito!</h3>
+            <p class="text-xs text-slate-500 mt-1">Transacción procesada y existencias descontadas.</p>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80 space-y-2 text-left">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+              <span class="text-xs text-slate-500">N° de Orden:</span>
+              <span class="text-sm font-bold font-mono text-blue-700">{{ ventaExitosa()?.numeroPedido }}</span>
+            </div>
+
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-500">Sucursal:</span>
+              <span class="font-semibold text-slate-800">{{ ventaExitosa()?.sucursalNombre }}</span>
+            </div>
+
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-500">Cliente:</span>
+              <span class="font-semibold text-slate-800">{{ ventaExitosa()?.clienteNombre || 'Consumidor Final' }}</span>
+            </div>
+
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-500">Método de Pago:</span>
+              <span class="font-semibold text-slate-800">{{ ventaExitosa()?.metodoPago }}</span>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-slate-200">
+              <span class="text-xs font-bold text-slate-700">Total Cobrado:</span>
+              <span class="text-base font-extrabold text-slate-900">{{ ventaExitosa()?.total | tenantCurrency }}</span>
+            </div>
+
+            @if (vueltoEntregado() > 0) {
+              <div class="flex items-center justify-between text-xs text-emerald-700 font-bold bg-emerald-50/80 p-2 rounded-lg">
+                <span>Vuelto / Cambio entregado:</span>
+                <span>{{ vueltoEntregado() | tenantCurrency }}</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/80 flex flex-col sm:flex-row items-center justify-end gap-2 shrink-0">
+          <button
+            type="button"
+            (click)="imprimirTicket80mm()"
+            class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-4 w-4 text-slate-600">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24-1.077-.4-2.2-.4-3.329 0-3.866 2.507-7 5.6-7s5.6 3.134 5.6 7c0 1.13-.16 2.252-.4 3.329m-10.4 0h10.4m-10.4 0A5.5 5.5 0 003 19.329h18a5.5 5.5 0 00-3.72-5.5m-10.4 0V21m10.4-7.171V21" />
+            </svg>
+            <span>Imprimir Ticket 80mm</span>
+          </button>
+
+          <button
+            type="button"
+            (click)="descargarNotaPDF()"
+            class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-4 w-4 text-slate-600">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+            </svg>
+            <span>Descargar Nota PDF</span>
+          </button>
+
+          <button
+            type="button"
+            (click)="nuevaVenta()"
+            class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-4 w-4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+            <span>Nueva Venta</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  }
+
+  <!-- 2. MODAL REGISTRO DE CLIENTE RÁPIDO CRM -->
+  @if (isQuickClienteModalOpen()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+      <div class="rounded-2xl bg-white shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[90vh] w-full max-w-lg">
+        
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-4 w-4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.765z" />
+              </svg>
+            </div>
+            <h3 class="font-bold text-slate-900 text-sm">Nuevo Cliente Rápido (CRM)</h3>
+          </div>
+          <button
+            type="button"
+            (click)="cerrarModalClienteRapido()"
+            class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-4 w-4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="p-6 space-y-4 overflow-y-auto">
+          @if (errorCliente()) {
+            <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+              {{ errorCliente() }}
+            </div>
+          }
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">
+              Razón Social / Nombre Completo <span class="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              [ngModel]="nuevoClienteNombre()"
+              (ngModelChange)="nuevoClienteNombre.set($event)"
+              placeholder="Ej. Distribuidora Gómez S.R.L. o Carlos Mendoza"
+              class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">
+              Documento de Identidad (CI / NIT) <span class="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              [ngModel]="nuevoClienteCiNit()"
+              (ngModelChange)="nuevoClienteCiNit.set($event)"
+              placeholder="Ej. 1029384019"
+              class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Teléfono / WhatsApp</label>
+              <input
+                type="text"
+                [ngModel]="nuevoClienteTelefono()"
+                (ngModelChange)="nuevoClienteTelefono.set($event)"
+                placeholder="Ej. 70012345"
+                class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Correo Electrónico</label>
+              <input
+                type="email"
+                [ngModel]="nuevoClienteEmail()"
+                (ngModelChange)="nuevoClienteEmail.set($event)"
+                placeholder="cliente@ejemplo.com"
+                class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Dirección / Ubicación</label>
+            <input
+              type="text"
+              [ngModel]="nuevoClienteDireccion()"
+              (ngModelChange)="nuevoClienteDireccion.set($event)"
+              placeholder="Ej. Av. Principal #123, Zona Central"
+              class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/80 flex items-center justify-end gap-3 shrink-0">
+          <button
+            type="button"
+            (click)="cerrarModalClienteRapido()"
+            class="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 transition cursor-pointer">
+            Cancelar
+          </button>
+
+          <button
+            type="button"
+            (click)="guardarClienteRapido()"
+            [disabled]="guardandoCliente()"
+            class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-2xs disabled:opacity-50 cursor-pointer">
+            @if (guardandoCliente()) {
+              <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+              </svg>
+              <span>Guardando...</span>
+            } @else {
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-4 w-4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+              <span>Guardar Cliente</span>
+            }
+          </button>
+        </div>
+
+      </div>
+    </div>
+  }
+
+  <!-- 3. MODAL CONFIRMACIÓN DE CAMBIO DE SUCURSAL CON TICKET ACTIVO -->
+  @if (isBranchModalOpen()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+      <div class="rounded-2xl bg-white shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[90vh] w-full max-w-md">
+        
+        <div class="p-6 space-y-3 overflow-y-auto">
+          <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-6 w-6">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+            </svg>
+          </div>
+
+          <h3 class="text-base font-bold text-slate-900">¿Cambiar sucursal de emisión?</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Actualmente tiene <strong class="text-slate-800">{{ ticketItems().length }} productos</strong> en el ticket.
+            Al cambiar de sucursal, se recalculará automáticamente la disponibilidad de stock en el nuevo almacén y se ajustarán las cantidades si el inventario es menor.
+          </p>
+        </div>
+
+        <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/80 flex items-center justify-end gap-3 shrink-0">
+          <button
+            type="button"
+            (click)="cancelarCambioSucursal()"
+            class="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 transition cursor-pointer">
+            Cancelar
+          </button>
+
+          <button
+            type="button"
+            (click)="confirmarCambioSucursal()"
+            class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-2xs cursor-pointer">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-4 w-4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+            </svg>
+            <span>Confirmar y Recalcular</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  }
+
+</div>
